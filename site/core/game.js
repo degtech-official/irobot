@@ -1,6 +1,15 @@
 import {N,points,distance,path,diners,start,id} from './map.js'
 export const DAY=132, LIMIT=8, PRICE=1000, COST=3000, PAY=135, SPEED=48, TIMEOUT=34
-export const demand=day=>[10,15,20,26,33,40,49][day-1]??(49+10*(day-7))
+export const missions=[null,
+  {target:8,title:'Первая смена',tip:'Курьеры работают сами. Нажмите на робота со знаком «!», чтобы помочь ему.'},
+  {target:20,title:'Пополнение',tip:'Купите ещё одного курьера. Пока одни заряжаются, другие забирают заказы.'},
+  {target:35,title:'За рекой',tip:'Спрос растёт. Следите за дальними заказами и помогайте курьерам в пути.'},
+  {target:55,title:'Час пик',tip:'Расширяйте парк заранее. К четвёртому дню город ждёт 26 заказов за смену.'}
+]
+export const demand=day=>[10,15,20,26,33,40,49][day-1]??Math.round(49*1.35**(day-7))
+export const finished=g=>g.lost>=LIMIT||!!g.mode&&g.time>=g.mode*DAY
+export const won=g=>!!g.mode&&finished(g)&&g.lost<LIMIT&&g.done>=missions[g.mode].target
+export const vacancies=g=>N-g.diners.length-g.bases.length-g.orders.length
 export const num=n=>'№'+String(n).padStart(3,'0')
 function rand(g){
   g.seed=(Math.imul(g.seed,1664525)+1013904223)>>>0
@@ -14,10 +23,11 @@ function notice(g,text,node=-1,kind='info'){
   if(g.events.length>8)g.events.shift()
 }
 export function free(g,i){
-  return !!points[i]&&!g.bases.includes(i)&&!g.diners.includes(i)&&!g.orders.some(o=>o.to===i)
+  return Number.isInteger(i)&&!!points[i]&&!g.bases.includes(i)&&!g.diners.includes(i)&&!g.orders.some(o=>o.to===i)
 }
+export const canBuild=(g,i)=>free(g,i)&&points.some((_,j)=>j!==i&&!diners.includes(j)&&!g.bases.includes(j))
 export function buy(g,home){
-  if(g.cash<PRICE||!g.bases.includes(home))return false
+  if(finished(g)||g.cash<PRICE||!g.bases.includes(home))return false
   g.cash-=PRICE
   const r=robot(g.robots.length+1,home)
   g.robots.push(r)
@@ -25,7 +35,7 @@ export function buy(g,home){
   return true
 }
 export function build(g,at){
-  if(g.cash<COST||!free(g,at))return false
+  if(finished(g)||g.cash<COST||!canBuild(g,at))return false
   g.cash-=COST;g.bases.push(at)
   notice(g,'База '+g.bases.length+' открыта',at)
   return true
@@ -41,7 +51,7 @@ function go(r,goal,mode){
 }
 export function transfer(g,n,home){
   const r=g.robots[n-1]
-  if(!r||!g.bases.includes(home)||r.home===home)return false
+  if(finished(g)||!r||!g.bases.includes(home)||r.home===home)return false
   r.home=home
   if(!r.order)go(r,home,'return')
   notice(g,num(n)+' → База '+(1+g.bases.indexOf(home)),home)
@@ -49,7 +59,7 @@ export function transfer(g,n,home){
 }
 export function help(g,n,auto=false){
   const r=g.robots[n-1]
-  if(!r||r.wait<=0)return false
+  if(finished(g)||!r||r.wait<=0)return false
   r.wait=0;notice(g,auto?'Прохожий помог '+num(n):num(n)+' снова в пути')
   return true
 }
@@ -67,7 +77,8 @@ function generate(g){
       return
     }
   }
-  g.spawned++
+  g.spawned++;g.refused++;g.lost++
+  notice(g,'Нет свободных адресов. Заказ отклонён',-1,'refused')
 }
 function dispatch(g){
   for(const o of g.orders){
@@ -130,8 +141,9 @@ function move(g,r,dt){
     r.x=a.x+(b.x-a.x)*k;r.y=a.y+(b.y-a.y)*k
   }
 }
-export function create(seed=Date.now()){
-  const g={seed:seed>>>0,time:0,day:1,spawned:0,done:0,lost:0,cash:4500,
+export function create(seed=Date.now(),mode=0){
+  if(!Number.isInteger(mode)||mode<0||mode>=missions.length)throw RangeError('mode')
+  const g={seed:seed>>>0,mode,time:0,day:1,spawned:0,done:0,lost:0,refused:0,cash:4500,
     bases:[start],diners:diners.slice(0,2),orders:[],seq:0,robots:[1,2,3].map(n=>robot(n,start)),events:[]}
   addOrder(g,diners[0],id(1,3))
   addOrder(g,diners[1],id(6,1))
@@ -145,10 +157,11 @@ export function create(seed=Date.now()){
   return g
 }
 export function step(g,dt){
-  if(g.lost>=LIMIT)return
+  if(finished(g))return
   g.time+=dt
   const elapsed=g.time-(g.day-1)*DAY
-  if(elapsed>=DAY){
+  if(g.mode&&g.time>=g.mode*DAY-1e-8)g.time=g.mode*DAY
+  else if(elapsed>=DAY){
     g.day++;g.spawned=0
     const node=diners.find(i=>free(g,i))
     if(node!==undefined){
@@ -158,6 +171,7 @@ export function step(g,dt){
   }
   const count=demand(g.day)
   if(g.spawned<count&&(g.time-(g.day-1)*DAY)>=DAY*(g.day===1?(g.spawned-2)/8:g.spawned/count))generate(g)
+  if(g.lost>=LIMIT)return
   for(let i=g.orders.length-1;i>=0;i--){
     const o=g.orders[i]
     if((o.left-=dt)>0)continue
