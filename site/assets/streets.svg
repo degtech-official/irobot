@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="960" viewBox="0 0 1280 960">
+<defs>
+<pattern id="district" width="388" height="320" patternUnits="userSpaceOnUse" patternTransform="rotate(-16)">
+<g fill="none" stroke="#d7dce0" stroke-width="1.5">
+<rect x="13" y="13" width="174" height="108" rx="14"/><rect x="206" y="13" width="169" height="108" rx="14"/>
+<rect x="13" y="141" width="106" height="165" rx="14"/><rect x="139" y="141" width="236" height="165" rx="14"/>
+<path d="M253 141v165M206 74H375M102 13V121M13 227H119"/>
+<path stroke-dasharray="4 6" d="M0 131H388M0 0V320M0 0H388"/>
+</g></pattern>
+</defs>
+<rect width="1280" height="960" fill="url(#district)"/>
+<path d="M880 -60C825 284 1310 292 1223 598S853 719 879 1040" stroke="#e6eaed" fill="none" stroke-width="68"/>
+</svg>

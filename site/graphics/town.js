@@ -26,10 +26,10 @@ export function town(c){
     if(r>8)circle(x-2,y-3,2,'#ffffff2e')
   }
   const house=(x,y,w,h)=>{
-    const lift=2+rnd()*4, roof=rnd()
-    rect(x+3,y+lift+2,w+1,h,4,'#6e809323')
-    rect(x,y+lift,w,h,4,'#b8c2ca')
-    rect(x,y,w,h,4,'#f8f9fa','#bec8cf',.9)
+    const lift=1.6+rnd()*2.2, roof=rnd()
+    rect(x+2,y+lift+1,w+1,h,4,'#6e80931a')
+    rect(x,y+lift,w,h,4,'#c1cbd2')
+    rect(x,y,w,h,4,'#f8f9fa','#c8d1d8',.8)
     rect(x+2,y+2,w-4,h-4,2.4,roof<.18?'#cdd5dc':roof<.6?'#d8dee3':'#e0e4e9')
     if(w>30&&h>23&&rnd()>.18){
       const u=x+6+rnd()*(w-23),v=y+6+rnd()*(h-18)
@@ -42,7 +42,19 @@ export function town(c){
   function park(x,y,w,h,type){
     c.save();rect(x,y,w,h,10,'#c6e4c4');c.clip();c.translate(x,y)
     rect(5,5,w-10,h-10,9,null,'#d7eed1',1.5)
-    if(type==='court'){
+    if(type==='pond'){
+      const pond=new Path2D('M26 56C19 17 70 15 96 31S157 36 201 20S280 29 268 57S215 78 174 68S111 63 77 76S30 76 26 56Z')
+      c.save();c.scale(w/300,h/100)
+      c.lineWidth=7;c.strokeStyle='#eef1df';c.stroke(pond)
+      c.fillStyle='#9dd8e3';c.fill(pond)
+      for(const x of [133,170,219])rect(x,47+(x%2)*5,11,1.8,1,'#dbf6f7')
+      c.restore()
+      for(const [u,v] of [[.06,.22],[.1,.14],[.42,.19],[.62,.17],[.12,.84],[.53,.81],[.84,.85],[.94,.76]])tree(u*w,v*h,7)
+    }else if(type==='square'){
+      for(const u of [.25,.5,.75])line(u*w,0,u*w,h,'#eef2dc',5)
+      line(0,h/2,w,h/2,'#eff2db',5)
+      for(const v of [.25,.75])for(const u of [.12,.375,.625,.88])tree(w*u,h*v,9)
+    }else if(type==='court'){
       rect(15,13,w-30,h-26,5,'#88c6a9')
       rect(21,19,w-42,h-38,1,null,'#ecf8e9',1.6)
       line(w*.5,19,w*.5,h-19,'#ecf8e9',1.6)
@@ -105,7 +117,7 @@ export function town(c){
     if(a===5)continue
     if(a===0&&b===2||a===3&&b===3||a===2&&b===3||a===4&&b===0)continue
     const vw=a===1&&b===3||a===3&&b===0, vh=a===0&&b===1||a===3&&b===2
-    const special=vh?'park':vw?'walk':a===6&&b===2||a===1&&b===0?'court':a===2&&b===2||a===4&&b===3||a===6&&b===0||rnd()<.07?'walk':null
+    const special=vh?'park':vw?'pond':a===6&&b===2||a===1&&b===0?'court':a===2&&b===2?'square':a===6&&b===0||rnd()<.055?'walk':null
     block(xs[i]+16,ys[j]+16,xs[i+(vw?2:1)]-xs[i]-32,ys[j+(vh?2:1)]-ys[j]-32,special)
     if(rnd()<.48){
       const y=ys[j]+32

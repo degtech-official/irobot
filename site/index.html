@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="./style.css">
 <script type="module" src="./ui/app.js"></script>
 </head>
-<body>
+<body class="home">
 <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <defs>
 <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/></symbol>
@@ -32,27 +32,58 @@
 <symbol id="flash" viewBox="0 0 24 24"><path fill="currentColor" d="M14 2 4 14h7l-1 8 10-12h-7z"/></symbol>
 <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
 <symbol id="next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5 11-11" stroke-width="2.8"/></symbol>
+<symbol id="retry" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></symbol>
+<symbol id="city" viewBox="0 0 24 24"><path d="M2 21h20M4 21V4h10v17m0-12h6v12M8 8h2m-2 4h2m-2 4h2"/></symbol>
+<symbol id="fork" viewBox="0 0 24 24"><path d="M4 3v6a4 4 0 0 0 8 0V3M8 3v18m12 0V3q-5 2-5 11h5"/></symbol>
+<symbol id="house" viewBox="0 0 24 24"><path d="m2 11 10-9 10 9M5 9v11h5v-6h4v6h5V9"/></symbol>
+<symbol id="cup" viewBox="0 0 24 24"><path d="M6 3h12v5c0 12-12 12-12 0zm6 14v4m-5 0h10M6 5H2q0 7 5 7m11-7h4q0 7-5 7"/></symbol>
+<symbol id="screen" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></symbol>
+<symbol id="shrink" viewBox="0 0 24 24"><path d="M3 9h6V3m6 0v6h6M9 21v-6H3m12 6v-6h6"/></symbol>
 </defs>
 </svg>
+<main id="start">
+<div class="top-tools"><button data-a="help" aria-label="Как играть" title="Как играть"><svg><use href="#question"/></svg></button><button data-a="screen" aria-label="Во весь экран" title="Во весь экран"><svg><use href="#screen"/></svg></button></div>
+<div class="splash">
+<img src="./assets/wordmark.svg" class="brand" alt="Я.Робот">
+<div class="cover" aria-hidden="true">
+<svg viewBox="0 -200 800 823" class="across"><path class="wide" d="M42 441H62Q110 441 110 393V195Q110 135 170 135H549Q611 135 611 73V-640M570 500V544Q570 590 616 590H940"/><circle class="wide" cx="39" cy="441" r="10"/><path class="tall" d="M-750 402H75Q135 402 135 342V205Q135 150 190 150H521Q581 150 581 210V274Q581 334 641 334H1550"/></svg>
+<img src="./assets/rover.webp" class="courier" alt="">
+</div>
+<div class="chooser">
+<div class="modes" role="group" aria-label="Режим"><button data-a="mode" data-v="1">Миссии</button><button data-a="mode" data-v="0">Выживание</button></div>
+<div id="briefing"></div>
+<div class="start-actions"><button class="launch" data-a="start"><span></span><svg><use href="#arrow"/></svg></button><button class="again" data-a="reset" title="Начать заново" aria-label="Начать заново" hidden><svg><use href="#retry"/></svg></button></div>
+</div></div>
+<footer class="project-signature">
+  <div class="credit-line"><span>Разработано в <a href="https://degtech.sknt.ru/" target="_blank" rel="noopener noreferrer"><span>Degtech</span><svg viewBox="0 0 657 100" aria-hidden="true"><g fill="currentColor" fill-rule="evenodd"><path transform="translate(0 3)" d="M0 0H54.7778L46.7778 18H21V76L13 94H0ZM65.5 2.25C85 8 96 24 96 47 96 75 76 94 46 94H24.7222L32.7222 76H46C64 76 75 65 75 47 75 34 69 25 57.5 20.25Z"/><path transform="translate(104 3)" d="M0 0H77V18H21V38H71V55H21V76H78V94H0Z"/><path transform="translate(189 3)" d="M92 17 77 30C70 21 62 17 49 17 31 17 21 29 21 47S32 77 51 77Q64 77 73 70V57H49V40H93V79Q75 96 50 96C20 96 0 77 0 47S21 -2 50 -2Q76 -2 92 17Z"/><path transform="translate(288 3)" d="M0 0H90L81.5556 19H54V94H32V19H0Z"/><path transform="translate(386 3)" d="M0 0H77V18H21V38H71V55H21V76H78V94H0Z"/><path transform="translate(471 3)" d="M94 21 78 33C71 23 62 17 50 17 32 17 21 29 21 47S33 77 50 77Q67 77 78 61L94 73Q80 96 49 96C21 96 0 76 0 47S21 -2 49 -2Q79 -2 94 21Z"/><path transform="translate(572 3)" d="M0 0H21V37H64V0H85V94H64V56H21V94H0Z"/></g></svg></a></span> <span><i aria-hidden="true">✱</i> Автор <a href="https://github.com/Degtiv" target="_blank" rel="noopener noreferrer"><span>Degtiv</span><svg viewBox="0 0 539 98" aria-hidden="true"><g fill="currentColor" transform="translate(0 0) scale(1.00000000)"><g transform="translate(1 2)"><path d="M0 0H46C78 0 100 19 100 47S78 94 46 94H0ZM28 18V76H45C63 76 75 65 75 48S63 30 45 30H45V18Z" transform="translate(0)" fill-rule="evenodd"/><path d="M0 0H83V18H21V38H76V56H21V76H84V94H0Z" transform="translate(109)" fill-rule="evenodd"/><path d="M95 17 79 29C72 21 63 17 51 17 32 17 20 28 20 47S33 77 52 77C62 77 71 75 78 70V56H52V39H98V78C85 89 69 95 51 95 21 95 0 75 0 47S21 -1 51 -1C71 -1 86 6 95 17Z" transform="translate(202)" fill-rule="evenodd"/><path d="M0 0H88V19H55V94H33V19H0Z" transform="translate(309)" fill-rule="evenodd"/><path d="M0 0H21V94H0Z" transform="translate(406)" fill-rule="evenodd"/><path d="M0 0H24L51 69 77 0H101L62 94H40Z" transform="translate(436)" fill-rule="evenodd"/></g></g></svg></a></span></div>
+</footer>
+</main>
+<div id="playfield" inert>
 <canvas id="map" aria-label="Город. Выберите робота, базу, ресторан или заказ."></canvas>
 <header>
-<img class="logo" src="./assets/wordmark.svg" alt="Я.Робот">
+<button class="logo" data-a="home" aria-label="На главный экран" title="На главный экран"><img src="./assets/wordmark.svg" alt="Я.Робот"></button>
 <div id="stats">
 <div><svg><use href="#clock"/></svg><div><small id="day">День 1 · Пн</small><strong id="time">08:00</strong></div></div>
 <div><svg><use href="#wallet"/></svg><div><small>Баланс</small><strong id="cash">4 500 ₽</strong></div></div>
-<div><svg><use href="#parcel"/></svg><div><small>Доставлено</small><strong id="done">0</strong></div></div>
+<div><svg><use href="#parcel"/></svg><div><small id="objective">Доставлено</small><strong><span id="done">0</span><em id="target"></em></strong></div></div>
 <div><svg class="danger"><use href="#sad"/></svg><div><small>Недовольны</small><strong><span id="lost">0</span><em> / <span id="limit">8</span></em></strong></div></div>
 </div>
 <nav><button data-a="help" aria-label="Как играть" title="Как играть"><svg><use href="#question"/></svg></button><button data-a="menu" aria-label="Меню" title="Меню"><svg><use href="#lines"/></svg></button></nav>
+<div class="timeline"><div id="elapsed"></div></div>
 </header>
+<button class="mission" data-a="objective"><span id="level"></span><span id="detail"></span></button>
+<button id="sos" data-a="assist" hidden></button>
 <div id="zoom"><div><button data-a="in" title="Приблизить" aria-label="Приблизить"><svg><use href="#plus"/></svg></button><button data-a="out" title="Отдалить" aria-label="Отдалить"><svg><use href="#minus"/></svg></button></div><button data-a="fit" title="Весь город" aria-label="Весь город"><svg><use href="#fit"/></svg></button></div>
 <button id="fleet" data-a="fleet" aria-label="Парк роботов"><img src="./assets/icon.svg" alt=""><span>Парк</span><b id="bots">3</b></button>
 <div id="dock">
-<button class="buy" data-a="buy"><img src="./assets/rover.webp" alt=""><span><i>Купить робота</i><b>1 000 ₽</b></span></button>
+<button class="buy" data-a="buy"><img src="./assets/icon.svg" alt=""><span><i>Купить робота</i><b>1 000 ₽</b></span></button>
 <button class="build" data-a="build"><svg><use href="#flash"/></svg><span><i>Поставить базу</i><b>3 000 ₽</b></span></button>
 <div id="rate"><button data-a="pause" title="Пауза · Пробел" aria-label="Пауза"><svg><use href="#pause"/></svg></button><button data-a="speed" data-v="1" class="selected">1×</button><button data-a="speed" data-v="2">2×</button><button data-a="speed" data-v="4">4×</button></div>
 </div>
-<div id="status" hidden><span>Выберите место для базы</span><button data-a="cancel">Отмена</button></div>
+<div id="status" hidden><span>Выберите место для базы<small id="available"></small></span><button data-a="cancel">Отмена</button></div>
+</div>
 <div id="toast" role="status" hidden></div>
 <dialog aria-labelledby="title"><button data-a="close" aria-label="Закрыть" class="close"><svg><use href="#close"/></svg></button><section></section></dialog>
 </body></html>

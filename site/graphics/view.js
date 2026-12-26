@@ -1,5 +1,5 @@
 import {W,H,points,path} from '../core/map.js'
-import {free,num,TIMEOUT} from '../core/game.js'
+import {canBuild,num,TIMEOUT} from '../core/game.js'
 import {box,dot,town} from './town.js'
 
 const ink='#17181d',red='#f21c2c',purple='#8047ec',orange='#ff761e',white='#fff'
@@ -58,7 +58,7 @@ function rover(c,r,angle,now,showTag){
   }
 }
 export function viewport(canvas){
-  const c=canvas.getContext('2d',{alpha:false}),bg=document.createElement('canvas'),bc=bg.getContext('2d',{alpha:false})
+  const c=canvas.getContext('2d',{alpha:false}),bg=document.createElement('canvas'),bc=bg.getContext('2d')
   let w,h,pixel,rot,k,base,zoom=1,ox=0,oy=0,top,bottom,tex=0,hits=[],hover=null,dirty=true
   const proj=({x,y})=>rot?[ox+(H-y)*k,oy+x*k]:[ox+x*k,oy+y*k]
   function limit(){
@@ -76,7 +76,7 @@ export function viewport(canvas){
   function resize(){
     w=canvas.clientWidth;h=canvas.clientHeight;pixel=Math.min(devicePixelRatio,2)
     canvas.width=Math.round(w*pixel);canvas.height=Math.round(h*pixel)
-    top=document.querySelector('header').getBoundingClientRect().bottom+4
+    top=document.querySelector('.mission').getBoundingClientRect().bottom+2
     bottom=h-document.querySelector('#dock').getBoundingClientRect().top+4
     rot=w<h*.88
     base=Math.min(w/(rot?H:W),(h-top-bottom)/(rot?W:H))
@@ -102,13 +102,20 @@ export function viewport(canvas){
     hover=next;canvas.style.cursor=hover?'pointer':zoom>1?'grab':'default'
   }
   function terrain(){
-    const t=Math.max(.75,Math.min(2.2,base*pixel*1.65))
+    const t=Math.max(.75,Math.min(1.75,base*pixel*1.55))
     if(t!==tex){
       tex=t;bg.width=Math.ceil(2200*t);bg.height=Math.ceil(1450*t)
       bc.setTransform(t,0,0,t,390*t,380*t)
       town(bc)
+      bc.save();bc.globalCompositeOperation='destination-in'
+      for(const grad of [bc.createLinearGradient(-390,0,1810,0),bc.createLinearGradient(0,-380,0,1070)]){
+        grad.addColorStop(0,'transparent');grad.addColorStop(.15,'black')
+        grad.addColorStop(.85,'black');grad.addColorStop(1,'transparent')
+        bc.fillStyle=grad;bc.fillRect(-390,-380,2200,1450)
+      }
+      bc.restore()
     }
-    c.fillStyle='#e6ebef';c.fillRect(0,0,w,h)
+    c.fillStyle='#edf0f2';c.fillRect(0,0,w,h)
     c.save();c.translate(ox,oy);c.scale(k,k)
     if(rot){c.translate(H,0);c.rotate(Math.PI/2)}
     c.drawImage(bg,-390,-380,2200,1450)
@@ -120,6 +127,7 @@ export function viewport(canvas){
     c.setTransform(pixel,0,0,pixel,0,0)
     c.lineJoin=c.lineCap='round'
     terrain()
+    const busy=g.orders.length>=7,compact=busy&&zoom<1.45
     const size=clamp(.65+k*.4,.65,1.65)*(w<550?.84:1)
     function mark(type,id,p,rad,fn,shift=0,z=0){
       const [x,y]=proj(p),key=type+id,hot=key===hover?.key
@@ -136,22 +144,33 @@ export function viewport(canvas){
     for(const r of g.robots){
       if(!r.via.length)continue
       const active=hover?.key==='bot'+r.n,back=r.mode==='return'
-      if(r.mode==='pickup'){
+      if(busy&&!active&&back)continue
+      if(r.mode==='pickup'&&(!busy||active)){
         const o=g.orders.find(o=>o.id===r.order)
         route(points[o.from],path(o.from,o.to),'#f41c278c',2.8,[3,7])
       }
-      route(r,r.via,back?'#676f7edb':red,active?5:3.5,[7*size,7*size])
+      route(r,r.via,back?'#677280ac':busy&&!active?'#e9122388':red,active?5:busy?2.5:3.5,[7*size,7*size])
     }
+    function courier(r){
+      const dest=points[r.via[0]],a=Math.atan2(dest.y-r.y,dest.x-r.x)+(rot?Math.PI/2:0)
+      const hot=hover?.key==='bot'+r.n
+      mark('bot',r.n,r,22,()=>{
+        if(compact&&!r.wait&&!hot){
+          const ratio=r.mode==='return'?.45:.7
+          c.scale(ratio,ratio)
+          if(r.mode==='return')c.globalAlpha=.66
+        }
+        rover(c,r,a,now,zoom>1.45||hot)
+      },0,r.wait?-20:compact?6:-2)
+      if(r.wait)mark('bot',r.n,r,20,()=>{},-34*size,-20)
+    }
+    if(compact)for(const r of g.robots)if(r.via.length&&!r.wait)courier(r)
     for(const i of g.diners)mark('food',i,points[i],25,()=>station(c,'food'))
     for(const o of g.orders)mark('order',o.id,points[o.to],21,()=>client(c,o))
     for(const i of g.bases)mark('base',i,points[i],28,()=>station(c,'base',g.robots.filter(r=>r.home===i).length))
-    for(const r of g.robots){
-      if(!r.via.length)continue
-      const dest=points[r.via[0]],a=Math.atan2(dest.y-r.y,dest.x-r.x)+(rot?Math.PI/2:0)
-      mark('bot',r.n,r,22,()=>rover(c,r,a,now,g.robots.length<=7||zoom>1.3||hover?.id===r.n),0,r.wait?-20:-2)
-      if(r.wait)mark('bot',r.n,r,20,()=>{},-34*size,-20)
-    }
+    for(const r of g.robots)if(r.via.length&&(!compact||r.wait))courier(r)
     for(const e of effects){
+      if(busy&&e.kind==='paid')continue
       const [x,y]=proj(points[e.node]),t=(now-e.t)/1500
       c.save();c.globalAlpha=clamp(1-t*t,0,1)
       if(e.kind==='paid'){
@@ -162,7 +181,7 @@ export function viewport(canvas){
     if(placement){
       c.fillStyle='#19152948';c.fillRect(0,0,w,h)
       points.forEach((p,i)=>{
-        if(free(g,i))mark('slot',i,p,26,()=>{
+        if(canBuild(g,i))mark('slot',i,p,26,()=>{
           dot(c,0,0,18,white,purple,3);box(c,-9,-1.5,18,3,1,purple);box(c,-1.5,-9,3,18,1,purple)
         })
       })
