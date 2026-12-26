@@ -1,5 +1,5 @@
 import {N,points,distance,path,diners,start,id} from './map.js'
-export const DAY=132, LIMIT=8, PRICE=1000, COST=3000, PAY=135, SPEED=48, TIMEOUT=54
+export const DAY=132, LIMIT=8, PRICE=1000, COST=3000, PAY=135, SPEED=48, TIMEOUT=34
 export const demand=day=>[10,15,20,26,33,40,49][day-1]??(49+10*(day-7))
 export const num=n=>'№'+String(n).padStart(3,'0')
 function rand(g){
