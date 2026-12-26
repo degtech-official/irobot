@@ -26,12 +26,14 @@ export function bind(canvas,view,select){
   function end(e){
     if(!fingers.delete(e.pointerId))return
     if(fingers.size)prev=info()
-    else if(!moved&&e.type==='pointerup'){
-      const hit=view.find(e.clientX,e.clientY)
-      if(hit)select(hit.type,hit.id)
-    }
   }
   for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,end)
+  // Opening a dialog on pointerup would retarget the following touch click to it.
+  canvas.addEventListener('click',e=>{
+    if(moved||fingers.size)return
+    const hit=view.find(e.clientX,e.clientY)
+    if(hit)select(hit.type,hit.id)
+  })
   canvas.addEventListener('wheel',e=>{
     e.preventDefault();view.scale(Math.exp(-e.deltaY*.0018),e.clientX,e.clientY)
   },{passive:false})
