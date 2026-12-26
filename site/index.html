@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f9fafb">
+<meta name="description" content="Я.Робот — стратегия о городской доставке. Размещайте базы, управляйте парком курьеров и помогайте роботам в пути.">
+<meta property="og:title" content="Я.Робот">
+<meta property="og:description" content="Сколько заказов успеют доставить ваши роботы?">
+<meta property="og:image" content="https://irobot.sknt.ru/assets/share.jpg">
+<meta property="og:url" content="https://irobot.sknt.ru/">
+<title>Я.Робот — городская доставка</title>
+<link rel="icon" href="./assets/icon.svg">
+<link rel="preload" href="./assets/GolosText.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./ui/app.js"></script>
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="wallet" viewBox="0 0 24 24"><path d="M20 9V7a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10q0 2 2 2h13q2 0 2-2v-2M3 9V7q0-2 2-2l10-3q2-.5 2 2v2"/><path d="M22 10h-6a3 3 0 0 0 0 6h6zM17 13h.1"/></symbol>
+<symbol id="parcel" viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5v4"/></symbol>
+<symbol id="sad" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M8.5 10v.6m7-.6v.6M9 16q3-3.6 6 0"/></symbol>
+<symbol id="question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.3 2.7Q12 12 12 14M12 17h.1"/></symbol>
+<symbol id="lines" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="fit" viewBox="0 0 24 24"><path d="M4 9V5q0-1 1-1h4m6 0h4q1 0 1 1v4M4 15v4q0 1 1 1h4m6 0h4q1 0 1-1v-4"/><circle cx="12" cy="12" r="2.5"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l14-8z" fill="currentColor"/></symbol>
+<symbol id="flash" viewBox="0 0 24 24"><path fill="currentColor" d="M14 2 4 14h7l-1 8 10-12h-7z"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+</defs>
+</svg>
+<canvas id="map" aria-label="Город. Выберите робота, базу, ресторан или заказ."></canvas>
+<header>
+<img class="logo" src="./assets/wordmark.svg" alt="Я.Робот">
+<div id="stats">
+<div><svg><use href="#clock"/></svg><div><small id="day">День 1 · Пн</small><strong id="time">08:00</strong></div></div>
+<div><svg><use href="#wallet"/></svg><div><small>Баланс</small><strong id="cash">4 500 ₽</strong></div></div>
+<div><svg><use href="#parcel"/></svg><div><small>Доставлено</small><strong id="done">0</strong></div></div>
+<div><svg class="danger"><use href="#sad"/></svg><div><small>Недовольны</small><strong><span id="lost">0</span><em> / <span id="limit">8</span></em></strong></div></div>
+</div>
+<nav><button data-a="help" aria-label="Как играть" title="Как играть"><svg><use href="#question"/></svg></button><button data-a="menu" aria-label="Меню" title="Меню"><svg><use href="#lines"/></svg></button></nav>
+</header>
+<div id="zoom"><div><button data-a="in" title="Приблизить" aria-label="Приблизить"><svg><use href="#plus"/></svg></button><button data-a="out" title="Отдалить" aria-label="Отдалить"><svg><use href="#minus"/></svg></button></div><button data-a="fit" title="Весь город" aria-label="Весь город"><svg><use href="#fit"/></svg></button></div>
+<button id="fleet" data-a="fleet" aria-label="Парк роботов"><img src="./assets/icon.svg" alt=""><span>Парк</span><b id="bots">3</b></button>
+<div id="dock">
+<button class="buy" data-a="buy"><img src="./assets/rover.webp" alt=""><span><i>Купить робота</i><b>1 000 ₽</b></span></button>
+<button class="build" data-a="build"><svg><use href="#flash"/></svg><span><i>Поставить базу</i><b>3 000 ₽</b></span></button>
+<div id="rate"><button data-a="pause" title="Пауза · Пробел" aria-label="Пауза"><svg><use href="#pause"/></svg></button><button data-a="speed" data-v="1" class="selected">1×</button><button data-a="speed" data-v="2">2×</button><button data-a="speed" data-v="4">4×</button></div>
+</div>
+<div id="status" hidden><span>Выберите место для базы</span><button data-a="cancel">Отмена</button></div>
+<div id="toast" role="status" hidden></div>
+<dialog aria-labelledby="title"><button data-a="close" aria-label="Закрыть" class="close"><svg><use href="#close"/></svg></button><section></section></dialog>
+</body></html>
