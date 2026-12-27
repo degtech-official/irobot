@@ -90,8 +90,9 @@ export function viewport(canvas){
   }
   async function prepare(id,warm=false){
     const res=innerWidth*innerHeight<420000?1.04:devicePixelRatio>1.3||innerWidth>1780?1.66:1.38
-    if(pending&&(pending.area!==id||pending.res<res)){pending.cancel();pending=null}
-    if(area===id&&tex>=res)return
+    const map=district(id)
+    if(pending&&(pending.map!==map||pending.res<res)){pending.cancel();pending=null}
+    if(points===map.points&&tex>=res)return
     const job=pending??=render(id,res)
     if(!warm)job.required=true
     const pic=await job.ready
@@ -100,7 +101,6 @@ export function viewport(canvas){
     if(!pic&&!job.required)return
     bg?.close?.()
     bg=pic||raster(id,res).pic
-    const map=district(id)
     points=map.points;sitesText=map.bases;area=id;tex=res
   }
   function scale(ratio,x=w/2,y=(ceil+floor)/2){

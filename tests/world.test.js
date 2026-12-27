@@ -7,7 +7,7 @@ import {decode,metres,project,tiles,unproject} from '../site/geo/tiles.js'
 import {coordinate,parsePlace} from '../site/geo/places.js'
 import {compile} from '../site/geo/district.js'
 import {mount,along} from '../site/core/city.js'
-import {network} from '../site/core/map.js'
+import {network,routes} from '../site/core/map.js'
 import {create,line,step,live} from '../site/core/game.js'
 
 function uint(n){
@@ -120,6 +120,18 @@ test('Половины здания на границе тайлов имеют 
   assert.equal(houses.length,1)
   assert.equal(houses[0][2],'7')
   assert.equal(houses[0][3].length,12)
+})
+test('Возврат к открытому району сохраняет его слои, новый экземпляр обновляет маршруты',()=>{
+  const source=compile({lat,lon},example())
+  const a=mount(source)
+  const g=create(31,0,a.id),old=routes(g)
+  assert.equal(mount(source),a)
+  assert.equal(routes(g),old)
+  const b=mount(structuredClone(source))
+  assert.notEqual(a,b)
+  assert.equal(a.id,b.id)
+  assert.equal(routes(g).edges,b.edges)
+  assert.notEqual(routes(g),old)
 })
 test('Рекорды, смены и выбор мест раздельны, восстановление проверяет граф',()=>{
   const source=compile({lat,lon,name:'Самара'},example())

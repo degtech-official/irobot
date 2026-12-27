@@ -4,6 +4,7 @@ import {remember,saved} from '../io/atlas.js'
 import {parsePlace} from '../geo/places.js'
 import {icon} from './panels.js'
 import {slot} from '../io/session.js'
+import {district} from '../core/city.js'
 
 const coords=p=>p.lat.toFixed(5)+', '+p.lon.toFixed(5)
 const seeds=[{lat:60.01616,lon:30.25788,name:'Приморский район',city:'Санкт-Петербург'},
@@ -126,7 +127,7 @@ export function explore(profile,play){
     text.textContent='Готовим район'
     const found=places.find(q=>q.id===p.id)
     try{
-      let source=found&&await saved(p.id).catch(()=>null)
+      let source=found&&(district(p.id)?.source??await saved(p.id).catch(()=>null))
       let stored=true
       if(!source){
         const label=$('#center').textContent

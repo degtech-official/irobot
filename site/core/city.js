@@ -55,6 +55,7 @@ function unpack({p,links,houses,works},meta){
 const atlas=data.map((entry,i)=>unpack(entry,areas[i]))
 let mounted
 export function mount(source){
+  if(mounted&&mounted.source===source)return mounted
   const {walks,meta}=source
   if(!Number.isSafeInteger(meta.id)||meta.id<2)throw RangeError('area')
   mounted={...unpack(walks,meta),source}

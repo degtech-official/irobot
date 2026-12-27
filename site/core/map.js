@@ -59,10 +59,13 @@ export function boosted(g,lane,extra=g.reserve?.lane){
   return network(g.area,g.closed,g.boost,fast)
 }
 export function routes(g){
-  let ref=stamp.get(g)
+  const map=city(g)
+  let games=stamp.get(map)
+  if(!games)stamp.set(map,games=new WeakMap())
+  let ref=games.get(g)
   if(!ref||ref.closed!==g.closed||ref.lane!==g.lane||ref.reserve!==g.reserve||ref.boost!==g.boost){
     ref={closed:g.closed,boost:g.boost,lane:g.lane,reserve:g.reserve,net:boosted(g,g.lane)}
-    stamp.set(g,ref)
+    games.set(g,ref)
   }
   return ref.net
 }

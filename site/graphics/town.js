@@ -110,7 +110,7 @@ export function districtLayer(){
       return
     }
     const scale=Math.min(k*pixel,Math.sqrt(4.6e6/(w*h)))
-    if(!buffer||region!==area||level!==detail||x<l||y<t||x+w>r||y+h>b||scale/res>1.17||scale/res<.76){
+    if(!buffer||region!==bg||level!==detail||x<l||y<t||x+w>r||y+h>b||scale/res>1.17||scale/res<.76){
       const pad=detail===1?.06:.16
       const width=Math.ceil(w*scale*(1+pad*2)),height=Math.ceil(h*scale*(1+pad*2))
       buffer??=surface(width,height)
@@ -123,7 +123,7 @@ export function districtLayer(){
         ctx.fillStyle='#e3e7df';ctx.fillRect(l-1,t-1,r-l+2,b-t+2)
       }
       paint(ctx,section(layout(area),l,t,r-l,b-t),detail)
-      region=area;res=scale;level=detail
+      region=bg;res=scale;level=detail
     }
     c.drawImage(buffer,l,t,r-l,b-t)
   }
@@ -136,6 +136,7 @@ export function raster(area,res){
   return {pic,scene}
 }
 export function render(area,res){
+  const map=district(area)
   let worker,timeout,finish
   const ready=new Promise(resolve=>{
     finish=resolve
@@ -145,7 +146,7 @@ export function render(area,res){
       worker.onmessage=e=>resolve(e.data)
       worker.onerror=e=>{e.preventDefault();resolve(null)}
       timeout=setTimeout(()=>resolve(null),8000)
-      worker.postMessage({area,res,source:district(area).source})
+      worker.postMessage({area,res,source:map.source})
     }catch{resolve(null)}
   }).then(data=>{
     worker?.terminate();clearTimeout(timeout)
@@ -156,5 +157,5 @@ export function render(area,res){
     }
     return data?.pic
   })
-  return {area,res,ready,cancel:()=>finish({cancelled:true})}
+  return {map,res,ready,cancel:()=>finish({cancelled:true})}
 }
