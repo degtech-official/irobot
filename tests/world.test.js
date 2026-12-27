@@ -1,3 +1,6 @@
+import {stitch} from '../site/geo/stitch.js'
+import {summary} from '../site/io/atlas.js'
+import {valid,save,load,slot} from '../site/io/session.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {decode,metres,project,tiles,unproject} from '../site/geo/tiles.js'
@@ -91,4 +94,37 @@ for(const auto of [false,true])test(auto?'Моделирование троту�
   assert(line(g,0,8))
   for(let i=0;i<2700&&live(g);i++)step(g)
   assert(g.done>=6)
+})
+
+test('Половины здания на границе тайлов имеют общую крышу и номер',()=>{
+  const walls=[[3,1,'7',[0,0,40,0,40,80,0,80]],[3,1,'',[40,0,90,0,90,80,40,80]]]
+  const houses=stitch(walls,3,[new Set([40]),new Set()])
+  assert.equal(houses.length,1)
+  assert.equal(houses[0][2],'7')
+  assert.equal(houses[0][3].length,12)
+})
+test('Рекорды, смены и выбор мест раздельны, восстановление проверяет граф',()=>{
+  const source=compile({lat,lon,name:'Самара'},example())
+  const a=mount(source)
+  let storage
+  globalThis.localStorage={getItem:()=>storage,setItem:(key,v)=>{storage=v}}
+  try{
+    const p=load()
+    p.mode=0;p.area=a.id;p.places.push(summary(a))
+    const key=slot(0,a.id),game=create(30,0,a.id)
+    line(game,0,8)
+    for(let i=0;i<60;i++)step(game)
+    p.runs[key]={game,speed:2,paused:true}
+    p.records[a.id]=18;p.records[1]=7
+    assert(save(p))
+    const v=load()
+    assert.equal(v.area,a.id)
+    assert.equal(v.records[a.id],18)
+    assert.equal(v.records[1],7)
+    assert.equal(v.places[0].name,'Самара')
+    assert(valid(v.runs[key],key))
+    assert(!valid(v.runs[key],5))
+    v.runs[key].game.lane[0]=1e6
+    assert(!valid(v.runs[key],key))
+  }finally{delete globalThis.localStorage}
 })

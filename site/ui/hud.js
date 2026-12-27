@@ -1,4 +1,4 @@
-import {city,sites} from '../core/city.js'
+import {city,areaName,sites} from '../core/city.js'
 import {missions,HZ,PERIOD,TIME_SCALE,secondsAt1x} from '../core/shifts.js'
 import {PRICE,COST,SLOTS,limit,turboCount,lossLimit,fee,full} from '../core/game.js'
 import {pad,money,icon,shopName,waveIndex,modeNames,savedTime} from './panels.js'
@@ -102,7 +102,7 @@ export function hud(g,ui,view){
   set('#ceiling',' / '+lossLimit(g))
   $('#lost').classList.toggle('warn',g.lost+1>=lossLimit(g))
   $('#level').classList.toggle('endless',!g.mode)
-  set('#level',prefix);set('#place',city(g).name+' район')
+  set('#level',prefix);set('#place',areaName(city(g)))
   html('#weather',(g.rain?icon('rain'):'')+(g.closed>=0?icon('cone'):''))
   const left=Math.ceil(secondsAt1x((w+1)*PERIOD*HZ-g.tick)),next=g.waves[w+1]
   const announce=next&&next.from!==station.from&&left<=6*TIME_SCALE

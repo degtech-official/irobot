@@ -1,3 +1,4 @@
+import {summary} from './atlas.js'
 import {city,sites,diners} from '../core/city.js'
 import {missions,region,perks,HZ,DAY,PERIOD} from '../core/shifts.js'
 import {live,lossLimit,SLOTS} from '../core/game.js'
@@ -6,7 +7,7 @@ const uint=n=>Number.isSafeInteger(n)&&n>=0
 const ids=(x,legal)=>Array.isArray(x)&&x.length<=legal.length&&x.length===new Set(x).size&&x.every(i=>uint(i)&&legal.includes(i))
 export const slot=(mode,area)=>mode||5+area
 export function valid({game:g,speed},key){
-  if(![1,2,4].includes(speed)||!g||!uint(g.mode)||g.mode>=missions.length||![0,1].includes(g.area))return false
+  if(![1,2,4].includes(speed)||!g||!uint(g.mode)||g.mode>=missions.length||!uint(g.area)||!city(g))return false
   if(g.mode&&region(g.mode)!==g.area||slot(g.mode,g.area)!==key||!live(g)&&g.state!=='break')return false
   if(![g.time,g.day,g.tick,g.done,g.cash,g.lost,g.earned,g.charge,g.seq,g.combo,g.range,g.longest,g.stars,g.hot,g.seed,g.spawned,g.refused,g.late,g.turbos,g.lines,g.rescues].every(uint))return false
   if(!g.day||g.day>(g.mode||24)||g.lost>=lossLimit(g)||g.tick>DAY*HZ||!Number.isFinite(g.boost)||!Number.isFinite(g.saved))return false
@@ -37,12 +38,21 @@ export function valid({game:g,speed},key){
   return Array.isArray(g.cards)&&g.cards.every(k=>typeof k==='string'&&Object.hasOwn(perks,k))&&g.cards.length===(live(g)?0:3)
 }
 export function load(){
-  const profile={mode:1,area:0,runs:{},won:{},records:[0,0],sound:true}
+  const profile={mode:1,area:0,runs:{},won:{},records:{0:0,1:0},places:[],sound:true}
   try{
     const p=JSON.parse(localStorage.getItem(KEY))
     if(!p)return profile
     if(uint(p.mode)&&p.mode<missions.length)profile.mode=p.mode
-    profile.area=p.area===1?1:0
+    if(Array.isArray(p.places))for(const item of p.places){
+      const place=summary(item)
+      if(!place||profile.places.some(q=>q.id===place.id))continue
+      const {id}=place,key=slot(0,id)
+      profile.places.push(place)
+      profile.records[id]=uint(p.records?.[id])?p.records[id]:0
+      const r=p.runs?.[key],g=r?.game
+      if(g&&g.mode===0&&g.area===id&&[g.day,g.done,g.cash].every(uint))profile.runs[key]=r
+    }
+    profile.area=p.area===1||profile.places.some(q=>q.id===p.area)?p.area:0
     profile.sound=p.sound!==false
     for(const a of [0,1])if(uint(p.records?.[a]))profile.records[a]=p.records[a]
     for(let i=1;i<missions.length;i++)if(uint(p.won?.[i]))profile.won[i]=p.won[i]

@@ -35,11 +35,12 @@ function road(data){
   const line=chain(data,4)
   return {...extent(line),rank:data[0],width:data[1]*.5,lanes:data[2],one:data[3],line,path:path(line),length:measure(line)}
 }
-const atlas=[]
+const atlas=new WeakMap()
 export function layout(area){
-  if(atlas[area])return atlas[area]
-  const raw=area?kurchatov:primorsky
-  const scene={area,streets:raw.streets.map(road),roads:raw.roads.map(road),
+  const d=district(area)
+  if(atlas.has(d))return atlas.get(d)
+  const raw=d.source?.raw??(area?kurchatov:primorsky)
+  const scene={area,labels:raw.labels,streets:raw.streets.map(road),roads:raw.roads.map(road),
     bus:raw.bus.map(([x,y])=>[x*.5,y*.5]),cross:raw.cross.map(([x,y,a,w])=>[x*.5,y*.5,a*.01,w*.5]),
     houses:raw.houses.map((a,i)=>({...footprint(a,3),floors:a[0],kind:a[1],num:a[2],id:i,rise:Math.min(3.2,.46+a[0]*.2)})),
     fields:raw.field.map(a=>({...footprint(a,1),type:a[0]})),paths:new Path2D(),network:new Path2D(),lights:[],windows:[],walks:[],alleys:[],trees:[],cars:[]}
@@ -53,7 +54,8 @@ export function layout(area){
     const p=path(line)
     scene.network.addPath(p);scene.walks.push({...extent(line),p,line,kind,length,id})
   }
-  return atlas[area]=scene
+  atlas.set(d,scene)
+  return scene
 }
 const parts=['grass','park','water','wood','school','parking','paving','play','fields','houses','roads','walks','alleys']
 export function section(scene,x,y,w,h){

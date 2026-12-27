@@ -37,9 +37,10 @@ function barriers({blocks,roads}){
       asphalt.add({p,q,width,rank,express},p,q,width/2+2)
     }
   }
-  function occupied(a,b,r=0){
+  function occupied(a,b,r=0,bridge=false){
     const l=Math.min(a.x,b.x)-r,t=Math.min(a.y,b.y)-r,u=Math.max(a.x,b.x)+r,d=Math.max(a.y,b.y)+r
     for(const h of blocks.near(a,b,r)){
+      if(bridge&&h.kind==='water')continue
       if(h.l>u||h.r<l||h.t>d||h.b<t)continue
       if(contains(h.rings,a)||contains(h.rings,b))return true
       for(const ring of h.rings){
@@ -54,8 +55,8 @@ function barriers({blocks,roads}){
     }
     return false
   }
-  function classify(a,b){
-    if(occupied(a,b,.38))return -1
+  function classify(a,b,bridge){
+    if(occupied(a,b,.38,bridge))return -1
     let cross=0
     const mid=mix(a,b,.5)
     for(const {p,q,width,express} of asphalt.near(a,b)){
@@ -75,13 +76,13 @@ function barriers({blocks,roads}){
 }
 function strokes(land,model){
   const grid=new Grid(),strokes=[]
-  function add(a,b,auto=false){
+  function add(a,b,auto=false,bridge=false){
     const near=grid.near(a,b,auto?5:1)
     if(auto){
       const m=mix(a,b,.5)
       for(const e of near)if(parallel(a,b,e.a,e.b)&&dist(m,mix(e.a,e.b,nearest(m,e.a,e.b)))<(e.auto?2.6:5))return
     }
-    const s={a,b,auto,cuts:[0,1]}
+    const s={a,b,auto,bridge,cuts:[0,1]}
     for(const e of near){
       const hit=crossing(a,b,e.a,e.b)
       if(hit){s.cuts.push(hit[0]);e.cuts.push(hit[1]);continue}
@@ -94,9 +95,9 @@ function strokes(land,model){
     }
     grid.add(s,a,b);strokes.push(s)
   }
-  for(const line of land.paths)segments(line,add)
-  if(model)for(const {line,width,model:ok,rank} of land.roads)if(ok&&(rank||model>1)){
-    for(const dir of [-1,1])segments(offset(line,dir*(width*.5+1.94)),(a,b)=>add(a,b,true))
+  for(const line of land.paths)segments(line,(a,b)=>add(a,b,false,line.bridge))
+  if(model)for(const {line,width,model:ok,rank,bridge} of land.roads)if(ok&&(rank||model>1)){
+    for(const dir of [-1,1])segments(offset(line,dir*(width*.5+1.94)),(a,b)=>add(a,b,true,bridge))
   }
   return strokes
 }
@@ -108,20 +109,20 @@ function graph(land,limits,model){
     all.push(v)
     return index.add(v,v)
   }
-  function connect(a,b,auto){
+  function connect(a,b,auto,bridge=false){
     if(a===b||a.adj.has(b))return
-    const cross=limits.classify(a,b)
+    const cross=limits.classify(a,b,bridge)
     if(cross<0)return
     const e={a,b,cross,auto,d:dist(a,b)}
     a.adj.set(b,e);b.adj.set(a,e)
   }
-  for(const {a,b,cuts,auto} of strokes(land,model)){
+  for(const {a,b,cuts,auto,bridge} of strokes(land,model)){
     cuts.sort((x,y)=>x-y)
     let p=vertex(a)
     for(let i=1;i<cuts.length;i++){
       if(cuts[i]===cuts[i-1])continue
       const q=vertex(mix(a,b,cuts[i]))
-      connect(p,q,auto);p=q
+      connect(p,q,auto,bridge);p=q
     }
   }
   const root=v=>{

@@ -1,5 +1,7 @@
 ## Карты «Я.Робот»
 
+В режиме «Свой район» используются [OpenFreeMap](https://openfreemap.org/), [© OpenMapTiles](https://openmaptiles.org/) и [© участники OpenStreetMap](https://www.openstreetmap.org/copyright). Обработка в браузере — [geo](../geo/). Для неразмеченных тротуаров вдоль улиц строятся смещённые линии. Базы и адреса — игровые точки. Локальная проекция новых карт центрирована на (720, 392) м.
+
 © [Участники OpenStreetMap](https://www.openstreetmap.org/copyright). Производная база геоданных в этом каталоге доступна по [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Границы и линии упрощены, часть дворовых тротуаров смоделирована. Игровые точки, маршруты и ремонты условны.
 
 Каждый модуль содержит один объект JSON после `export default`. В `primorsky.js` и `kurchatov.js` шаг координат 0,5 м. Декодер слоёв — [layout.js](../graphics/layout.js). В `walks.js` шаг 0,1 м, порядок районов тот же. `p` — пары x, y. В `links` идут индексы начала и конца, признак перехода и промежуточные пары координат.

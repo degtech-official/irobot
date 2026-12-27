@@ -1,4 +1,4 @@
-import {city,areas,menus,diners} from '../core/city.js'
+import {city,areas,areaName,menus,diners} from '../core/city.js'
 import {network,trace} from '../core/map.js'
 import {HZ,missions,forecast,perks,PERIOD,TIME_SCALE,secondsAt1x,RUSH,RESCUE} from '../core/shifts.js'
 import {turboCount,canAdd,lineup,eta,num,won,SLOTS,PRICE,PAY,lossLimit,fee,canKeep} from '../core/game.js'
@@ -30,7 +30,10 @@ const glyph=(i,cls='')=>'<span class="glyph '+cls+'">'+icon(i)+'</span>'
 const text=(h,body)=>'<div class="rowtext"><b>'+h+'</b><small>'+body+'</small></div>'
 const row=(i,h,body,cls='')=>'<div class="line">'+glyph(i,cls)+text(h,body)+'</div>'
 const notice=(s)=>'<p class="note">'+s+'</p>'
-const place=g=>areas[g.area].city+' · '+areas[g.area].name+' район'
+const place=g=>{
+  const a=areas[g.area]||city(g)
+  return [a.city,areaName(a)].filter(Boolean).join(' · ')
+}
 const medals=(mode,done)=>{
   const left=missions[mode].total-done
   return 1+Number(left<=(mode===1?1:2))+Number(left===0)
@@ -53,6 +56,7 @@ function tips(g){
 
 export function chooser(profile){
   const n=profile.mode,a=profile.area
+  const local=profile.places?.find(p=>p.id===a)||profile.places?.[0]
   const run=profile.runs[n||5+a]?.game
   let body=''
   if(n){
@@ -62,10 +66,11 @@ export function chooser(profile){
     }).join('')+'</div><h1>'+missions[n].title+'</h1><div class="place">'+icon('pin')+place(missions[n])+'</div>'
   }else{
     body='<div class="record">'+icon('cup')+'Рекорд по доставкам · '+profile.records[a]+'</div><h1>Бесконечный режим</h1><div class="areas">'+
-      areas.map((d,i)=>'<button data-a="area" data-v="'+i+'" aria-pressed="'+(a===i)+'">'+d.city+'</button>').join('')+'</div>'
+      areas.map((d,i)=>'<button data-a="area" data-v="'+i+'" aria-pressed="'+(a===i)+'">'+d.city+'</button>').join('')+'</div>'+
+      (local?'<button class="last-place" data-a="area" data-v="'+local.id+'" aria-pressed="'+(a===local.id)+'">'+icon('pin')+'<span>'+[local.name,local.city].filter(Boolean).join(' · ')+'</span>'+icon('check')+'</button>':'')
   }
   const status=run?'День '+run.day+' · Доставлено '+run.done+' · '+money(run.cash):
-    n?'Доставить '+goal(n)+(profile.won[n]?' <span class="score" aria-label="Результат '+profile.won[n]+'">'+'★'.repeat(medals(n,profile.won[n]))+'</span>':''):areas[a].name+' район · до 8-й жалобы'
+    n?'Доставить '+goal(n)+(profile.won[n]?' <span class="score" aria-label="Результат '+profile.won[n]+'">'+'★'.repeat(medals(n,profile.won[n]))+'</span>':''):(a>1?'До 8-й жалобы':areaName(areas[a])+' · до 8-й жалобы')
   return {body:body+'<p class="goal">'+status+'</p>',run}
 }
 export function info(g,profile){
@@ -96,7 +101,7 @@ export function info(g,profile){
         row('hand','Выручите робота','Застрял у бордюра? Нажмите на него сразу. Прохожий поможет через '+RESCUE*TIME_SCALE+' секунд.')+
         row('flash','Расширяйте сеть','После рейса робот возвращается на зарядку. На одной базе четыре места. В парке можно переводить роботов между базами.','purple')+
         notice('За смену идут три волны заказов. В миссиях выполните план, в режиме ∞ играйте до восьмой жалобы. Опоздание или отказ стоит одной жалобы.')+
-        '<details><summary>Клавиши и карта</summary><p>Пробел — пауза. 1, 2, 4 — скорость. Q — линия, W — турбо, R — робот, B — база. Esc — отмена. Колесо и щипок меняют масштаб. Нажмите на робота, чтобы сопровождать его в замедленном режиме. Ещё одно нажатие откроет карточку. Вернуться к району можно крестиком или клавишей F. Время на карточках указано для скорости 1×.</p><p>По данным <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>. Часть дворовых тротуаров смоделирована. Рестораны, заказы и ремонты вымышлены. <a href="https://github.com/degtech-official/irobot/tree/main/site/atlas" target="_blank" rel="noopener">Данные карт, ODbL 1.0</a></p></details>'+
+        '<details><summary>Клавиши и карта</summary><p>Пробел — пауза. 1, 2, 4 — скорость. Q — линия, W — турбо, R — робот, B — база. Esc — отмена. Колесо и щипок меняют масштаб. Нажмите на робота, чтобы сопровождать его в замедленном режиме. Ещё одно нажатие откроет карточку. Вернуться к району можно крестиком или клавишей F. Время на карточках указано для скорости 1×.</p><p>Выберите «Свой район» на главном экране и укажите точку на карте. Для нового участка нужен интернет. Карта, смена и рекорд сохраняются в этом браузере.</p><p>По данным <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>. Часть дворовых тротуаров смоделирована. Рестораны, заказы и ремонты вымышлены. <a href="https://github.com/degtech-official/irobot/tree/main/site/atlas" target="_blank" rel="noopener">Данные карт, ODbL 1.0</a></p></details>'+
         call('close',g?'К игре':'Понятно')]
     },
     menu(){

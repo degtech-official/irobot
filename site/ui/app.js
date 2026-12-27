@@ -1,7 +1,9 @@
-import {city,start,sites,diners} from '../core/city.js'
+import {city,district,mount,areaName,start,sites,diners} from '../core/city.js'
 import {TIME_SCALE,ticksPerSecond,region,missions} from '../core/shifts.js'
 import {create,live,finished,won,preview,step,help,build,buy,transfer,turbo,turboCount,line,unline,upgrade,limit,canAdd,full,fee,PRICE,COST,num} from '../core/game.js'
-import {load,save,slot,connect} from '../io/session.js'
+import {explore} from './explore.js'
+import {saved,summary} from '../io/atlas.js'
+import {load,save,slot,connect,valid} from '../io/session.js'
 import {audio} from '../io/feedback.js'
 import {viewport} from '../graphics/view.js'
 import {bind} from './pointer.js'
@@ -61,7 +63,8 @@ function choose(n){
   set('.launch span',run?'Продолжить':n?'Начать миссию':'Начать игру')
   $('.again').hidden=!run
   clearTimeout(warming)
-  warming=setTimeout(()=>view.prepare(n?region(n):profile.area,true),130)
+  const id=n?region(n):profile.area
+  if(district(id))warming=setTimeout(()=>view.prepare(id,true),130)
   persist()
 }
 function home(){
@@ -70,22 +73,39 @@ function home(){
   document.body.className='home';$('#start').hidden=false;$('#playfield').inert=true;$('#toast').hidden=true
   choose(profile.mode)
 }
+async function custom(source,stored){
+  const area=mount(source)
+  profile.area=area.id
+  profile.records[area.id]??=0
+  profile.places=[summary(area),...profile.places.filter(p=>p.id!==area.id)]
+  choose(0)
+  await launch(0)
+  if(!stored)toast('Карта открыта на эту сессию. Браузер не смог сохранить её офлайн.',4200)
+}
 async function launch(n,fresh=false,seed=Date.now()){
   const a=n?region(n):profile.area
   loading=true
   clearTimeout(warming)
   const wait=setTimeout(()=>document.body.classList.add('loading'),110)
   try{
+    if(a>1&&!district(a)){
+      const source=await saved(a)
+      if(!source||source.meta.id!==a)throw Error('missing')
+      mount(source)
+    }
     await view.prepare(a)
   }catch{
-    toast('Не удалось построить карту. Попробуйте ещё раз.')
+    if(a>1&&!g)explore(profile,custom)
+    else toast('Не удалось построить карту. Попробуйте ещё раз.')
     return
   }finally{
     loading=false
     clearTimeout(wait)
     document.body.classList.remove('loading')
   }
-  const run=!fresh&&profile.runs[slot(n,a)]
+  const key=slot(n,a)
+  const run=!fresh&&profile.runs[key]&&valid(profile.runs[key],key)?profile.runs[key]:null
+  $('#omt').hidden=a<2
   const game=run?run.game:create(seed,n,a)
   profile.mode=n
   if(n)stage=n
@@ -97,11 +117,11 @@ async function launch(n,fresh=false,seed=Date.now()){
   close()
   $('#toast').hidden=true;$('#start').hidden=true;$('#playfield').inert=false;document.body.className=''
   view.reset()
-  if(g.day===1)view.intro(g)
+  if(g.day===1&&a<2)view.intro(g)
   update();view.draw(g,ui,performance.now(),true)
   g.events.length=0
   if(!live(g))open('upgrade')
-  else if(!run&&n!==1)toast(city(g).name+' район · '+shopName(g.waves[0].from))
+  else if(!run&&n!==1)toast(areaName(city(g))+' · '+shopName(g.waves[0].from))
   previous=performance.now()
   persist()
 }
@@ -274,7 +294,9 @@ async function fullscreen(){
 function advance(id){
   if(!upgrade(g,id))return
   ui.plan=true;ui.paused=false
-  view.fit();view.intro(g);fx.play('build')
+  view.fit()
+  if(g.area<2)view.intro(g)
+  fx.play('build')
   applied()
 }
 function act(a,v){
@@ -289,6 +311,7 @@ function act(a,v){
   fx.play('click')
   if(panels.includes(a)){cancel();open(a,n);return}
   switch(a){
+    case 'world':explore(profile,custom);break
     case 'stage':choose(n);break
     case 'mode':choose(n?stage:0);break
     case 'area':profile.area=n;choose(0);break

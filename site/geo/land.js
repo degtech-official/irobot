@@ -1,3 +1,4 @@
+import {stitch} from './stitch.js'
 import {decode,metres,project} from './tiles.js'
 import {dist,lines,area,bounds,polygon,contains,clamp,Grid,mix,nearest} from './geometry.js'
 
@@ -21,7 +22,7 @@ const paved=new Set(['motorway','trunk','primary','secondary','tertiary','minor'
 function ground(k,t){
   if(k==='water'||k==='building')return k
   if(k==='landcover')return t.class==='wood'?'wood':t.subclass==='park'?'park':t.class==='grass'?'grass':null
-  if(k==='landuse')return ({school:'school',hospital:'school',university:'school',college:'school',kindergarten:'school',playground:'play',pitch:'field',parking:'parking'})[t.class]
+  if(k==='landuse')return ({cemetery:'park',school:'school',hospital:'school',university:'school',college:'school',kindergarten:'school',playground:'play',pitch:'field',parking:'parking'})[t.class]
   if(k==='park'&&['park','garden'].includes(t.class))return 'park'
   if(k==='transportation'&&t.subclass==='pedestrian')return 'paving'
 }
@@ -88,13 +89,14 @@ function streets(line,t,kind,land){
   const access=t.foot!=='no'&&t.access!=='no'&&t.access!=='private'
   if(k==='path'){
     if(walk.has(t.subclass)&&access){
+      line.bridge=t.brunnel==='bridge'
       paths.push(line);raw.paths.push(arr)
     }else if(t.subclass==='cycleway'&&access)raw.paths.push(arr)
   }else if(paved.has(k)){
     if(t.oneway===-1)line.reverse()
     const width2=Math.round(2*width)
     const coords=t.oneway===-1?pack(line):arr
-    roads.push({line:unpack(coords),rank,width:width2/2,model:!express&&!t.ramp&&t.access!=='no',express})
+    roads.push({line:unpack(coords),bridge:t.brunnel==='bridge',rank,width:width2/2,model:!express&&!t.ramp&&t.access!=='no',express})
     raw.roads.push([rank,width2,lanes,one,...coords])
     if(rank&&line.length>=2&&dist(line[0],line.at(-1))>300)raw.streets.push(['',width2,lanes,one,...coords])
   }else if(k==='rail')raw.rails.push(arr)
@@ -104,9 +106,11 @@ export function landscape(lat,lon,list){
   const raw={houses:[],water:[],park:[],wood:[],grass:[],play:[],field:[],parking:[],school:[],paving:[],
     paths:[],roads:[],cross:[],rails:[],bus:[],streets:[],labels:[]}
   const land={raw,blocks:new Grid(),roads:[],paths:[],names:[],numbers:[],places:[],waters:[]}
+  const seams=[new Set(),new Set()]
   for(const tile of list){
     const n=2**tile.z,m=length/n,origin={x:720+(tile.x-x*n)*m,y:392+(tile.y-y*n)*m}
     const crop=[Math.max(outer[0],origin.x),Math.max(outer[1],origin.y),Math.min(outer[2],origin.x+m),Math.min(outer[3],origin.y+m)]
+    for(let i=0;i<4;i++)if(crop[i]!==outer[i])seams[i%2].add(Math.round(crop[i]*2))
     decode(tile.buf,layers,(k,type,t,paths)=>{
       if(t.brunnel==='tunnel'||t.layer<0||t.render_min_height>=3)return
       if(type===1){
@@ -138,6 +142,8 @@ export function landscape(lat,lon,list){
   for(const p of land.numbers)for(const h of land.blocks.near(p)){
     if(h.item&&!h.item[2]&&p.num.length<=8&&contains(h.rings,p))h.item[2]=p.num
   }
+  raw.water=stitch(raw.water,0,seams)
+  raw.houses=stitch(raw.houses,3,seams)
   raw.roads.sort((a,b)=>a[0]-b[0])
   raw.houses.sort((a,b)=>a[0]-b[0])
   land.names.sort((a,b)=>b.length-a.length)

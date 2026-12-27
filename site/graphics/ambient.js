@@ -23,7 +23,7 @@ function typography(c,scene,k,rot,night,near){
   c.textAlign='center';c.textBaseline='middle'
   c.globalAlpha=clamp((k-.31)*3,.66,.95)
   const sz=clamp((k<.55?9.5:11.6)/k,1,25)
-  for(const [x,y,a,str,kind] of names[scene.area]){
+  for(const [x,y,a,str,kind] of scene.labels??names[scene.area]){
     if(!near(x,y,135/k)||kind===2&&k<1.35||kind===3&&k<1.04)continue
     const light=kind===1?'#32687d':kind===3?'#3d6742':'#464d59'
     type(c,str,x,y,a,sz*(kind===1?1.34:kind===3?.9:1),night?'#f3eddd':light,night?'#273657b5':kind===1?'#d8f6ff96':'#fafdfade',rot)

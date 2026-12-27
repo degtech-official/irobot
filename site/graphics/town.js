@@ -1,4 +1,4 @@
-import {along} from '../core/city.js'
+import {along,district} from '../core/city.js'
 import {at,seg,box,dot,gradient,surface} from './paint.js'
 import {left,top,tw,th,layout,line,fill,layer,section} from './layout.js'
 import {buildings,plant,trees,courts,parked} from './blocks.js'
@@ -146,7 +146,7 @@ export function render(area,res){
       worker.onmessage=e=>resolve(e.data)
       worker.onerror=e=>{e.preventDefault();resolve(null)}
       timeout=setTimeout(()=>resolve(null),8000)
-      worker.postMessage({area,res})
+      worker.postMessage({area,res,source:district(area).source})
     }catch{resolve(null)}
   }).then(data=>{
     worker?.terminate();clearTimeout(timeout)

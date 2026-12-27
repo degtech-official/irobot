@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="./style.css">
 <link rel="stylesheet" href="./ui/hud.css">
 <link rel="stylesheet" href="./ui/panels.css">
+<link rel="stylesheet" href="./ui/explore.css">
 <script type="module" src="./ui/app.js"></script>
 </head>
 <body class="home">
@@ -69,7 +70,7 @@
 <img src="./assets/rover.webp" class="courier" alt="">
 </div>
 <div class="chooser">
-<div class="modes" role="group" aria-label="Режим"><button data-a="mode" data-v="1">Миссии</button><button data-a="mode" data-v="0" aria-label="Бесконечный режим" title="Бесконечный режим"><svg viewBox="0 0 36 20" aria-hidden="true"><path stroke-width="3.5" d="M18 10C14 5 12 3 8 3a7 7 0 0 0 0 14c4 0 6-2 10-7s6-7 10-7a7 7 0 0 1 0 14c-4 0-6-2-10-7Z"/></svg></button></div>
+<div class="modes" role="group" aria-label="Режим"><button data-a="mode" data-v="1">Миссии</button><button data-a="mode" data-v="0" aria-label="Бесконечный режим" title="Бесконечный режим"><svg viewBox="0 0 36 20" aria-hidden="true"><path stroke-width="3.5" d="M18 10C14 5 12 3 8 3a7 7 0 0 0 0 14c4 0 6-2 10-7s6-7 10-7a7 7 0 0 1 0 14c-4 0-6-2-10-7Z"/></svg></button><button data-a="world"><svg aria-hidden="true"><use href="#pin"/></svg>Свой район</button></div>
 <div id="briefing"></div>
 <div class="start-actions"><button class="launch" data-a="start"><span></span><svg><use href="#arrow"/></svg></button><button class="again" data-a="reset" title="Начать заново" aria-label="Начать заново" hidden><svg><use href="#retry"/></svg></button></div>
 </div></div>
@@ -113,7 +114,7 @@
 </div>
 </div>
 <button id="fleet" class="pill" data-a="fleet" aria-label="Парк роботов"><svg><use href="#bot"/></svg><span>Парк</span><strong id="bots"></strong></button>
-<div class="map-key"><span id="ruler"></span><a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a></div>
+<div class="map-key"><span id="ruler"></span><a id="omt" href="https://openmaptiles.org/" target="_blank" rel="noopener" hidden>© OpenMapTiles</a><a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a></div>
 </div>
 <div id="toast" role="status" hidden></div>
 <dialog aria-labelledby="title"><button data-a="close" aria-label="Закрыть" class="close"><svg><use href="#close"/></svg></button><section></section></dialog>
