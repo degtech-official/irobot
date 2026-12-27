@@ -294,7 +294,7 @@ export function upgrade(g,name){
 }
 export function create(seed=Date.now(),mode=0,area=region(mode)){
   if(!Number.isInteger(mode)||mode<0||mode>=missions.length)throw RangeError('mode')
-  if(area!==0&&area!==1)throw RangeError('area')
+  if(!district(area)||mode&&area>1)throw RangeError('area')
   const g={seed:seed>>>0,mode,area,time:0,day:1,done:0,lost:0,late:0,refused:0,cash:CASH,earned:0,seq:0,
     bases:[start],misses:diners.map(()=>0),orders:[],robots:[1,2,3].map(n=>robot(area,n,start)),events:[],
     lane:[],reserve:null,rent:0,from:-1,to:-1,range:580,lines:0,saved:0,charge:4,turbos:0,hot:0,combo:0,longest:0,stars:0,rescues:0,perks:{motor:0}}

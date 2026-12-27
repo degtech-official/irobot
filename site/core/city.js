@@ -33,8 +33,8 @@ export function along(line,s,out={}){
   return out
 }
 
-function unpack({p,links,houses,works},region){
-  const {bases}=areas[region],points=[],addresses=[]
+function unpack({p,links,houses,works},meta){
+  const {bases}=meta,points=[],addresses=[]
   for(let i=0;i<p.length;i+=2)points.push({x:p[i]/10,y:p[i+1]/10,links:[]})
   const edges=links.map(([a,b,cross,...path],id)=>{
     const line=[{x:points[a].x,y:points[a].y}]
@@ -50,8 +50,16 @@ function unpack({p,links,houses,works},region){
     points[i].name=name;addresses.push(i)
     return i
   }))
-  return {...areas[region],points,edges,addresses,districts,works}
+  return {...meta,points,edges,addresses,districts,works}
 }
-const atlas=data.map(unpack)
-export const city=g=>atlas[g.area]
-export const district=area=>atlas[area]
+const atlas=data.map((entry,i)=>unpack(entry,areas[i]))
+let mounted
+export function mount(source){
+  const {walks,meta}=source
+  if(!Number.isSafeInteger(meta.id)||meta.id<2)throw RangeError('area')
+  mounted={...unpack(walks,meta),source}
+  return mounted
+}
+export const district=area=>area===0||area===1?atlas[area]:mounted&&area===mounted.id?mounted:undefined
+export const city=g=>district(g.area)
+export const areaName=a=>a.id?a.name:a.name+' район'

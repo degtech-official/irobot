@@ -1,7 +1,7 @@
 import {city,district,along} from './city.js'
 
 export const FAST=2.6
-const stamp=new WeakMap(),maps=new Map()
+const stamp=new WeakMap(),tables=new WeakMap()
 function compile(area,closed,boost,fast){
   const {points,edges}=district(area),N=points.length
   const rates=Float64Array.from(edges,e=>e.kind==='cross'?.8:1)
@@ -42,7 +42,10 @@ function compile(area,closed,boost,fast){
 }
 export const other=(e,at)=>e.a===at?e.b:e.a
 export function network(area,closed=-1,boost=FAST,fast=[]){
-  const k=area+'/'+closed+'/'+boost+'/'+fast.join()
+  const d=district(area)
+  let maps=tables.get(d)
+  if(!maps)tables.set(d,maps=new Map())
+  const k=closed+'/'+boost+'/'+fast.join()
   let route=maps.get(k)
   if(!route){
     route=compile(area,closed,boost,fast)
