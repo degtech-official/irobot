@@ -67,16 +67,16 @@ function linePath({points,edges},track){
   }
   return p
 }
-function express(c,map,track,q,t,ghost){
+function express(c,map,track,q,t,ghost=false,color=red){
   const {points}=map,p=linePath(map,track)
   stroke(c,p,'#631c3057',15*q)
   stroke(c,p,white,12*q)
-  stroke(c,p,ghost?'#fe4252':red,8.5*q)
+  stroke(c,p,ghost?'#fe4252':color,8.5*q)
   stroke(c,p,'#ffffffcd',2.7*q,[8*q,21*q],-(t*38%30)*q)
   for(const i of [track.from,track.to]){
     const a=points[i]
-    dot(c,a.x,a.y,9*q,white,red,4*q)
-    dot(c,a.x,a.y,3*q,red)
+    dot(c,a.x,a.y,9*q,white,color,4*q)
+    dot(c,a.x,a.y,3*q,color)
   }
 }
 function barrier(c,e,q){
@@ -117,9 +117,11 @@ export function tracks(c,g,ui,focus,k,t){
   if(g.closed>=0)barrier(c,edges[g.closed],q)
   const drawing=ui.tool==='line'
   if(!drawing&&!ui.guide)orders(c,g,focus,q,t)
+  const second='#4651ce'
+  if(g.reserve)express(c,map,g.reserve,q,t,false,second)
   if(g.lane.length){
-    c.globalAlpha=ui.preview ? .28 : 1
-    express(c,map,g,q,t,false)
+    c.globalAlpha=ui.preview&&!ui.keep ? .28 : 1
+    express(c,map,g,q,t,false,ui.keep?second:red)
     c.globalAlpha=1
   }
   if(ui.guide&&!drawing)guide(c,map,q,t)

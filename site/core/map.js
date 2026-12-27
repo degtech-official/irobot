@@ -51,10 +51,14 @@ export function network(area,closed=-1,boost=FAST,fast=[]){
   }
   return route
 }
+export function boosted(g,lane,extra=g.reserve?.lane){
+  const fast=extra?[...new Set([...lane,...extra])]:lane
+  return network(g.area,g.closed,g.boost,fast)
+}
 export function routes(g){
   let ref=stamp.get(g)
-  if(!ref||ref.closed!==g.closed||ref.lane!==g.lane||ref.boost!==g.boost){
-    ref={closed:g.closed,boost:g.boost,lane:g.lane,net:network(g.area,g.closed,g.boost,g.lane)}
+  if(!ref||ref.closed!==g.closed||ref.lane!==g.lane||ref.reserve!==g.reserve||ref.boost!==g.boost){
+    ref={closed:g.closed,boost:g.boost,lane:g.lane,reserve:g.reserve,net:boosted(g,g.lane)}
     stamp.set(g,ref)
   }
   return ref.net

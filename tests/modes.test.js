@@ -44,7 +44,7 @@ function sim(g,act,inspect=false){
      if(!finished(g))assert(valid({game:g,speed:2},slot(g.mode,g.area)))
      assert.equal(g.seq,g.done+g.late+g.orders.length)
      assert.equal(g.misses.reduce((a,b)=>a+b),g.late+g.refused)
-     assert.equal(g.cash,CASH+g.earned+(g.perks.bank||0)*1200-(g.robots.length-n)*PRICE-(g.bases.length-b)*COST)
+     assert.equal(g.cash,CASH+g.earned+(g.perks.bank||0)*1200-(g.robots.length-n)*PRICE-(g.bases.length-b)*COST-g.rent)
      assert.equal(new Set(g.orders.map(o=>o.to)).size,g.orders.length)
      for(const o of g.orders){
        assert(addresses.includes(o.to)&&o.left>0)
@@ -142,6 +142,9 @@ test('saves resume independently in every district and reject broken paths or as
    for(let i=0;i<32;i++)step(g)
    const run={game:g,speed:4}
    assert(valid(run,k))
+   const lastRelease=structuredClone(run)
+   delete lastRelease.game.rent;delete lastRelease.game.reserve
+   assert(valid(lastRelease,k))
    assert(!valid(run,0))
    keys.add(k)
    for(const edit of [r=>r.speed=9,r=>r.game.robots[0].order=99,r=>r.game.lane[0]=9999,

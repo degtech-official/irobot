@@ -1,6 +1,6 @@
 import {city,start,sites,diners} from '../core/city.js'
 import {HZ,PERIOD,region,missions} from '../core/shifts.js'
-import {create,live,finished,won,preview,step,help,build,buy,transfer,turbo,turboCount,line,unline,upgrade,limit,canAdd,PRICE,COST,num} from '../core/game.js'
+import {create,live,finished,won,preview,step,help,build,buy,transfer,turbo,turboCount,line,unline,upgrade,limit,canAdd,full,fee,PRICE,COST,num} from '../core/game.js'
 import {load,legacy,save,slot,connect} from '../io/session.js'
 import {audio} from '../io/feedback.js'
 import {viewport} from '../graphics/view.js'
@@ -32,7 +32,7 @@ function update(force=true){
   if(force)repaint=true
 }
 function resetTool(){
-  Object.assign(ui,{tool:'',source:-1,target:-1,preview:null,bot:0,origin:-1})
+  Object.assign(ui,{tool:'',source:-1,target:-1,preview:null,keep:false,bot:0,origin:-1})
 }
 function close(){
   panel='';dlg.close();previous=performance.now()
@@ -124,6 +124,9 @@ function events(now){
     fx.play(e.kind)
     if(e.kind==='spawn'&&g.orders.find(o=>o.id===e.value)?.star)fx.play('star')
     if(e.kind==='combo'){flash('#combo');toast('Серия '+e.value+'  ·  +100 ₽',1580)}
+    if(e.kind==='expiry')toast('Время второй линии истекло')
+    if(e.kind==='keep'){flash('#cash');flash('.reserve','ready')}
+    if(e.kind==='buy'&&full(g)){flash('.reserve','ready');toast('Парк укомплектован · доступна вторая линия',3200)}
     if(e.kind==='charged')flash('.boost','ready')
     if(['paid','hot','express'].includes(e.kind)){
       flash('#cash');flash('#done')
@@ -141,6 +144,8 @@ function applied(){
 function tool(name,n){
   if(ui.tool===name){cancel();return}
   cancel();close()
+  if(full(g)&&name==='buy'){open('fleet');return}
+  if(full(g)&&name==='build'){open('reserve');return}
   if(name==='turbo'){
     if(!turboCount(g)){toast('Ещё '+(limit(g)-g.charge)+' до заряда турбо');return}
     if(!g.orders.some(o=>!o.boost)){toast('Нет заказов для ускорения');return}
@@ -166,7 +171,7 @@ function tool(name,n){
 function over(node){
   if(ui.tool!=='line'||ui.source<0||ui.target===node)return
   ui.target=node
-  ui.preview=preview(g,ui.source,node)
+  ui.preview=preview(g,ui.source,node,ui.keep)
   update()
 }
 function drag(source,to){
@@ -176,17 +181,18 @@ function drag(source,to){
   over(to)
 }
 function connectLine(a,b){
-  const path=preview(g,a,b)
+  const path=preview(g,a,b,ui.keep)
   if(!path){if(a!==b)toast('Выберите два участка тротуара');return}
-  const moved=line(g,a,b)
+  const moved=line(g,a,b,ui.keep)
   if(moved){
     const first=ui.guide
     ui.guide=false
     const cut=path.truncated?' · лимит длины':''
     const delta=path.saving.toFixed(1).replace('.',',')
     const result=path.saved?'Теперь успеют ещё '+path.saved:('−'+delta+' с за проезд')
-    toast(first?'Линия ×2,6 · робот уже в пути':'Линия · '+Math.round(path.length)+' м'+cut+' · '+result,1700)
-  }else toast('Линия уже здесь')
+    toast(ui.keep?'Две линии · −'+money(fee(g)):first?'Линия ×2,6 · робот уже в пути':'Линия · '+Math.round(path.length)+' м'+cut+' · '+result,1700)
+  }else if(ui.keep){toast('Выберите другой путь. Деньги остались в кассе.');return}
+  else toast('Линия уже здесь')
   applied()
 }
 function quick(id){
@@ -248,7 +254,7 @@ function skip(){
   else if(ui.hint)ui.seen[ui.hint]=true
   update();persist()
 }
-const panels=['menu','finance','objective','orders','fleet','robot','pickTransfer','reset','help']
+const panels=['menu','finance','objective','orders','fleet','robot','pickTransfer','reset','help','reserve']
 async function fullscreen(){
   try{
     if(document.fullscreenElement)await document.exitFullscreen()
@@ -288,6 +294,7 @@ function act(a,v){
     case 'screen':fullscreen();break
     case 'perk':advance(v);break
     case 'line':case 'turbo':case 'build':case 'buy':case 'transfer':tool(a,n);break
+    case 'keep':tool('line');ui.keep=true;break
     case 'boost':quick(n);break
     case 'unline':unline(g);applied();break
     case 'connect':connectLine(Math.floor(n/100),n%100);break

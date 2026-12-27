@@ -1,7 +1,7 @@
 import {city,areas,menus,diners} from '../core/city.js'
 import {network,trace} from '../core/map.js'
 import {HZ,missions,forecast,perks,PERIOD} from '../core/shifts.js'
-import {turboCount,canAdd,lineup,eta,num,won,SLOTS,PRICE,PAY,lossLimit} from '../core/game.js'
+import {turboCount,canAdd,lineup,eta,num,won,SLOTS,PRICE,PAY,lossLimit,fee,canKeep} from '../core/game.js'
 
 const nf=new Intl.NumberFormat('ru-RU')
 export const money=n=>nf.format(n)+' ₽'
@@ -113,11 +113,21 @@ export function info(g,profile){
         (g.day>1?sub('Улучшения')+Object.entries(g.perks).filter(([,n])=>n).map(([k,n])=>pair(perks[k][1],'×'+n)).join(''):'')+
         call('close','К игре')]
     },
+    reserve(){
+      const price=fee(g)
+      const description=g.reserve?'Синяя линия работает ещё '+Math.ceil((g.reserve.until-g.time)/HZ)+' с. Красную можно переносить бесплатно.':
+        'Перенесите красную линию. Старый маршрут останется быстрым ещё '+PERIOD+' с или до конца смены. На общих участках скорость не складывается.'
+      const button=g.reserve?call('close','К игре'):!g.lane.length?call('line','Провести первую линию'):
+        canKeep(g)?call('keep','Выбрать новый маршрут'):notice('В кассе не хватает '+money(price-g.cash))+call('close','К игре')
+      return ['Вторая линия',row('parallel','Парк укомплектован',description,'purple')+
+        (!g.reserve?pair('Цена · 100 ₽ за заказ в плане',money(price))+notice('Списание только после выбора нового маршрута. Отменить выбор можно бесплатно.'):'')+
+        button]
+    },
     finance(){
       const next=5-g.combo%5
       return ['Касса',sub('Баланс')+'<div class="total"><b>'+money(g.cash)+'</b></div>'+
         pair('За все доставки',money(g.earned))+pair('Из них за скорость',money(g.hot*60))+
-        pair('Из них за срочность',money(g.stars*PAY))+pair('Лучшая серия',g.longest)+
+        pair('Из них за срочность',money(g.stars*PAY))+pair('Лучшая серия',g.longest)+(g.rent?pair('Потрачено на вторую линию',money(g.rent)):'')+
         notice('За каждый заказ платят 135 ₽, со звездой — 270 ₽. За доставку в первую половину срока ещё 60 ₽. Пять подряд без жалоб дают 100 ₽.')+
         row('chain','Серия · '+g.combo,'До бонуса ещё '+next+' '+plural(next,'доставка','доставки','доставок')+'.','red')+call('close','К игре')]
     },

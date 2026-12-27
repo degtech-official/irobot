@@ -1,5 +1,5 @@
 import {city,sites,diners} from '../core/city.js'
-import {missions,region,perks,HZ,DAY} from '../core/shifts.js'
+import {missions,region,perks,HZ,DAY,PERIOD} from '../core/shifts.js'
 import {live,lossLimit,SLOTS} from '../core/game.js'
 const KEY='irobot.v3'
 const uint=n=>Number.isSafeInteger(n)&&n>=0
@@ -14,17 +14,17 @@ export function valid({game:g,speed},key){
   if(!g.last||![g.last.done,g.last.lost,g.last.earned,g.last.hot].every(uint))return false
   const {points,edges,addresses,works}=city(g)
   if(!ids(g.bases,sites)||!ids(g.diners,diners)||!g.bases.length||!g.diners.length||![-1,...works].includes(g.closed))return false
-  if(!Array.isArray(g.lane)||!g.lane.every(i=>uint(i)&&edges[i]&&i!==g.closed))return false
-  if(g.lane.length){
-    let u=g.from
-    if(!uint(u)||!uint(g.to)||!points[u])return false
-    for(const id of g.lane){
+  const track=({lane,from,to})=>{
+    if(!Array.isArray(lane)||lane.length>edges.length||!uint(from)||!uint(to)||!points[from])return false
+    for(const id of lane){
       const e=edges[id]
-      if(e.a!==u&&e.b!==u)return false
-      u=e.a===u?e.b:e.a
+      if(!uint(id)||id===g.closed||!e||e.a!==from&&e.b!==from)return false
+      from=e.a===from?e.b:e.a
     }
-    if(u!==g.to)return false
+    return from===to
   }
+  if(!Array.isArray(g.lane)||g.lane.length&&!track(g)||!uint(g.rent??0))return false
+  if(g.reserve&&(!track(g.reserve)||!uint(g.reserve.until)||g.reserve.until<=g.time||g.reserve.until-g.time>HZ*PERIOD))return false
   if(!Array.isArray(g.robots)||!g.robots.length||g.robots.length>g.bases.length*SLOTS||!g.robots.every((r,i)=>r.n===i+1&&g.bases.includes(r.home)&&
       ['charge','idle','pickup','drop','return'].includes(r.mode)&&uint(r.at)&&points[r.at]&&uint(r.goal)&&points[r.goal]&&
       (r.edge===-1||uint(r.edge)&&edges[r.edge]&&[edges[r.edge].a,edges[r.edge].b].includes(r.at)&&r.progress>=0&&r.progress<edges[r.edge].length)&&

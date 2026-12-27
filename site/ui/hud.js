@@ -1,6 +1,6 @@
 import {city,sites} from '../core/city.js'
 import {missions,HZ,PERIOD} from '../core/shifts.js'
-import {PRICE,COST,SLOTS,limit,turboCount,lossLimit} from '../core/game.js'
+import {PRICE,COST,SLOTS,limit,turboCount,lossLimit,fee,full} from '../core/game.js'
 import {pad,money,icon,shopName,waveIndex} from './panels.js'
 
 export const $=s=>document.querySelector(s)
@@ -43,6 +43,13 @@ function controls(g,ui){
   pause.title=(waiting?'Продолжить':'Пауза')+' · Пробел'
   pause.setAttribute('aria-label',waiting?'Продолжить':'Пауза')
   for(const b of all('#dock .action'))b.setAttribute('aria-pressed',b.dataset.a===ui.tool)
+  const max=full(g)
+  toggle('.buy',!max);toggle('.build',!max);toggle('.reserve',max)
+  if(max){
+    set('#fee',g.reserve?'Осталось '+Math.ceil((g.reserve.until-g.time)/HZ)+' с':money(fee(g))+' · '+PERIOD+' с')
+    $('.reserve').classList.toggle('active',!!g.reserve)
+    $('.reserve').classList.toggle('locked',!g.reserve&&g.cash<fee(g))
+  }
   $('.buy').classList.toggle('locked',g.cash<PRICE||g.robots.length===g.bases.length*SLOTS)
   $('.build').classList.toggle('locked',g.cash<COST||g.bases.length===sites.length)
   $('.boost').classList.toggle('locked',!turboCount(g))
@@ -50,6 +57,7 @@ function controls(g,ui){
 function prompt(g,ui){
   if(ui.tool==='line'){
     const t=ui.preview
+    if(!t&&ui.keep)return (ui.source<0?'Укажите начало':'Укажите конец')+' второй линии<small>'+money(fee(g))+' после переноса</small>'
     if(!t)return ui.source<0?'Укажите начало быстрой линии<small>Выберите две точки на тротуарах</small>':'Укажите конец линии<small>Можно провести до '+g.range+' м</small>'
     const impact=t.saved||t.risk?'Успеют ещё '+t.saved+' · под угрозой '+t.risk:
       t.later?'Раньше '+t.earlier+' · позже '+t.later:
@@ -108,7 +116,7 @@ export function hud(g,ui,view){
   toggle('#status',!!line)
   if(line){
     html('#status span',line)
-    toggle('#status [data-a=unline]',ui.tool==='line'&&!!g.lane.length)
+    toggle('#status [data-a=unline]',ui.tool==='line'&&!ui.keep&&!!g.lane.length)
   }
   const [id,body]=hint(g,ui)
   ui.hint=id

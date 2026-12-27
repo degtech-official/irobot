@@ -1,4 +1,4 @@
-const CACHE='irobot-0.3.0'
+const CACHE='irobot-0.3.1'
 const files=[
   './','./index.html','./style.css','./ui/hud.css','./ui/panels.css',
   './assets/icon.svg','./assets/wordmark.svg','./assets/rover.webp','./assets/GolosText.ttf','./assets/streets.svg',

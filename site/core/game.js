@@ -1,9 +1,12 @@
 import {city,district,sites,diners,start} from './city.js'
-import {FAST,trace,network,routes,other,aim,position,remaining} from './map.js'
-import {HZ,missions,schedule,offers,region} from './shifts.js'
+import {FAST,trace,network,boosted,routes,other,aim,position,remaining} from './map.js'
+import {HZ,PERIOD,missions,schedule,offers,region} from './shifts.js'
 
 export const LIMIT=8,PRICE=1000,COST=1500,PAY=135,SPEED=54,SLOTS=4,CASH=540
 export const lossLimit=g=>g.mode?Math.min(LIMIT,missions[g.mode].total-missions[g.mode].target+1):LIMIT
+export const full=g=>g.robots.length===sites.length*SLOTS
+export const fee=g=>g.jobs.length*100
+export const canKeep=g=>live(g)&&full(g)&&!g.reserve&&g.lane.length>0&&g.cash>=fee(g)
 export const finished=g=>g.state==='lost'||g.state==='won'
 export const won=g=>g.state==='won'
 export const num=n=>'№'+String(n).padStart(3,'0')
@@ -82,10 +85,16 @@ function reroute(g){
   const net=routes(g)
   for(const r of g.robots)if(r.edge>=0)aim(r,r.goal,net)
 }
-export function line(g,from,to){
-  if(!live(g))return false
+export function line(g,from,to,keep=false){
+  if(!live(g)||keep&&!canKeep(g))return false
   const t=trace(g,from,to)
   if(!t||t.lane.length===g.lane.length&&t.lane.every(e=>g.lane.includes(e)))return false
+  if(keep){
+    const cost=fee(g)
+    g.reserve={from:g.from,to:g.to,lane:g.lane,until:g.time+HZ*PERIOD}
+    g.cash-=cost;g.rent=(g.rent||0)+cost
+    notice(g,'keep',g.to,0,cost)
+  }
   g.lane=t.lane;g.from=t.from;g.to=t.to;g.lines++
   reroute(g)
   notice(g,'line',g.to,0,t.length)
@@ -180,10 +189,10 @@ export function eta(g,o,net=routes(g),r=g.robots[o.bot-1]){
   const dist=remaining(r,net)+(r.mode==='pickup'?net.distance(o.from,o.to):0)
   return r.wait/HZ+dist/(pace(g)*acceleration(r)*weather(g))
 }
-export function preview(g,from,to){
+export function preview(g,from,to,keep=false){
   const t=trace(g,from,to)
   if(!t)return null
-  const normal=network(g.area,g.closed),fast=network(g.area,g.closed,g.boost,t.lane)
+  const normal=network(g.area,g.closed),fast=boosted(g,t.lane,keep?g.lane:undefined)
   const speed=pace(g)*weather(g)
   const saving=(normal.distance(from,t.to)-fast.distance(from,t.to))/speed
   const shifts={}
@@ -272,7 +281,7 @@ export function create(seed=Date.now(),mode=0,area=region(mode)){
   if(area!==0&&area!==1)throw RangeError('area')
   const g={seed:seed>>>0,mode,area,time:0,day:1,done:0,lost:0,late:0,refused:0,cash:CASH,earned:0,seq:0,
     bases:[start],misses:diners.map(()=>0),orders:[],robots:[1,2,3].map(n=>robot(area,n,start)),events:[],
-    lane:[],from:-1,to:-1,range:580,lines:0,saved:0,charge:4,turbos:0,hot:0,combo:0,longest:0,stars:0,rescues:0,perks:{motor:0}}
+    lane:[],reserve:null,rent:0,from:-1,to:-1,range:580,lines:0,saved:0,charge:4,turbos:0,hot:0,combo:0,longest:0,stars:0,rescues:0,perks:{motor:0}}
   if(mode>=3){
     g.bases.push(sites[4])
     for(let n=4;n<=5;n++)g.robots.push(robot(area,n,sites[4]))
@@ -283,7 +292,8 @@ export function create(seed=Date.now(),mode=0,area=region(mode)){
 export function step(g){
   if(!live(g))return
   g.time++;g.tick++
-  const net=routes(g),speed=pace(g)*weather(g)
+  const speed=pace(g)*weather(g)
+  let net=routes(g)
   for(const r of g.robots)move(g,r,net,speed)
   for(let i=g.orders.length-1;i>=0;i--){
     const o=g.orders[i]
@@ -295,8 +305,13 @@ export function step(g){
   }
   release(g)
   if(!live(g))return
+  if(g.reserve&&g.time>=g.reserve.until){
+    g.reserve=null
+    reroute(g);net=routes(g);notice(g,'expiry')
+  }
   dispatch(g,net)
   if(g.spawned===g.jobs.length&&!g.orders.length){
+    g.reserve=null
     if(g.mode&&g.day===g.mode)g.state=g.done>=missions[g.mode].target?'won':'lost'
     else {g.state='break';g.cards=offers(g)}
   }

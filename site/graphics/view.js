@@ -222,7 +222,7 @@ export function viewport(canvas){
       const d=r.angle-(prev?.a||0)
       const a=motion.matches||dt>.22?r.angle:prev.a+Math.atan2(Math.sin(d),Math.cos(d))*(1-Math.exp(-dt*20))
       headings.set(r,{tick:g.time,a})
-      rover(c,r,a+(rot?Math.PI/2:0),t,r.boost||g.lane.includes(r.edge))
+      rover(c,r,a+(rot?Math.PI/2:0),t,r.boost||g.lane.includes(r.edge)||g.reserve?.lane.includes(r.edge))
       if(r.wait)warning(c,t)
       c.restore()
       register('bot',r.n,-1,x,y,19*size,r.wait?-.8:.03+density*.12)

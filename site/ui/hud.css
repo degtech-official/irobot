@@ -97,6 +97,11 @@ nav button{background:#f2f3f5;box-shadow:none;width:42px;height:42px}
 #charge .lit{background:#ffbf00}
 #charge .full{background:#e89004}
 .build div{background:var(--purple)}
+.action.reserve{min-width:279px;gap:14px}
+.reserve div{background:#4651ce}
+.reserve.active{color:#fff;background:#4651ce}
+.reserve.active div{background:white;color:#4651ce}
+.reserve.active b{color:#fff}
 .action.locked{background:#e0e2e5;color:#777c84}
 .locked div{filter:saturate(.6)}
 .action[aria-pressed=true]{box-shadow:0 0 0 3px var(--yellow);transform:translateY(-3px)}
@@ -113,6 +118,7 @@ nav button{background:#f2f3f5;box-shadow:none;width:42px;height:42px}
 @media(max-width:1130px){
   :root{--gut:max(14px,env(safe-area-inset-left),env(safe-area-inset-right));--bar:66px}
   .action{gap:7px;min-width:115px;padding:0 10px;height:58px}
+  .action.reserve{min-width:237px}
   .action>span{font-size:15px}
   .action div,.action img{width:34px;height:34px}
   #rate button{height:39px;width:39px}
@@ -160,6 +166,7 @@ nav button{background:#f2f3f5;box-shadow:none;width:42px;height:42px}
   #status button{font-size:12px;height:36px;padding:0 9px}
   #dock{width:100%;padding:6px;border-radius:19px;gap:5px;position:relative}
   .action{gap:3px;height:77px;min-width:0;padding:0;flex-direction:column;justify-content:center;flex:1;border-radius:14px}
+  .action.reserve{flex:2;min-width:0;gap:3px}
   .action>span{text-align:center;font-size:13px;letter-spacing:-.28px}
   .action b{font-size:11px;margin:3px 0 0}
   .action div,.action img{width:28px;height:28px;border-radius:9px}
@@ -224,6 +231,7 @@ nav button{background:#f2f3f5;box-shadow:none;width:42px;height:42px}
   #status button{font-size:12px;height:32px;padding:0 10px}
   #dock{width:auto;padding:5px;border-radius:15px;gap:5px;position:static}
   .action{flex-direction:row;gap:6px;min-width:92px;height:42px;padding:0 8px;border-radius:11px}
+  .action.reserve{min-width:189px;gap:6px}
   .action>span{text-align:left;font-size:13px}
   .action b{font-size:11px;margin-top:3px}
   .action div,.action img{width:26px;height:26px;border-radius:8px}
@@ -250,6 +258,7 @@ nav button{background:#f2f3f5;box-shadow:none;width:42px;height:42px}
   #status{font-size:11px;padding:0 5px 0 8px;gap:5px}
   #status button{font-size:11px;padding:0 7px}
   #status small{font-size:10px}
+  .action.reserve{min-width:135px}
   .action{min-width:65px;justify-content:center}
   .action div{display:none}
   .action>span{text-align:center}

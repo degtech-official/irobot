@@ -2,8 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {district,sites,diners,start,len} from '../site/core/city.js'
 import {FAST,other,network,routes,trace} from '../site/core/map.js'
-import {create,live,step,buy,build,transfer,help,turbo,turboCount,line,unline,eta,preview,COST,PRICE,CASH,PAY,canBuild} from '../site/core/game.js'
-import {HZ} from '../site/core/shifts.js'
+import {create,live,step,buy,build,transfer,help,turbo,turboCount,line,unline,eta,preview,canKeep,fee,SLOTS,COST,PRICE,CASH,PAY,canBuild} from '../site/core/game.js'
+import {HZ,PERIOD} from '../site/core/shifts.js'
+import {valid} from '../site/io/session.js'
 
 const run=(g,n)=>{for(let i=0;i<n;i++)step(g)}
 const {points,addresses}=district(0)
@@ -128,4 +129,46 @@ test('expiration preserves position on the sidewalk and drops a cancelled parcel
   assert.equal(g.lost,1);assert.equal(g.robots[0].mode,'return')
   assert(len(p,g.robots[0])<2);assert.equal(g.robots[0].order,0)
   assert.equal(g.cash,CASH)
+})
+
+test('a paid second line is atomic, cannot stack speed, expires and reroutes without a jump',()=>{
+  const g=create(81)
+  assert(line(g,0,8))
+  g.cash=1e6
+  assert(!line(g,0,9,true))
+  for(const i of sites){
+    if(i)assert(build(g,i))
+    while(buy(g,i)){}
+  }
+  assert.equal(g.robots.length,sites.length*SLOTS)
+  g.cash=fee(g)-1
+  assert(!canKeep(g)&&!line(g,0,9,true))
+  g.cash+=1
+  const old=g.lane,copy=structuredClone(g)
+  const p=preview(g,0,9,true)
+  assert(!line(g,8,0,true))
+  assert.deepEqual(g,copy)
+  assert(!p.later)
+  assert(line(g,0,9,true))
+  assert.equal(g.cash,0);assert.equal(g.rent,fee(g))
+  g.cash=fee(g)
+  assert(!line(g,0,8,true))
+  const restored=JSON.parse(JSON.stringify(g))
+  assert(valid({game:restored,speed:1},5))
+  assert.deepEqual(routes(restored).rates,routes(g).rates)
+  restored.reserve.lane[0]=-1
+  assert(!valid({game:restored,speed:1},5))
+  const net=routes(g)
+  for(const id of [...old,...g.lane])assert.equal(net.rates[id],network(g.area).rates[id]*FAST)
+  assert(line(g,0,8))
+  for(const id of old)assert.equal(routes(g).rates[id],net.rates[id])
+  assert(unline(g))
+  assert(g.reserve&&routes(g).rates[old[0]]>1)
+  run(g,PERIOD*HZ-1)
+  assert(g.reserve)
+  const prev=structuredClone(g.robots)
+  step(g)
+  assert(!g.reserve)
+  assert.deepEqual(routes(g).rates,network(g.area).rates)
+  for(const r of g.robots)assert(len(r,prev[r.n-1])<6)
 })
