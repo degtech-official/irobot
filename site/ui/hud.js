@@ -115,6 +115,7 @@ export function hud(g,ui,view){
   const on=!!id&&!line&&!view.tracking&&!ui.seen[id]
   toggle('#hint',on)
   if(on){
+    $('#hint').classList.toggle('compact',id==='pause')
     html('#hint span',body)
     html('[data-a=skip]',id==='plan'?'Поехали':id==='pause'?icon('play'):icon('close'))
     const skip=$('[data-a=skip]')

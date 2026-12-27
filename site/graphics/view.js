@@ -147,11 +147,11 @@ export function viewport(canvas){
     register(type,id,node,x,p.y,15*z,.28)
     return {x,y}
   }
-  function stops(g,ui,t,z){
+  function stops(g,ui,t,z,density=0){
     const wave=g.waves[Math.min(2,Math.floor(g.tick/(HZ*PERIOD)))].from
     for(const node of g.bases){
       const team=lineup(g,node),n=team.filter(r=>r.mode==='idle').length
-      const chosen=hot('base',node),size=z*(chosen?1.12:1)
+      const chosen=hot('base',node),size=z*(chosen?1.12:ui.tool==='buy'||ui.tool==='transfer'?1.1:1)
       const {x,y}=spot('base',node,node,size)
       at(c,x,y);c.scale(size,size)
       if(ui.guide||((ui.tool==='transfer'||ui.tool==='buy')&&canAdd(g,node)&&node!==ui.origin))ring(c,0,0,33,ui.guide?red:white,t)
@@ -176,7 +176,7 @@ export function viewport(canvas){
     if(ui.guide)return
     for(const o of g.orders){
       const chosen=hot('order',o.id),age=o.ttl-o.left/HZ
-      const size=z*(chosen?1.17:1)*(motion.matches?1:1+.16*Math.sin(Math.min(1,age*3)*Math.PI))
+      const size=z*(chosen?1.17:o.star||ui.tool==='turbo'?1+.12*density:1-.09*density)*(motion.matches?1:1+.16*Math.sin(Math.min(1,age*3)*Math.PI))
       const {x,y}=spot('order',o.id,o.to,size)
       const left=o.left/HZ,risk=left<4||(o.bot&&eta(g,o)>left)||!o.bot&&left<9
       at(c,x,y);c.scale(size,size)
@@ -184,7 +184,7 @@ export function viewport(canvas){
       home(c,left/o.ttl,o.star,o.boost,risk,Math.ceil(left),!o.bot)
       c.restore()
       const delta=ui.preview?.shifts[o.id]
-      if(delta!=null){
+      if(delta!=null&&(!density||!small||Math.abs(delta)>1.2)){
         const seconds=Math.max(1,Math.round(Math.abs(delta)))
         tag(c,x,y-39*size,(delta>0?'−':'+')+seconds+' с',white,delta>0?green:red,small?11:13)
       }else if(chosen||k>1.55||ui.tool==='turbo'&&!o.boost&&!small){
@@ -205,11 +205,11 @@ export function viewport(canvas){
       if(chosen||!small)tag(c,x,y+34*z,sitesText[j],white,violet,12)
     }
   }
-  function bots(g,ui,t,z){
+  function bots(g,ui,t,z,density=0){
     const draw=r=>{
       const chosen=hot('bot',r.n)||tracking===r.n
       const {x,y}=project(r)
-      const size=z*(chosen?1.23:r.mode==='return'?.93:1.09)
+      const size=chosen||r.wait?Math.max(.66,z)*1.21:z*(r.mode==='return'?.93-.35*density:1.09-.25*density)
       if(r.wait){
         const d=19+(r.wait/HZ)**2*.9
         person(c,x+d*size,y+size*5,Math.PI,4,t,g.rain,4.1*size)
@@ -225,7 +225,7 @@ export function viewport(canvas){
       rover(c,r,a+(rot?Math.PI/2:0),t,r.boost||g.lane.includes(r.edge))
       if(r.wait)warning(c,t)
       c.restore()
-      register('bot',r.n,-1,x,y,19*size,r.wait?-.8:.03)
+      register('bot',r.n,-1,x,y,19*size,r.wait?-.8:.03+density*.12)
       if(r.wait)register('bot',r.n,-1,x,y-33*size,21*size,-.65)
       if(r.wait&&!small)tag(c,x,y-61*size,'Застрял!',white,red)
       else if(!r.wait&&(chosen||k>1.4))tag(c,x,y-31*size,num(r.n),white,ink,12)
@@ -239,6 +239,7 @@ export function viewport(canvas){
       if(!shape)continue
       const {x,y}=node>=0?points[node]:g.robots[n-1]
       const pay=['paid','hot','express'].includes(kind)
+      if(pay&&kind!=='express'&&g.robots.length>15&&fx.some(e=>e.pay&&now-e.time<460))continue
       const msg=pay?(shape[0]?shape[0]+'  ':'')+'+'+value+' ₽':shape[0]
       fx.push({x,y,msg,col:shape[1],time:now,pay})
       if(fx.length>16)fx.shift()
@@ -295,16 +296,20 @@ export function viewport(canvas){
     else margins(-ox/k,-oy/k,w/k,h/k,light)
     tracks(c,g,ui,tracking?{id:tracking,type:'bot'}:hover,k,t)
     c.restore()
-    const z=clamp(Math.pow(k,.48),small?.66:.77,1.55)
+    const density=clamp((g.robots.length-6)/14,0,1)*clamp((1.12-k)/.82,0,1)
+    const normal=clamp(Math.pow(k,.48),small?.66:.77,1.55)
+    const z=normal*(1-density*.36)
     if(ui.tool==='build'){
       c.globalAlpha=.5
-      stops(g,ui,t,z);bots(g,ui,t,z)
+      stops(g,ui,t,z,density);bots(g,ui,t,z,density)
       c.globalAlpha=1
-      sitesLayer(g,t,z)
+      sitesLayer(g,t,normal)
     }else if(['turbo','buy','transfer'].includes(ui.tool)){
-      c.globalAlpha=.48;bots(g,ui,t,z);c.globalAlpha=1
-      stops(g,ui,t,z)
-    }else{stops(g,ui,t,z);bots(g,ui,t,z)}
+      c.globalAlpha=.42;bots(g,ui,t,z,density);c.globalAlpha=1
+      stops(g,ui,t,z,density)
+    }else{
+      stops(g,ui,t,z,density);bots(g,ui,t,z,density)
+    }
     effects(now)
     over(px,py)
     const style=ui.tool?'crosshair':hover?'pointer':zoom>1?'grab':'auto'
