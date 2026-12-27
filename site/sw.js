@@ -1,4 +1,4 @@
-const CACHE='irobot-0.2.0'
+const CACHE='irobot-0.2.1'
 const files=['./','./index.html','./style.css','./assets/icon.svg','./assets/wordmark.svg','./assets/rover.webp','./assets/GolosText.ttf','./core/map.js','./core/game.js','./graphics/town.js','./graphics/view.js','./io/session.js','./ui/app.js','./ui/pointer.js']
 files.push('./assets/streets.svg')
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(files)).then(()=>self.skipWaiting())))

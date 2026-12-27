@@ -35,7 +35,7 @@ function choose(n){
   const desc=run?'День '+run.game.day+' · Доставлено '+run.game.done+' · '+money(run.game.cash):
     n?summary(n)+(profile.won[n]?' · Рекорд '+profile.won[n]:''):'Успейте доставить как можно больше заказов до восьмой жалобы.'
   $('#briefing').innerHTML=(n?'<div class="tracks">'+tracks+'</div>':'<div class="record">'+icon('cup')+'Рекорд по доставкам · '+profile.best+'</div>')+
-    '<h1>'+(n?m.title:run?.game.legacy?'Прошлая смена':'Город без сна')+'</h1><p>'+desc+'</p>'
+    '<h1>'+(n?m.title:run?.game.legacy?'Прошлая смена':'Бесконечный режим')+'</h1><p>'+desc+'</p>'
   set('.launch span',run?'Продолжить':n?'Начать миссию':'Начать игру')
   $('.again').hidden=!run
 }
@@ -72,7 +72,7 @@ function update(){
   $('#elapsed').style.transform='scaleX('+((minutes-480)/720)+')'
   $('#done').classList.toggle('met',!!reached)
   $('#lost').classList.toggle('danger',g.lost>=5)
-  set('#level',m?'Миссия '+g.mode:'Выживание')
+  set('#level',m?'Миссия '+g.mode:'∞')
   set('#detail',m?(reached?'План выполнен · доиграйте смену':m.title):'Адресов свободно · '+free)
   $('.mission').classList.toggle('warn',!m&&free<4)
   $('#sos').hidden=!stuck
@@ -113,7 +113,7 @@ function finish(){
   if(record)profile.best=g.done
   delete profile.runs[n];update();persist()
   const why=ok?'План выполнен. '+(g.done>m.target?'Сверх плана — '+(g.done-m.target)+'.':'Все заказы по плану доставлены.'):g.lost>=LIMIT?'Восемь недовольных клиентов. Служба остановлена.':'Смена окончена. План по доставкам не выполнен.'
-  const more=n<4?'К миссии '+(n+1):'Перейти к выживанию'
+  const more=n<4?'К миссии '+(n+1):'В бесконечный режим'
   modal(ok?'Миссия пройдена':record?'Новый рекорд':n?'Миссия не пройдена':'Смена завершена',
     '<div class="score">'+icon(ok||record?'cup':'parcel')+'<b>'+g.done+'</b>'+(m?'план · '+m.target:'доставлено')+'</div><p>'+why+'</p>'+
     item('Время в игре',duration(g.time))+item('Опоздания',g.lost-g.refused)+item('Отказы',g.refused)+
@@ -130,7 +130,7 @@ function rules(){
    ['house','Кольцо показывает ожидание клиента. Через 34 секунды заказ пропадёт. Доставка приносит '+money(PAY)+'.'],
    ['flash','Курьеры заряжаются на базе. После постройки переведите туда роботов через «Парк».'],
    ['','Нажмите на застрявшего курьера или дождитесь помощи прохожего.']]
-  modal('Как играть','<p>Выполните план к концу последнего дня. В выживании играйте на рекорд. Восемь опозданий или отказов суммарно заканчивают игру.</p>'+
+  modal('Как играть','<p>Выполните план к концу последнего дня. В бесконечном режиме играйте на рекорд. Восемь опозданий или отказов суммарно заканчивают игру.</p>'+
     keys.map(([k,t],i)=>'<div class="item"><span class="key k'+i+'">'+(k?icon(k):'!')+'</span><span>'+t+'</span></div>').join('')+
     '<p>По одному заказу на адрес. Если свободных адресов нет, новый заказ получит отказ.</p>'+
     '<small>Масштаб — колесо или щипок. Пауза — пробел. Скорость — 1, 2 или 4.</small>'+primary('close','Понятно'))
@@ -157,10 +157,10 @@ function action(a,v){
   if(placement&&a!=='slot')placement=false
   switch(a){
     case 'menu':
-      modal('Пауза',row('objective',g.mode?missions[g.mode].title:'Выживание','',g.mode?summary(g.mode):'Рекорд · '+profile.best)+row('fleet','Парк роботов')+row('help','Как играть')+row('reset','Начать заново')+row('home','На главный экран','','Прогресс сохранится')+primary('close','Вернуться к игре'));break
+      modal('Пауза',row('objective',g.mode?missions[g.mode].title:'Бесконечный режим','',g.mode?summary(g.mode):'Рекорд · '+profile.best)+row('fleet','Парк роботов')+row('help','Как играть')+row('reset','Начать заново')+row('home','На главный экран','','Прогресс сохранится')+primary('close','Вернуться к игре'));break
     case 'objective':{
       const m=missions[g.mode]
-      modal(m?m.title:'Выживание','<p class="lead">'+(m?summary(g.mode):'Продержитесь как можно дольше')+'</p>'+
+      modal(m?m.title:'Бесконечный режим','<p class="lead">'+(m?summary(g.mode):'Продержитесь как можно дольше')+'</p>'+
         '<p>'+(m?m.tip+' Для победы закончите последний день с выполненным планом.':'С восьмого дня спрос растёт на 35% в день.')+'</p>'+
         item('Заказы сегодня',demand(g.day))+(g.day!==g.mode?item('Заказы завтра',demand(g.day+1)):'')+
         item('Свободные адреса',vacancies(g))+item('Опоздания',g.lost-g.refused)+item('Отказы',g.refused)+
