@@ -6,7 +6,14 @@ import {turboCount,canAdd,lineup,eta,num,won,SLOTS,PRICE,PAY,lossLimit,fee,canKe
 const nf=new Intl.NumberFormat('ru-RU')
 export const money=n=>nf.format(n)+' ₽'
 export const pad=n=>String(n).padStart(2,'0')
-export const duration=s=>Math.floor(s/60)+':'+pad(Math.floor(s%60))
+export const duration=s=>s<3600?Math.floor(s/60)+':'+pad(Math.floor(s%60)):Math.floor(s/3600)+':'+pad(Math.floor(s/60)%60)+':'+pad(Math.floor(s%60))
+export function savedTime(g,brief=false){
+  const n=Math.floor(g.saved*TIME_SCALE)
+  if(n<60)return n+' с'
+  const h=Math.floor(n/3600),m=Math.floor(n/60)%60
+  if(brief)return h?(n/3600).toFixed(1).replace('.',',')+' ч':duration(n)
+  return [h&&h+' ч',m&&m+' мин',n%60&&n%60+' с'].filter(Boolean).join(' ')
+}
 export const icon=n=>'<svg aria-hidden="true"><use href="#'+n+'"/></svg>'
 export const shopName=n=>menus[n-diners[0]]
 export const title=g=>g.mode?missions[g.mode].title:'Бесконечный режим'
@@ -14,7 +21,7 @@ export const waveIndex=g=>Math.min(2,Math.floor(g.tick/(HZ*PERIOD)))
 export const goal=n=>missions[n].target+' из '+missions[n].total+' за '+n+(n===1?' день':' дня')
 export const plural=(n,a,b,c)=>n%100>=11&&n%100<=14?c:n%10===1?a:n%10>=2&&n%10<=4?b:c
 const tally=n=>n+' '+plural(n,'заказ','заказа','заказов')
-const modeNames={pickup:'За заказом',drop:'Везёт заказ',return:'На базу',idle:'Свободен',charge:'Зарядка'}
+export const modeNames={pickup:'За заказом',drop:'Везёт заказ',return:'На базу',idle:'Свободен',charge:'Зарядка'}
 const action=(a,text,n='',cls='')=>'<button data-a="'+a+'" data-v="'+n+'" class="'+cls+'">'+text+'</button>'
 const call=(a,text,n='')=>action(a,text+icon('arrow'),n,'primary')
 const pair=(a,b)=>'<div class="pair"><span>'+a+'</span><b>'+b+'</b></div>'
@@ -78,7 +85,7 @@ export function info(g,profile){
   const report=()=>{
     const mission=missions[g.mode],total=mission?.total
     return '<div class="total"><b>'+g.done+'</b><span>'+(g.mode?' из '+total:' '+plural(g.done,'доставка','доставки','доставок'))+'</span></div>'+
-      (g.mode?pair('План',mission.target):pair('Дней',g.day))+pair('Время в игре',duration(secondsAt1x(g.time)))+pair('Лучшая серия',g.longest)+pair('На линии сэкономлено',Math.floor(g.saved*TIME_SCALE)+' с')+
+      (g.mode?pair('План',mission.target):pair('Дней',g.day))+pair('Время в игре',duration(secondsAt1x(g.time)))+pair('Лучшая серия',g.longest)+pair('На линии сэкономлено',savedTime(g))+
       pair('Срочные заказы',g.stars)+pair('Опоздания / отказы',g.late+' / '+g.refused)
   }
   return {
@@ -89,7 +96,7 @@ export function info(g,profile){
         row('hand','Выручите робота','Застрял у бордюра? Нажмите на него сразу. Прохожий поможет через '+RESCUE*TIME_SCALE+' секунд.')+
         row('flash','Расширяйте сеть','После рейса робот возвращается на зарядку. На одной базе четыре места. В парке можно переводить роботов между базами.','purple')+
         notice('За смену идут три волны заказов. В миссиях выполните план, в режиме ∞ играйте до восьмой жалобы. Опоздание или отказ стоит одной жалобы.')+
-        '<details><summary>Клавиши и карта</summary><p>Пробел — пауза. 1, 2, 4 — скорость. Q — линия, W — турбо, R — робот, B — база. Esc — отмена. Колесо и щипок меняют масштаб. Нажмите на робота, чтобы следовать за ним.</p><p>По данным <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>. Часть дворовых тротуаров смоделирована. Рестораны, заказы и ремонты вымышлены. <a href="https://github.com/degtech-official/irobot/tree/main/site/atlas" target="_blank" rel="noopener">Данные карт, ODbL 1.0</a></p></details>'+
+        '<details><summary>Клавиши и карта</summary><p>Пробел — пауза. 1, 2, 4 — скорость. Q — линия, W — турбо, R — робот, B — база. Esc — отмена. Колесо и щипок меняют масштаб. Нажмите на робота, чтобы сопровождать его в замедленном режиме. Ещё одно нажатие откроет карточку. Вернуться к району можно крестиком или клавишей F. Время на карточках указано для скорости 1×.</p><p>По данным <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>. Часть дворовых тротуаров смоделирована. Рестораны, заказы и ремонты вымышлены. <a href="https://github.com/degtech-official/irobot/tree/main/site/atlas" target="_blank" rel="noopener">Данные карт, ODbL 1.0</a></p></details>'+
         call('close',g?'К игре':'Понятно')]
     },
     menu(){
@@ -168,7 +175,7 @@ export function info(g,profile){
       const r=g.robots[n-1]
       const order=g.orders.find(o=>o.id===r.order)
       return ['Робот '+num(n),sub(where(r))+pair('База',name(r.home))+pair('Заряд',Math.round(r.battery)+'%')+pair('Доставки',r.done)+
-        (order?bill(order):'')+(r.wait?call('rescue','Помочь',n):call('watch','Следить на карте',n))+
+        (order?bill(order):'')+(r.wait?call('rescue','Помочь',n):call('watch','Следить за роботом',n))+
         (g.bases.some(b=>b!==r.home&&canAdd(g,b))?action('transfer',icon('repeat')+'Сменить базу',n,'plain'):'')+action('close','Закрыть','','plain')]
     },
     upgrade(){

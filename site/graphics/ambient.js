@@ -1,4 +1,5 @@
-import {city,along,len} from '../core/city.js'
+import {vehicle} from './street.js'
+import {city,along} from '../core/city.js'
 import {HZ} from '../core/shifts.js'
 import {layout,bounds,left,top,tw,th} from './layout.js'
 import {at,dot,poly,box,seg,TAU,clamp,rng,motion} from './paint.js'
@@ -16,24 +17,24 @@ function type(c,str,x,y,theta,size,fill,rim,rot){
   c.fillStyle=fill;c.fillText(str,0,0)
   c.restore()
 }
-function typography(c,scene,k,rot,night){
-  if(k<.32)return
+function typography(c,scene,k,rot,night,near){
+  if(k<.32||k>17)return
   c.save()
   c.textAlign='center';c.textBaseline='middle'
   c.globalAlpha=clamp((k-.31)*3,.66,.95)
-  const sz=clamp((k<.55?9:11)/k,6.6,25)
+  const sz=clamp((k<.55?9.5:11.6)/k,1,25)
   for(const [x,y,a,str,kind] of names[scene.area]){
-    if(kind===2&&k<1.35||kind===3&&k<1.04)continue
+    if(!near(x,y,135/k)||kind===2&&k<1.35||kind===3&&k<1.04)continue
     const light=kind===1?'#32687d':kind===3?'#3d6742':'#464d59'
     type(c,str,x,y,a,sz*(kind===1?1.34:kind===3?.9:1),night?'#f3eddd':light,night?'#273657b5':kind===1?'#d8f6ff96':'#fafdfade',rot)
   }
-  if(k>1.17){
-    c.globalAlpha=clamp((k-1.17)*1.6,0,.92)
-    const m=clamp(10.5/k,5,8)
+  if(k>2.4){
+    c.globalAlpha=clamp((k-2.4)*1.2,0,.84)
+    const m=clamp(11.5/k,.95,6)
     for(const h of scene.houses){
-      if(!h.num)continue
+      if(!h.num||!near((h.x0+h.x1)/2,(h.y0+h.y1)/2,36))continue
       const {x,y,a}=h.bounds??=bounds(h.ring)
-      type(c,h.num,x,y-h.rise,a,m,night?'#e4e6f4':'#666b6e',night?'#1121419c':'#f9f9f9e3',rot)
+      type(c,h.num,x,y-(k>5.4?Math.min(h.rise,1.14):h.rise),a,m,night?'#e4e6f4':'#666b6e',night?'#1121419c':'#f9f9f9e3',rot)
     }
   }
   c.restore()
@@ -43,7 +44,7 @@ function fleet(scene){
   for(const {line,length,width,lanes:n,one} of scene.streets){
     if(length<300)continue
     for(const dir of one?[1]:[1,-1]){
-      const cars=[],count=Math.floor(length/83)
+      const cars=[],count=Math.floor(length/120)
       for(let j=0;j<count;j++){
         const lane=one?Math.floor(rand()*n):Math.floor(rand()*Math.floor(n/2))
         const s=(j+rand()*.63)*length/count
@@ -55,24 +56,12 @@ function fleet(scene){
   }
   return lanes
 }
-function vehicle(c,car,night,dir){
-  const {color,bus,x,y,angle}=car
-  at(c,x,y,angle+(dir<0?Math.PI:0))
-  const w=bus?6:2.7,h=bus?1.35:1.18
-  if(night){
-    poly(c,[w,-1,w+11,-2.5,w+11,2.5,w,1],'#ffedaa54')
-    seg(c,w,-.9,w,.9,'#fffae0',.85)
-  }
-  box(c,.75-w,.84-h,2*w,2*h,.5,'#13283d70')
-  box(c,-w,-h,2*w,2*h,.5,color)
-  box(c,1-w,.2-h,2*w-2,h*2-.4,.3,'#334052')
-  box(c,1.6-w,.25-h,2*w-3.25,h*2-.5,.2,bus?'#f6f7ee':color)
-  if(night||car.v<5)seg(c,-w,-.8,-w,.8,'#ff6957',.65)
-  c.restore()
-}
-function traffic(c,lanes,g,dt,night){
+function traffic(c,lanes,g,dt,night,k,near,poses){
   const {edges}=city(g),zebras=[]
-  for(const r of g.robots)if(r.edge>=0&&edges[r.edge].kind==='cross')zebras.push(r)
+  for(const r of g.robots){
+    const p=poses[r.n]
+    if(p.edge>=0&&edges[p.edge].kind==='cross')zebras.push(p)
+  }
   for(const {cars,line,length,dir} of lanes){
     for(let i=0;i<cars.length;i++){
       const car=cars[i],next=cars[(i+1)%cars.length]
@@ -89,26 +78,42 @@ function traffic(c,lanes,g,dt,night){
       car.s=(car.s+dt*car.v)%length
       along(line,dir>0?car.s:length-car.s,car)
       car.x-=car.offset*Math.sin(car.angle);car.y+=car.offset*Math.cos(car.angle)
-      vehicle(c,car,night,dir)
+      if(near(car.x,car.y,18))vehicle(c,car,night,dir,k)
     }
   }
 }
-export function person(c,x,y,a,n,t,rain,size=1){
+export function person(c,x,y,a,n,t,rain,size=.23){
   at(c,x,y,a);c.scale(size,size)
-  const gait=Math.sin(t*9+n)
-  seg(c,.8,.7,2.2,2.4,'#1d33474b',1.8)
-  for(const d of [-1,1])seg(c,-.4,d*.5,d*gait,d*.5,'#374551',.62)
-  box(c,-.93,-1.22,1.8,2.44,1,colors[n%colors.length])
-  dot(c,.2,0,.85,n%3?'#66503d':'#bb9365')
-  if(rain){dot(c,0,0,1.7,colors[(n+1)%colors.length]);dot(c,-.3,-.4,.89,'#ffffff3d')}
+  const gait=Math.sin(t*8+n),coat=colors[n%colors.length]
+  seg(c,.8,.7,1.98,2.1,'#293a482e',1.72)
+  for(const d of [-1,1]){
+    seg(c,-.28,d*.48,d*gait,d*.52,'#364654',.56)
+    seg(c,d*gait,d*.52,d*gait+.45,d*.52,'#2b2e31',.39)
+    seg(c,0,d*.71,-d*gait*.85,d*1.04,coat,.48)
+    dot(c,-d*gait*.85,d*1.04,.21,'#e5af85')
+  }
+  box(c,-.72,-1.03,1.51,2.06,.7,coat,'#1f375827',.09)
+  dot(c,.23,0,.68,'#f1bf99')
+  dot(c,.04,0,.65,n%3?'#675247':'#b18558')
+  dot(c,-.07,-.19,.39,'#ffffff14')
+  if(rain){
+    dot(c,0,0,2.1,colors[(n+1)%colors.length])
+    for(let i=0;i<8;i+=2){
+      const theta=i*TAU/8
+      poly(c,[0,0,Math.cos(theta)*2,Math.sin(theta)*2,Math.cos(theta+.78)*2,Math.sin(theta+.78)*2],'#ffffff30')
+    }
+    dot(c,0,0,.17,'#485365')
+  }
   c.restore()
 }
-function walkers(c,g,t){
+function walkers(c,g,t,k,near){
+  if(k<1.28)return
   for(const e of city(g).edges){
-    if(e.kind==='cross'||e.id%5||e.length<48)continue
-    const n=(t*(2.5+e.id%3)+e.id*12)%(e.length*2),go=n<e.length
-    const p=along(e.line,go?n:e.length*2-n),d=e.id%2===0?1.6:-1.6
-    person(c,p.x-Math.sin(p.angle)*d,p.y+Math.cos(p.angle)*d,p.angle+(go?0:Math.PI),e.id,t,g.rain)
+    if(e.kind==='cross'||e.id%3||e.length<32)continue
+    const n=(t*(1.15+e.id%4*.12)+e.id*12)%(e.length*2),go=n<e.length
+    const p=along(e.line,go?n:e.length*2-n),d=e.id%2===0?.95:-.95
+    if(!near(p.x,p.y,2))continue
+    person(c,p.x-Math.sin(p.angle)*d,p.y+Math.cos(p.angle)*d,p.angle+(go?0:Math.PI),e.id,t,g.rain,clamp(.65/k,.23,.44))
   }
 }
 function dusk(scene){
@@ -116,7 +121,7 @@ function dusk(scene){
   pic.width=tw;pic.height=th
   const c=pic.getContext('2d')
   c.translate(-left,-top)
-  c.fillStyle='#132242b5';c.fillRect(left,top,tw,th)
+  c.fillStyle='#112956bf';c.fillRect(left,top,tw,th)
   for(const [x,y] of scene.lights){
     const glow=c.createRadialGradient(x,y,0,x,y,23)
     glow.addColorStop(0,'#ffe19b73');glow.addColorStop(.24,'#ffe49740');glow.addColorStop(1,'#ffd28900')
@@ -126,15 +131,16 @@ function dusk(scene){
   for(const [x,y,u,v] of scene.windows)seg(c,x,y,x+u,y+v,'#fee6a6d9',1.25)
   return pic
 }
-function weather(c,dim,t,rain,scene){
+function weather(c,dim,t,rain,scene,k,box){
   if(rain){
     c.fillStyle='#3b57783d';c.fillRect(left,top,tw,th)
     if(!motion.matches){
-      c.strokeStyle='#e2f5ffad';c.lineWidth=1.15
+      c.strokeStyle='#e2f5ffad';c.lineWidth=1.05/k
+      const w=box.w*k+50,h=box.h*k+50
       c.beginPath()
-      for(let j=1;j<=620;j++){
-        const x=(j*754.79+tw-t*74%tw)%tw+left,y=(j*123.7+540*t)%th+top
-        c.moveTo(x,y);c.lineTo(x-1.6,y+8+j%9)
+      for(let j=1;j<=Math.min(440,Math.ceil(w*h/4050));j++){
+        const x=box.x+((j*754.79+w-t*74%w)%w-25)/k,y=box.y+((j*123.7+510*t)%h-25)/k
+        c.moveTo(x,y);c.lineTo(x-1.6/k,y+(8+j%9)/k)
       }
       c.stroke()
     }
@@ -145,20 +151,25 @@ function weather(c,dim,t,rain,scene){
   c.fillStyle='#f6aa5e96';c.fillRect(left,top,tw,th)
   c.globalAlpha=dim
   scene.dusk??=dusk(scene)
-  c.drawImage(scene.dusk,left,top)
+  if(k<3)c.drawImage(scene.dusk,left,top)
+  else{
+    const x=box.x-left,y=box.y-top
+    c.drawImage(scene.dusk,x,y,box.w,box.h,box.x,box.y,box.w,box.h)
+  }
   c.restore()
 }
 export function ambience(){
-  let current,lanes,prev
-  return (c,g,k,rot)=>{
+  let current,lanes,prev,time
+  return (c,g,k,rot,frame,poses,box,watch)=>{
     const scene=layout(g.area)
-    if(g!==current){current=g;lanes=fleet(scene);prev=g.time}
-    const t=motion.matches?0:g.time/HZ,dt=motion.matches?0:clamp((g.time-prev)/HZ,0,.2)
-    prev=g.time
+    if(g!==current){current=g;lanes=fleet(scene);prev=frame;time=frame/HZ}
+    const dt=motion.matches?0:clamp((frame-prev)/HZ*(watch?48:2.7),0,.15)
+    prev=frame;time+=dt
+    const near=(x,y,r)=>x+r>box.x&&x-r<box.x+box.w&&y+r>box.y&&y-r<box.y+box.h
     const dim=clamp((g.tick/HZ-43)/24,0,1)*(g.mode===4?1:.8)
-    traffic(c,lanes,g,dt,dim>.54)
-    walkers(c,g,t)
-    weather(c,dim,t,g.rain,scene)
-    typography(c,scene,k,rot,dim>.48)
+    traffic(c,lanes,g,dt,dim>.54,k,near,poses)
+    walkers(c,g,time,k,near)
+    weather(c,dim,time,g.rain,scene,k,box)
+    typography(c,scene,k,rot,dim>.48,near)
   }
 }

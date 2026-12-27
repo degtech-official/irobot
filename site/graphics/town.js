@@ -1,81 +1,80 @@
 import {along} from '../core/city.js'
-import {rng,at,seg,box,dot,gradient,TAU,surface} from './paint.js'
-import {left,top,tw,th,layout,line,fill,layer} from './layout.js'
-import {buildings,trees,courts,parked} from './blocks.js'
+import {at,seg,box,dot,gradient,surface} from './paint.js'
+import {left,top,tw,th,layout,line,fill,layer,section} from './layout.js'
+import {buildings,plant,trees,courts,parked} from './blocks.js'
+import {paving,streetFurniture} from './street.js'
 
 export {left,top,tw,th}
-function ground(c,scene,rand){
-  c.fillStyle='#dedfd0';c.fillRect(left,top,tw,th)
-  layer(c,scene.school,'#e7e2d7','#d6d3c9',1.8)
-  layer(c,scene.grass,'#c9d6b9')
-  layer(c,scene.park,'#b7d0ac')
-  layer(c,scene.wood,'#a5bd98')
-  for(let i=0;i<2700;i++){
-    const x=left+rand()*tw,y=top+rand()*th,r=rand()*35+6
-    dot(c,x,y,r,i%2?'#afb98b0c':'#f3edc513')
-  }
+function ground(c,scene,detail){
+  c.fillStyle='#e3e7df';c.fillRect(left,top,tw,th)
+  layer(c,scene.school,'#eae6dc')
+  layer(c,scene.grass,'#d3e1ce')
+  layer(c,scene.park,'#c7ddc9')
+  layer(c,scene.wood,'#bcd6c1')
   for(const {p} of scene.water){
-    line(c,p,'#82997e65',8)
-    line(c,p,'#edf1e9',3.2)
-    fill(c,p,gradient(c,0,180,180,612,'#90c2c5','#6ba3b7'))
+    line(c,p,'#f1f5e8',4.2)
+    fill(c,p,gradient(c,0,180,180,612,'#97d1d6','#78b8cf'))
     c.save();c.clip(p,'evenodd')
-    line(c,p,'#d7e6c83f',18);line(c,p,'#d7e6c83c',10)
-    line(c,p,'#628e7a65',4)
-    for(let i=0;i<500;i++){
-      const x=420+rand()*980,y=210+rand()*282
-      seg(c,x,y,x+1+rand()*10,y-.35,i%3?'#dff4e940':'#527c8e36',.65)
-    }
+    line(c,p,'#ddf8e73d',14);line(c,p,'#ddf8e741',6)
+    if(detail)line(c,p,'#e3f8f2ad',1.2)
     c.restore()
   }
-  layer(c,scene.parking,'#bfc4c1','#f5f2ea',2.2)
-  layer(c,scene.paving,'#eae6df')
+  layer(c,scene.parking,'#d1d6d6',detail?'#fbfaf6':null,1.18)
+  layer(c,scene.paving,'#edebe5')
 }
-function curb(c,scene){
-  const paths=scene.paths,network=scene.network,roads=scene.roads
-  const roadPaint=['#bec1bf','#939da6','#818d9a']
+function curb(c,scene,detail){
+  const {roads,paths,network}=scene
+  const roadPaint=detail?['#c6cbcd','#a5afb8','#97a4b3']:['#ced4d4','#aeb9c4','#9baab9']
   for(let r=0;r<3;r++)for(const road of roads)if(road.rank===r){
     const {path:p,width:w}=road
-    line(c,p,r?'#b9bdbb':'#b0b4b12b',w+(r?5:1.55))
-    line(c,p,r?'#f8f6ee':'#eeeee9',w+(r?3:1))
+    if(r)line(c,p,'#f8f8f4',w+2.25)
+    if(detail)line(c,p,'#a2acb0',w+.42)
   }
   for(const {rank,path,width} of roads)line(c,path,roadPaint[rank],width)
-  c.lineCap='butt'
-  for(const {rank,path,width,lanes,one,line:track,length} of roads){
-    if(!rank)continue
-    for(let j=1;j<lanes;j++){
-      const d=(j/lanes-.5)*width
-      c.beginPath()
-      for(const p of track)c.lineTo(p.x-d*Math.sin(p.angle),p.y+d*Math.cos(p.angle))
-      c.strokeStyle='#fffcf1ce';c.lineWidth=.47
-      if(one||j!==lanes/2)c.setLineDash([3.8,5.2])
-      c.stroke();c.setLineDash([])
+  if(detail){
+    c.lineCap='butt'
+    for(const {rank,width,lanes,one,line:track,length} of roads){
+      if(!rank)continue
+      for(let j=1;j<lanes;j++){
+        const d=(j/lanes-.5)*width
+        c.beginPath()
+        for(const p of track)c.lineTo(p.x-d*Math.sin(p.angle),p.y+d*Math.cos(p.angle))
+        c.strokeStyle='#fffcf1ce';c.lineWidth=.21
+        if(one||j!==lanes/2)c.setLineDash([3.8,5.2])
+        c.stroke();c.setLineDash([])
+      }
+      if(!one||length<92)continue
+      const a=along(track,length*.61)
+      at(c,a.x,a.y,a.angle)
+      for(let i=0;i<lanes;i++){
+        const u=((i+.5)/lanes-.5)*width
+        seg(c,-2,u,2,u,'#fffa',.22)
+        seg(c,1,u-.56,2,u,'#fffa',.22);seg(c,1,u+.56,2,u,'#fffa',.22)
+      }
+      c.restore()
     }
-    if(!one||length<92)continue
-    const a=along(track,length*.61)
-    at(c,a.x,a.y,a.angle)
-    for(let i=0;i<lanes;i++){
-      const u=((i+.5)/lanes-.5)*width
-      seg(c,-3,u,3,u,'#fff9',.48)
-      seg(c,1,u-.72,3,u,'#fffa',.46);seg(c,1,u+.72,3,u,'#fffa',.46)
-    }
-    c.restore()
+    c.lineCap='round'
+    parked(c,scene,detail)
+    line(c,paths,'#f4f3ef',1.82)
+    line(c,scene.crossings,'#efece6',2.8)
+    paving(c,scene,detail)
+  }else{
+    line(c,paths,'#fbfbf880',1.6)
+    line(c,network,'#adc0ae8a',5.05)
+    line(c,network,'#ffffff',3.76)
   }
-  c.lineCap='round'
-  line(c,paths,'#bec3b47a',3.4)
-  line(c,paths,'#f1f0e9',2.25)
-  line(c,network,'#8597848c',5.9)
-  line(c,network,'#fffcf6',4.35)
   for(const [x,y,a,w] of scene.cross){
     at(c,x,y,a)
-    box(c,-3.3,-w/2,6.6,w,0,'#89939b')
-    for(let j=.75;j<w;j+=1.46)box(c,-2.8,j-w/2-.45,5.6,.82,.16,'#fcfcf6')
-    for(const d of [-1,1])box(c,-2.7,w*.5*d-.54,5.4,1.08,.1,'#e1ba79')
+    box(c,-2.62,-w/2,5.24,w,0,'#9aa7b0')
+    for(let j=.67;j<w;j+=1.34)box(c,-2.2,j-w/2-.34,4.4,.65,.045,'#fcfcf6')
+    if(detail)for(const d of [-1,1]){
+      const v=(w*.5+.32)*d
+      box(c,-2.2,v-.32,4.4,.64,.04,'#ebc36b')
+      if(detail>2)for(let i=-2.1;i<2.2;i+=.17)seg(c,i,v-.21,i,v+.21,'#c79236',.034)
+    }
     c.restore()
   }
-  for(const [x,y] of scene.bus){
-    box(c,x-3.5,y,8,2.4,.4,'#7c8989')
-    box(c,x-4,y-1,8,1.5,.4,'#fff')
-  }
+  if(detail>1)streetFurniture(c,scene)
 }
 function lamps(scene){
   scene.lights.length=0
@@ -86,19 +85,50 @@ function lamps(scene){
     }
   }
 }
-export function town(c,area=0){
-  const rand=rng(1825+area),scene=layout(area)
+function paint(c,scene,detail){
   c.lineCap=c.lineJoin='round'
-  ground(c,scene,rand)
-  courts(c,scene,rand)
-  curb(c,scene)
-  parked(c,scene,rand)
-  trees(c,scene,rand)
-  buildings(c,scene,rand)
+  ground(c,scene,detail)
+  courts(c,scene,detail)
+  curb(c,scene,detail)
+  trees(c,scene,detail)
+  buildings(c,scene,detail)
+}
+export function town(c,area=0){
+  const scene=layout(area)
+  plant(scene)
+  paint(c,scene,0)
   lamps(scene)
   return scene
 }
 
+// Only the area around the camera needs street-level resolution.
+export function districtLayer(){
+  let buffer,region=-1,l,t,r,b,res,level=0
+  return (c,bg,area,k,pixel,x,y,w,h,transition)=>{
+    const detail=k<1.98?0:k<5.4?1:k<17?2:3
+    if(!detail||transition&&k<6){
+      c.drawImage(bg,left,top,tw,th)
+      return
+    }
+    const scale=Math.min(k*pixel,Math.sqrt(4.6e6/(w*h)))
+    if(!buffer||region!==area||level!==detail||x<l||y<t||x+w>r||y+h>b||scale/res>1.17||scale/res<.76){
+      const pad=detail===1?.06:.16
+      const width=Math.ceil(w*scale*(1+pad*2)),height=Math.ceil(h*scale*(1+pad*2))
+      buffer??=surface(width,height)
+      if(buffer.width!==width)buffer.width=width
+      if(buffer.height!==height)buffer.height=height
+      l=x-w*pad;t=y-h*pad;r=l+width/scale;b=t+height/scale
+      const ctx=buffer.getContext('2d',{alpha:false})
+      ctx.setTransform(scale,0,0,scale,-l*scale,-t*scale)
+      if(l<left||t<top||r>left+tw||b>top+th){
+        ctx.fillStyle='#e3e7df';ctx.fillRect(l-1,t-1,r-l+2,b-t+2)
+      }
+      paint(ctx,section(layout(area),l,t,r-l,b-t),detail)
+      region=area;res=scale;level=detail
+    }
+    c.drawImage(buffer,l,t,r-l,b-t)
+  }
+}
 export function raster(area,res){
   const pic=surface(Math.round(tw*res),Math.round(th*res))
   const b=pic.getContext('2d',{alpha:false})
@@ -123,7 +153,7 @@ export function render(area,res){
     if(data&&!data.cancelled){
       const scene=layout(area)
       scene.lights=data.lights;scene.windows=data.windows
-      scene.houses.forEach((h,i)=>h.rise=data.rise[i])
+      scene.trees=data.trees;scene.cars=data.cars
     }
     return data?.pic
   })

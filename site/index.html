@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru" data-release="0.3.2">
+<html lang="ru" data-release="0.4.0">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -99,7 +99,7 @@
 <button id="sos" data-a="assist" hidden></button>
 <div id="toolbar">
 <div id="notice">
-<button id="follow" class="pill" data-a="fit" hidden><span></span><svg><use href="#close"/></svg></button>
+<button id="follow" class="pill" data-a="fit" title="Весь район · F" aria-label="Вернуться к району" hidden><span><b></b><small></small></span><svg><use href="#close"/></svg></button>
 <div id="hint" class="pill" hidden><span></span><button data-a="skip" title="Пропустить" aria-label="Пропустить подсказку"><svg><use href="#close"/></svg></button></div>
 </div>
 <div id="dock"><div id="tools">
@@ -113,7 +113,7 @@
 </div>
 </div>
 <button id="fleet" class="pill" data-a="fleet" aria-label="Парк роботов"><svg><use href="#bot"/></svg><span>Парк</span><strong id="bots"></strong></button>
-<a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>
+<div class="map-key"><span id="ruler"></span><a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a></div>
 </div>
 <div id="toast" role="status" hidden></div>
 <dialog aria-labelledby="title"><button data-a="close" aria-label="Закрыть" class="close"><svg><use href="#close"/></svg></button><section></section></dialog>

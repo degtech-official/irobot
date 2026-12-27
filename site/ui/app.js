@@ -10,7 +10,7 @@ import {$,set,hud,flash,soundButtons} from './hud.js'
 
 const profile=load(),fx=audio(profile)
 const dlg=$('dialog'),canvas=$('#map'),view=viewport(canvas)
-const ui={speed:1,paused:false,tool:'',source:-1,target:-1,preview:null,guide:false,plan:false,seen:{}}
+const ui={speed:1,lens:1,paused:false,tool:'',source:-1,target:-1,preview:null,guide:false,plan:false,seen:{}}
 let g=null,panel='',stage=profile.mode||missions.findIndex((m,i)=>m&&!profile.won[i])
 let warming,loading=false,timer,warning=false,best=false,previous=0,acc=0,lastSave=0,lastHUD=0,lastDraw=0,repaint=false
 if(stage<1)stage=1
@@ -28,7 +28,7 @@ function persist(){
   if(!save(profile)&&!warning){warning=true;toast('Браузер не сохраняет прогресс')}
 }
 function update(force=true){
-  if(g)hud(g,ui,view)
+  if(g){ui.tracking=view.tracking;hud(g,ui,view)}
   if(force)repaint=true
 }
 function resetTool(){
@@ -89,6 +89,7 @@ async function launch(n,fresh=false,seed=Date.now()){
   const game=run?run.game:create(seed,n,a)
   profile.mode=n
   if(n)stage=n
+  view.fit()
   g=game;best=false
   resetTool()
   Object.assign(ui,{speed:run?.speed||1,paused:!!run?.paused,guide:n===1&&!g.time&&(!run||!!run.guide),plan:!!run?.plan,seen:run?.seen||{}})
@@ -164,7 +165,7 @@ function tool(name,n){
     ui.bot=n;ui.origin=g.robots[n-1].home
   }
   if(name==='build'||name==='transfer'||name==='buy'||name==='turbo')view.fit()
-  if(view.tracking)view.fit()
+  if(view.tracking||name==='line'&&view.k>5)view.fit()
   ui.tool=name
   update()
 }
@@ -236,8 +237,16 @@ function select(hit,node){
   if(type==='bot'){
     const r=g.robots[id-1]
     if(help(g,id))applied()
-    else if(r)open('robot',id)
+    else if(r){
+      if(view.tracking===id)open('robot',id)
+      else watch(id)
+    }
   }
+}
+function watch(n){
+  ui.lens=1;ui.seen.watch=true
+  view.focus(g.robots[n-1],n)
+  close()
 }
 function resume(){
   ui.plan=ui.guide=ui.paused=false
@@ -300,12 +309,15 @@ function act(a,v){
     case 'connect':connectLine(Math.floor(n/100),n%100);break
     case 'purchase':if(buy(g,n))applied();break
     case 'rehome':if(transfer(g,Math.floor(n/10),n%10))applied();break
-    case 'watch':view.focus(g.robots[n-1],n);close();break
+    case 'watch':watch(n);break
     case 'assist':case 'rescue':if(help(g,n||g.robots.find(r=>r.wait)?.n))applied();break
     case 'pause':pause();break
-    case 'speed':ui.speed=n;resume();persist();break
-    case 'in':view.scale(1.43);break
-    case 'out':view.scale(1/1.43);break
+    case 'speed':
+      if(view.tracking)ui.lens=n
+      else ui.speed=n
+      resume();persist();break
+    case 'in':view.scale(1.68);break
+    case 'out':view.scale(1/1.68);break
     case 'fit':view.fit();break
   }
   update()
@@ -316,7 +328,7 @@ function key(e){
   if(loading||dlg.open||!g||!live(g))return
   if(e.code==='Escape'){
     if(ui.tool)cancel()
-    else if(view.tracking)view.fit()
+    else if(view.tracking)act('fit')
     else open('menu')
     return
   }
@@ -331,10 +343,11 @@ function frame(now){
   const elapsed=Math.min(Math.max(0,now-previous),250)
   previous=now
   if(!g||loading||document.hidden)return
+  if(view.tracking!==ui.tracking)update()
   const run=live(g)&&!ui.paused&&!ui.tool&&!ui.plan&&!ui.guide&&!dlg.open
   if(run){
     const last=waveIndex(g)
-    acc+=elapsed*ticksPerSecond(ui.speed)
+    acc+=elapsed*ticksPerSecond(view.tracking?ui.lens/12:ui.speed)
     while(acc>=1000&&live(g)){step(g);acc-=1000}
     events(now)
     if(!live(g))settle()
@@ -345,15 +358,15 @@ function frame(now){
     if(now-lastSave>=2500){lastSave=now;persist()}
   }
   if(run&&now-lastHUD>210){lastHUD=now;update(false)}
-  if(!repaint&&(dlg.open||now-lastDraw<30))return
-  view.draw(g,ui,now,repaint||ui.guide||!!ui.tool)
+  if(!repaint&&(dlg.open||now-lastDraw<(view.k>=2||view.tracking?13:30)))return
+  view.draw(g,ui,now,repaint||ui.guide||!!ui.tool,acc/1000)
   lastDraw=now;repaint=false
 }
 bind(canvas,view,{
   select,drag,cancel,over,unlock:fx.unlock,
   filter:()=>ui.tool==='turbo'?'order':ui.tool==='build'?'site':ui.tool==='buy'||ui.tool==='transfer'?'base':false,
   anchor:(hit,node)=>{
-    if(!g||!live(g)||ui.tool&&ui.tool!=='line')return -1
+    if(!g||!live(g)||ui.tool&&ui.tool!=='line'||!ui.tool&&view.k>5&&!ui.guide)return -1
     if(ui.source>=0)return ui.source
     return hit?.node??(ui.tool==='line'?node:-1)
   },
@@ -365,8 +378,10 @@ bind(canvas,view,{
 })
 function resize(){
   if(!g)return
+  const n=view.tracking
   view.resize()
-  if(g.mode===1&&ui.guide)view.intro(g)
+  if(n)view.focus(g.robots[n-1],n)
+  else if(g.mode===1&&ui.guide)view.intro(g)
   update()
 }
 function suspend(){

@@ -15,15 +15,25 @@ function path(line,closed=false){
   if(closed)p.closePath()
   return p
 }
+function extent(line){
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity
+  for(const {x,y} of line){
+    if(x<x0)x0=x
+    if(x>x1)x1=x
+    if(y<y0)y0=y
+    if(y>y1)y1=y
+  }
+  return {x0,y0,x1,y1}
+}
 function footprint(data,offset=0){
   const ring=chain(data[offset])
   const p=path(ring,true)
   for(let n=offset+1;n<data.length;n++)p.addPath(path(chain(data[n]),true))
-  return {ring,p}
+  return {ring,p,...extent(ring)}
 }
 function road(data){
   const line=chain(data,4)
-  return {rank:data[0],width:data[1]*.5,lanes:data[2],one:data[3],line,path:path(line),length:measure(line)}
+  return {...extent(line),rank:data[0],width:data[1]*.5,lanes:data[2],one:data[3],line,path:path(line),length:measure(line)}
 }
 const atlas=[]
 export function layout(area){
@@ -31,13 +41,31 @@ export function layout(area){
   const raw=area?kurchatov:primorsky
   const scene={area,streets:raw.streets.map(road),roads:raw.roads.map(road),
     bus:raw.bus.map(([x,y])=>[x*.5,y*.5]),cross:raw.cross.map(([x,y,a,w])=>[x*.5,y*.5,a*.01,w*.5]),
-    houses:raw.houses.map(a=>({...footprint(a,3),floors:a[0],kind:a[1],num:a[2]})),
-    fields:raw.field.map(a=>({...footprint(a,1),type:a[0]})),paths:new Path2D(),network:new Path2D(),lights:[],windows:[]}
+    houses:raw.houses.map((a,i)=>({...footprint(a,3),floors:a[0],kind:a[1],num:a[2],id:i,rise:Math.min(3.2,.46+a[0]*.2)})),
+    fields:raw.field.map(a=>({...footprint(a,1),type:a[0]})),paths:new Path2D(),network:new Path2D(),lights:[],windows:[],walks:[],alleys:[],trees:[],cars:[]}
   for(const key of ['park','grass','water','wood','school','parking','paving','play'])
     scene[key]=raw[key].map(item=>footprint(item))
-  for(const a of raw.paths)scene.paths.addPath(path(chain(a)))
-  for(const {line} of district(area).edges)scene.network.addPath(path(line))
+  for(const a of raw.paths){
+    const line=chain(a),p=path(line)
+    scene.paths.addPath(p);scene.alleys.push({...extent(line),p})
+  }
+  for(const {line,kind,length,id} of district(area).edges){
+    const p=path(line)
+    scene.network.addPath(p);scene.walks.push({...extent(line),p,line,kind,length,id})
+  }
   return atlas[area]=scene
+}
+const parts=['grass','park','water','wood','school','parking','paving','play','fields','houses','roads','walks','alleys']
+export function section(scene,x,y,w,h){
+  const out={area:scene.area,paths:new Path2D(),network:new Path2D(),crossings:new Path2D()}
+  const l=x-18,t=y-18,r=x+w+18,b=y+h+18
+  const intersects=q=>q.x1>=l&&q.x0<=r&&q.y1>=t&&q.y0<=b
+  const near=([x,y])=>x>l&&x<r&&y>t&&y<b
+  for(const key of parts)out[key]=scene[key].filter(intersects)
+  for(const {p} of out.alleys)out.paths.addPath(p)
+  for(const {p,kind} of out.walks)(kind==='cross'?out.crossings:out.network).addPath(p)
+  for(const key of ['trees','cross','bus','cars'])out[key]=scene[key].filter(near)
+  return out
 }
 export function line(c,p,col,width,dash=null){
   if(dash)c.setLineDash(dash)

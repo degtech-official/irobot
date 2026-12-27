@@ -41,18 +41,25 @@ function store(c,j){
       for(const x of [-5,0,5])dot(c,x,x===0?-8:-6,1.1,'#ed5c11')
   }
 }
-function foot(c,col,r){
-  dot(c,0,31,7,shade);dot(c,0,30,4,col,white,1.8)
+function foot(c,col,r,mark){
+  const d=mark.length/mark.scale
+  at(c,0,0,mark.angle)
+  if(d>32){seg(c,0,r,0,d,white,4.8);seg(c,0,r,0,d,col,2.4)}
+  dot(c,0,d+1,6.6,shade);dot(c,0,d,3.8,col,white,1.8)
   poly(c,[-11,r-5,0,31,11,r-5],white,white,3)
   poly(c,[-9,r-5,0,29,9,r-5],col)
+  c.restore()
 }
-function counter(c,n,base){
-  dot(c,20,-18,11.8,base?ink:red,white,2.4);label(c,n,20,-18,white,14,850)
+function counter(c,n,base,z){
+  const f=Math.max(.7/z,1)
+  at(c,22,-19);c.scale(f,f)
+  dot(c,0,0,10.4,base?ink:red,white,2.1);label(c,n,0,0,white,14,810)
+  c.restore()
 }
-export function station(c,type,index,count,ready){
+export function station(c,type,index,count,ready,mark){
   const base=type==='base',r=base?24:21,col=base?'#4c1dbf':'#c44108',a=base?'#ac81ff':'#ffaf31',b=base?'#622de2':'#fb5107'
   box(c,-r-3,-r+1,r*2+7,r*2+7,17,shade)
-  foot(c,col,r)
+  foot(c,col,r,mark)
   box(c,-r,-r,r*2,r*2+1,14,col,white,3.6)
   box(c,1-r,-r+1,r*2-2,r*2-3,13,gradient(c,0,-r,0,r-1,a,b))
   box(c,3-r,2-r,r*2-6,r-4,[12,12,6,6],'#ffffff13')
@@ -61,12 +68,12 @@ export function station(c,type,index,count,ready){
     c.translate(0,-2);c.fillStyle=white;c.fill(bolt);c.restore()
     for(let i=0;i<4;i++)dot(c,(i-1.5)*7,14,2.5,i<ready?'#79ffdf':i<count?white:'#4323a1')
   }else store(c,index)
-  if(count||base)counter(c,count,base)
+  if(count||base)counter(c,count,base,mark.scale)
 }
-export function home(c,fraction,starred,boost,alert,sec,queue){
+export function home(c,fraction,starred,boost,alert,sec,queue,mark){
   const col=boost?'#15e3aa':gold,edge=boost?'#008561':'#e79c05'
   dot(c,1,3,23,shade)
-  foot(c,edge,20)
+  foot(c,edge,20,mark)
   dot(c,0,0,22,white)
   dot(c,0,0,18,gradient(c,0,-15,3,17,boost?'#a1ffe6':'#fff79a',col),'#e3e5e9',3.6)
   c.beginPath();c.arc(0,0,18.3,-Math.PI/2,TAU*fraction-Math.PI/2)
@@ -75,15 +82,19 @@ export function home(c,fraction,starred,boost,alert,sec,queue){
   if(boost){c.save();c.scale(.7,.7);c.fill(bolt);c.restore()}
   else c.fill(door)
   if(starred||queue){
-    at(c,16,-16)
+    at(c,17,-17)
+    const f=Math.max(.54/mark.scale,1);c.scale(f,f)
     dot(c,0,0,11.3,starred?ink:'#fc6312',white,2)
     if(starred){c.fillStyle=gold;c.fill(star)}
     else for(const i of [-5,0,5])dot(c,i,0,1.65,white)
     c.restore()
   }
   if(alert){
-    box(c,-16,10,32,18,8,red,white,1.55)
-    label(c,sec+'с',0,19,white,12,850)
+    const f=Math.max(.76/mark.scale,1)
+    at(c,0,22);c.scale(f,f)
+    box(c,-16,-9,32,18,8,red,white,1.55)
+    label(c,sec+'с',0,0,white,12,850)
+    c.restore()
   }
 }
 export function plus(c,hot){
@@ -92,41 +103,6 @@ export function plus(c,hot){
   dot(c,0,0,20,null,violet,2.5)
   seg(c,-8,0,8,0,hot?white:violet,4)
   seg(c,0,-8,0,8,hot?white:violet,4)
-}
-export function rover(c,r,angle,t,fast){
-  const flag=Math.sin(t*21+r.n)*(fast?2:1),loaded=r.mode==='drop'
-  dot(c,1.5,4,16.3,'#16172e4f')
-  at(c,0,0,angle)
-  if(fast&&!r.wait){
-    for(let i=-1;i<=1;i++){
-      const d=(t*86+20*i+99)%24
-      seg(c,-12-d*.7,i*8,-23-d*.7,i*8,r.boost?'#00ffbb':white,2)
-    }
-  }
-  if(r.wait)c.rotate(Math.sin(t*16)*.16)
-  for(const x of [-11,0,11])for(const y of [-12,12]){
-    box(c,x-4.9,y-3.5,9.8,7,2.6,ink,'#080c12',.8)
-    seg(c,x-3,y,x+2,y,'#555863',1.2)
-  }
-  box(c,-17,-12.1,35,24.2,8,gradient(c,0,-13,0,14,white,'#bdc1cc'),ink,1.8)
-  box(c,-16,-11,27,19,6,white)
-  box(c,-13,-11.4,5.6,22.8,1.6,red)
-  box(c,6,-11.4,11,22.8,[3,7,7,3],ink)
-  for(const y of [-4,4])box(c,10,y-2.1,3.6,4.2,1.65,r.wait?'#ff5368':r.boost?'#00ffc1':white)
-  seg(c,8,-8,8,7,'#6f74814f',1)
-  if(loaded){
-    box(c,-10,-9,16,19,2.5,'#006c51',ink,.85)
-    box(c,-10,-9,16,16,2.5,gradient(c,0,-10,0,9,'#35ea9c','#00aa74'))
-    box(c,-4,-9,4,18,.4,'#b4ffd8')
-  }else{
-    box(c,-6.5,-8,10,16,3,null,'#c7c9d0',1)
-    seg(c,-4,0,-1,0,'#e0e1e6',2)
-  }
-  c.restore()
-  const x=-12*Math.cos(angle)+5*Math.sin(angle),y=-12*Math.sin(angle)-5*Math.cos(angle)
-  seg(c,x,y,x-1,y-12,ink,1.5)
-  poly(c,[x-1,y-20,x-15,y-16+flag,x-1,y-12],red,white,1)
-  poly(c,[x-1,y-20,x-15,y-16+flag,x-1,y-12],red)
 }
 export function warning(c,t){
   const y=-36+Math.sin(t*8)*3

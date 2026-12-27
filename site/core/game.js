@@ -223,28 +223,44 @@ function move(g,r,net,speed){
     if(r.battery===100)r.mode='idle'
     return
   }
-  const {edges,points}=city(g)
+  const {edges}=net
   if(r.snag&&--r.snag===0){
     if(r.edge>=0&&edges[r.edge].kind==='cross'){r.snag=1}
     else{r.wait=RESCUE*HZ;notice(g,'stuck',-1,r.n);return}
   }
-  let dt=1/HZ
-  const acc=acceleration(r)
+  if(travel(r,net,1/HZ,speed*acceleration(r),g))arrive(g,r,net)
+}
+function travel(r,net,dt,speed,ledger){
   while(dt>1e-8){
     if(r.edge<0){
-      if(r.at===r.goal){arrive(g,r,net);return}
+      if(r.at===r.goal)return true
       r.edge=net.next(r.at,r.goal)
     }
-    const e=edges[r.edge],v=speed*acc*net.rates[r.edge],left=e.length-r.progress
-    const travel=Math.min(left,dt*v)
-    if(net.rates[r.edge]>1)g.saved+=travel*(1-1/g.boost)/(speed*acc*(e.kind==='cross'?.8:1))
-    r.battery=Math.max(0,r.battery-travel*.031)
-    if(travel<left){r.progress+=travel;position(r,e);return}
+    const e=net.edges[r.edge],rate=net.rates[r.edge],v=speed*rate,left=e.length-r.progress
+    const d=Math.min(left,dt*v)
+    if(ledger){
+      if(rate>1)ledger.saved+=d*(1-1/ledger.boost)/(speed*(e.kind==='cross'?.8:1))
+      r.battery=Math.max(0,r.battery-d*.031)
+    }
+    if(d<left){r.progress+=d;position(r,e);return false}
     dt-=left/v
+    const end=r.at===e.a?e.line.at(-1):e.line[0]
+    r.x=end.x;r.y=end.y
+    r.angle=end.angle+(r.at===e.a?0:Math.PI)
     r.at=other(e,r.at);r.edge=-1;r.progress=0
-    r.x=points[r.at].x;r.y=points[r.at].y
-    if(r.at===r.goal){arrive(g,r,net);return}
+    if(r.at===r.goal)return true
   }
+  return false
+}
+// Sub-tick positions use the same turns and edge speeds as the simulation, without settling a stop.
+export function sample(g,r,fraction,out={}){
+  out.at=r.at;out.edge=r.edge;out.progress=r.progress;out.goal=r.goal
+  out.x=r.x;out.y=r.y;out.angle=r.angle
+  if(!fraction||r.wait||r.mode==='idle'||r.mode==='charge')return out
+  const net=routes(g)
+  if(r.snag===1&&(r.edge<0||net.edges[r.edge].kind!=='cross'))return out
+  travel(out,net,fraction/HZ,pace(g)*weather(g)*acceleration(r))
+  return out
 }
 
 function release(g){

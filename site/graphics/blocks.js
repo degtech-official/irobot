@@ -1,89 +1,85 @@
+import {vehicle} from './street.js'
 import {along} from '../core/city.js'
-import {box,seg,dot,at,poly,gradient,TAU,surface} from './paint.js'
+import {box,seg,dot,at,poly,TAU,surface,rng} from './paint.js'
 import {fill,line,bounds,left,top,tw,th} from './layout.js'
 
-const roofs=[['#d8d6ca','#e5e2dc','#babebd','#b7c1c6'],['#edece8','#f4f3ef','#eeefed','#e6e5df','#dfe2e2'],['#e1d4c7','#dbdcd8','#e6dfce','#d3dadd'],['#bcbdb9','#c9cbc8']]
-const soft='#223f5433'
-function side(c,h,dy,lights,rand){
+const roofs=[['#eeeae1','#eeeae4','#e0e0da'],['#fbfaf5','#f8f8f5','#f6f6f3'],['#f5e6d7','#f0ece1','#e9edec'],['#d4d7d4','#daddda']]
+const soft='#223f5424'
+function side(c,h,dy,lights,detail){
   const ring=h.ring
   for(let i=0;i<ring.length;i++){
     const a=ring[i],b=ring[(i+1)%ring.length],u=b.x-a.x,v=b.y-a.y,d=Math.hypot(u,v)
     if(d<2||Math.abs(u)<.8)continue
-    const light=u*v>0
-    poly(c,[a.x,a.y,b.x,b.y,b.x,b.y-dy,a.x,a.y-dy],light?'#a4a39c':'#848d96')
-    if(h.floors<3||d<5)continue
+    if(detail)poly(c,[a.x,a.y,b.x,b.y,b.x,b.y-dy,a.x,a.y-dy],u*v>0?'#cbc9c3':'#b2bcc2')
+    if(h.floors<3||d<5||Math.abs(u)<Math.abs(v))continue
     for(let j=2.3;j<d-1;j+=4.4){
-      const x=a.x+u*j/d,y=a.y+v*j/d-.65
-      const ax=u*1.6/d,ay=v*1.6/d
-      seg(c,x,y,x+ax,y+ay,'#414857a3',.9)
-      if(rand()<.52&&Math.abs(u)>Math.abs(v))lights.push([x,y,ax,ay])
+      const x=a.x+u*j/d,y=a.y+v*j/d-.65,ax=u*1.6/d,ay=v*1.6/d
+      if(detail===2)seg(c,x,y,x+ax,y+ay,'#737e8878',.48)
+      if(!detail&&(h.id+i+Math.floor(j/4.4)*7)%5<2)lights.push([x,y,ax,ay])
     }
   }
 }
-function units(c,h,rand){
+function roof(c,h){
   const {p,ring,floors,kind}=h
-  const {x,y,w,h:depth,a}=bounds(ring)
+  const {x,y,w,h:depth,a}=h.bounds??=bounds(ring)
   c.save();c.clip(p,'evenodd')
   at(c,x,y,a)
   const l=-w*.5,t=-depth*.5
   if(kind===3){
-    for(let x=l;x<w/2;x+=3.8)seg(c,x,t,x,-t,'#686c7342',.55)
-  }else if(w>12&&depth>7){
-    const shift=rand()
-    if(floors>=3){
-      const pitch=kind===1?17:24
-      for(let j=t+6.6;j<-t+4;j+=13){
-        seg(c,l,j-5,-l,j-5,'#8e949335',.45)
-        for(let i=l+5;i<-l-3;i+=pitch){
-          box(c,i+.9,j-.6,4.2,3.8,.22,'#1a2e3c33')
-          box(c,i,j-1.6,4,3.25,.25,'#c7c9c7','#9ba4a6',.4)
-          box(c,i,j-1.6,3.5,2.4,.15,'#f3f5f0')
-          box(c,i+6.8,j+1.6,1.3,1.5,.18,'#8c9699')
-          if(shift<.68)box(c,i+9,j+1.6,1.2,1.4,.18,'#8c9699')
-        }
+    for(let x=l;x<w/2;x+=4.5)seg(c,x,t,x,-t,'#686c7333',.24)
+  }else if(w>12&&depth>7&&floors>=3){
+    for(let j=t+6.6;j<-t+4;j+=14){
+      seg(c,l,j-5,-l,j-5,'#8e949321',.21)
+      for(let i=l+5;i<-l-3;i+=19){
+        box(c,i+.75,j-.75,3.8,3,.18,'#1a2e3c28')
+        box(c,i,j-1.6,3.6,2.9,.2,'#ced4d2','#aeb5b6',.18)
+        box(c,i,j-1.6,3.5,2.4,.15,'#fcfcf9')
+        box(c,i+6.8,j+1.6,1.3,1.35,.18,'#c7cecb')
       }
-    }else{
-      for(let j=t+4;j<-t;j+=9)seg(c,l,j,-l,j,'#73787730',.65)
-      if(shift<.58)box(c,l+2,t+3,Math.min(w-4,9),3,.25,'#71828962')
     }
   }
   c.restore();c.restore()
 }
-export function buildings(c,scene,rand){
-  scene.windows.length=0
+export function buildings(c,scene,detail){
+  if(!detail)scene.windows.length=0
   for(const h of scene.houses){
-    const dy=Math.min(5.5,.48+h.floors*.29)
-    h.rise=dy
-    const sun=Math.min(24,h.floors*1.21+1.1)
-    const shade=new Path2D(h.p),dx=sun*.73,sy=sun*.52
-    for(let i=1,n=Math.ceil(sun/3);i<=n;i++)
-      shade.addPath(h.p,new DOMMatrix().translate(i*dx/n,i*sy/n))
-    at(c,dx,sy);line(c,h.p,'#37414810',4);c.restore()
-    c.fillStyle='#3345563d';c.fill(shade)
-    at(c,1,1);line(c,h.p,'#3443582a',3);fill(c,h.p,soft);c.restore()
+    const sun=Math.min(13,h.floors*.76+1)
+    if(!h.shade){
+      h.shade=new Path2D(h.p)
+      for(let i=1,n=Math.ceil(sun/3);i<=n;i++)
+        h.shade.addPath(h.p,new DOMMatrix().translate(i*sun*.62/n,i*sun*.74/n))
+    }
+    c.fillStyle='#45566728';c.fill(h.shade)
+    at(c,.8,.8);line(c,h.p,'#37445b21',1.8);c.restore()
   }
   for(const h of scene.houses){
-    const {p,rise,kind}=h
-    fill(c,p,'#8f989e')
-    side(c,h,rise,scene.windows,rand)
+    const {p,kind}=h
+    const rise=detail>1?Math.min(h.rise,detail===2?1.14:.36):h.rise
+    fill(c,p,'#b3bcbf')
+    side(c,h,rise,scene.windows,detail)
     at(c,0,-rise)
-    const tones=roofs[kind],col=tones[Math.floor(rand()*tones.length)]
-    line(c,p,'#656e737d',1.45)
+    const tones=roofs[kind],col=tones[h.id%tones.length]
+    line(c,p,'#949eac85',detail?.55:1.55)
     fill(c,p,col)
-    units(c,h,rand)
-    line(c,p,'#fafaf5',1)
-    if(h.floors>2){c.clip(p,'evenodd');line(c,p,'#fffdf9a6',3)}
+    if(detail>1)roof(c,h)
+    if(detail){
+      c.clip(p,'evenodd')
+      line(c,p,'#c2cacda1',1.1)
+      line(c,p,'#fffffc',.75)
+    }else line(c,p,'#ffffffaa',.85)
     c.restore()
   }
 }
-function field(c,area,playground,rand){
+function field(c,area,playground,detail){
   const {p,ring,type}=area
+  const rand=rng(area.x0*6+area.y0*14)
   const {x,y,a,w,h}=bounds(ring)
   if(w<1||h<1)return
   const football=type===1&&w>20&&h>16
   const tartan=type===3||type===2
-  const color=playground?'#d9b69a':tartan?'#c08c77':football?'#8fb09c':'#b3bfa4'
+  const color=playground?'#dfc8b3':tartan?'#d6ac98':football?'#94bcaa':'#c0d0b9'
   line(c,p,'#f7f5ea',2.5);fill(c,p,color)
+  if(!detail&&!football)return
   c.save();c.clip(p,'evenodd')
   at(c,x,y,a)
   if(playground){
@@ -107,74 +103,67 @@ function field(c,area,playground,rand){
   }
   c.restore();c.restore()
 }
-export function courts(c,scene,rand){
-  for(const a of scene.fields)field(c,a,false,rand)
-  for(const a of scene.play)field(c,a,true,rand)
+export function courts(c,scene,detail){
+  for(const a of scene.fields)field(c,a,false,detail)
+  for(const a of scene.play)field(c,a,true,detail)
 }
 const carPaint=['#fcf9f1','#35424b','#eef0ec','#a8abae','#768995','#d0d5d7','#3a4b60','#8c5651','#7e8184']
-export function parked(c,scene,rand){
-  for(const {line,length,width,rank} of scene.roads){
-    if(rank||length<30||width<3)continue
-    const d=(rand()>.5?-1:1)*.92
-    for(let i=5+rand()*11;i<length-5;i+=7.3){
-      if(rand()<.34)continue
-      const {x,y,angle}=along(line,i)
-      at(c,x,y,angle);c.translate(0,d)
-      const col=carPaint[Math.floor(rand()*carPaint.length)]
-      box(c,-1.7,-.45,4.6,2.1,.42,'#26385168')
-      box(c,-2.25,-1,4.5,2,.4,col)
-      box(c,-1.5,-.88,2.7,1.76,.3,'#484f59')
-      box(c,-1,-.8,1.5,1.6,.18,col)
-      c.restore()
+function placeCars(scene,m){
+  m.fillStyle='#fff';m.fillRect(left,top,tw,th)
+  for(const name of ['water','houses','fields','play'])for(const {p} of scene[name])fill(m,p,'#000')
+  for(const {path,width,rank} of scene.roads)if(rank)line(m,path,'#000',width+.8)
+  for(const [x,y,a,w] of scene.cross){
+    at(m,x,y,a);box(m,-3,-w/2-2,6,w+4,0,'#000');m.restore()
+  }
+  line(m,scene.paths,'#000',2.2);line(m,scene.network,'#000',3.65)
+  const free=m.getImageData(0,0,tw,th).data
+  scene.cars=[]
+  function add(x,y,a,color,lot){
+    const u=Math.cos(a),v=Math.sin(a)
+    for(const h of [-2.27,0,2.27])for(const w of [-.98,.98]){
+      const i=x+h*u-w*v-left,j=y+h*v+w*u-top
+      if(i<0||j<0||i>=tw||j>=th||free[(Math.floor(j)*tw+Math.floor(i))*4]<216)return
+      if(lot&&!m.isPointInPath(lot,i,j,'evenodd'))return
+    }
+    scene.cars.push([x,y,a,color])
+    for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++){
+      const r=Math.floor(x+i*u-j*v-left),s=Math.floor(y+i*v+j*u-top)
+      free[(s*tw+r)*4]=0
     }
   }
   for(const {ring,p} of scene.parking){
     const {x,y,w,h,a}=bounds(ring)
-    if(w<4||h<3)continue
-    c.save();c.clip(p,'evenodd')
-    at(c,x,y,a)
-    for(let row=0;row<Math.min(8,Math.max(1,Math.floor(h/8)));row++){
-      const py=-h/2+3.1+row*8
+    const rand=rng(x*11+y*5)
+    if(w<4||h<5)continue
+    for(let py=-h/2+2.7;py<h/2-2.2;py+=8){
       for(let i=-w/2+1.7;i<w/2;i+=2.95){
-        seg(c,i-1.5,py-2.45,i-1.5,py+2.45,'#f8f6e2af',.35)
-        if(rand()<.38)continue
+        if(rand()<.49)continue
         const color=carPaint[Math.floor(rand()*carPaint.length)]
-        box(c,i-.4,py-1.7,2.2,4.7,.5,'#646b708a')
-        box(c,i-1,py-2.2,2,4.4,.45,color)
-        box(c,i-.83,py-1.48,1.66,2.67,.35,'#434d58')
-        box(c,i-.79,py-.8,1.57,1.57,.29,color)
+        add(x+i*Math.cos(a)-py*Math.sin(a),y+i*Math.sin(a)+py*Math.cos(a),a+Math.PI*.5,color,p)
       }
     }
-    c.restore();c.restore()
   }
-}
-const leaves=[['#658562','#91ac70','#b1c48b'],['#628657','#95ac77','#b3ca8e'],['#477762','#719e79','#9fbe94'],['#5d8868','#89b194','#a8c9a0'],['#819262','#a3b679','#c6ce91']]
-function grove(){
-  const pic=surface(48*30,48),b=pic.getContext('2d')
-  for(let i=0;i<30;i++){
-    b.setTransform(1,0,0,1,i*48,0)
-    const [rim,mid,lite]=leaves[i%leaves.length]
-    const crown=14+Math.cos(i*31)*2
-    dot(b,25,25,crown,rim)
-    dot(b,22,22,crown,mid)
-    for(let k=0;k<15;k++){
-      const a=k*2.4,d=crown*(.35+.48*Math.sin(k*21+i)),x=23+Math.cos(a)*d,y=23+Math.sin(a)*d
-      const r=4+.65*Math.sin(i+k*11)
-      dot(b,x+1.6,y+2,r,rim+'56')
-      dot(b,x,y,r,k%3?mid:lite)
+  for(const {line,length,width,rank} of scene.roads){
+    if(rank||length<30||width<5)continue
+    const rand=rng(length*11+line[0].x*66),d=(rand()>.5?-1:1)*(width*.5-1.2)
+    for(let i=6+rand()*11;i<length-6;i+=7.3){
+      if(rand()<.57)continue
+      const {x,y,angle}=along(line,i)
+      const col=carPaint[Math.floor(rand()*carPaint.length)]
+      add(x-d*Math.sin(angle),y+d*Math.cos(angle),angle+(d<0?Math.PI:0),col)
     }
-    const g=gradient(b,8,7,27,34,'#ffffe04d','#192c3500')
-    dot(b,21,21,crown*.9,g)
   }
-  return pic
 }
-let bank
-// A low-resolution mask keeps tree crowns off roofs, courts, and pavements.
-export function trees(c,scene,rand){
-  bank??=grove()
+export function parked(c,scene,detail){
+  for(const [x,y,angle,color] of scene.cars)vehicle(c,{x,y,angle,color},false,1,detail===1?4:12)
+}
+const crowns=['#a0c4a4','#a9c7a2','#98bfaa','#b2cfad','#a4c599']
+export function plant(scene){
+  const rand=rng(1825+scene.area)
   const mask=surface(tw,th)
   const m=mask.getContext('2d',{willReadFrequently:true})
   m.translate(-left,-top)
+  placeCars(scene,m)
   m.fillStyle='#545454';m.fillRect(left,top,tw,th)
   for(const k of ['grass','park','wood'])for(const {p} of scene[k])fill(m,p,k==='wood'?'#ffffff':k==='park'?'#e1e1e1':'#999')
   for(const k of ['fields','play','parking','paving','water','houses'])for(const {p} of scene[k]){fill(m,p,'#000');line(m,p,'#000',6.6)}
@@ -182,15 +171,32 @@ export function trees(c,scene,rand){
   line(m,scene.paths,'#000',6);line(m,scene.network,'#000',9)
   const pixels=m.getImageData(0,0,tw,th).data
   const list=[]
-  for(let i=0;i<51400;i++){
+  for(let i=0;i<17600;i++){
     const x=rand()*tw|0,y=rand()*th|0,green=pixels[(y*tw+x)*4]
     const w=green>=150?1.13:.9
     if(!green||rand()*243>green)continue
-    const r=(3.4+rand()*5.7)*w
+    const r=(2.3+rand()*3.5)*w
     list.push([x+left,y+top,r,Math.floor(rand()*30)])
   }
+  scene.trees=list
+}
+export function trees(c,scene,detail){
+  const list=scene.trees
   c.beginPath()
-  for(const [x,y,r] of list){c.moveTo(x+1.1*r,y+.4*r);c.arc(x+r*.36,y+.4*r,r*.74,0,TAU)}
-  c.fillStyle='#2f554547';c.fill()
-  for(const [x,y,r,i] of list)c.drawImage(bank,i*48,0,48,48,x-r,y-r,2*r,2*r)
+  for(const [x,y,r] of list){c.moveTo(x+1.32*r,y+.45*r);c.arc(x+r*.32,y+.45*r,r,0,TAU)}
+  c.fillStyle=detail?'#365d492e':'#4673631c';c.fill()
+  for(const [x,y,r,i] of list){
+    dot(c,x,y,r,crowns[i%5])
+    if(!detail)continue
+    dot(c,x-r*.14,y-r*.16,r*.82,'#e3f2c726')
+    if(detail>1){
+      for(let j=0;j<7;j++){
+        const a=i+j*2.4,u=x+Math.sin(a)*r*.58,v=y+Math.cos(a)*r*.58
+        dot(c,u+.13,v+.14,r*.39,'#25493911')
+        dot(c,u,v,r*.39,crowns[(i+(j%3===0?1:0))%5])
+      }
+      dot(c,x-r*.1,y-r*.15,r*.58,'#b2d3ac')
+      dot(c,x-r*.23,y-r*.29,r*.32,'#d7e6ac50')
+    }
+  }
 }

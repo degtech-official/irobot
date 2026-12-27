@@ -1,6 +1,6 @@
 export function bind(canvas,view,actions){
   const fingers=new Map()
-  let moved=false,origin,prev,hit,source=-1,drawing=false
+  let moved=false,pinching=false,origin,prev,hit,source=-1,drawing=false
   function info(){
     const [a,b]=fingers.values()
     return !b?{...a,d:0}:{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)}
@@ -10,7 +10,7 @@ export function bind(canvas,view,actions){
     actions.unlock()
     canvas.setPointerCapture(e.pointerId)
     fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})
-    origin=prev=info();moved=fingers.size>1
+    origin=prev=info();pinching=moved=fingers.size>1
     if(drawing){actions.cancel();drawing=false}
     const {x,y}=origin
     hit=view.find(x,y,actions.filter())
@@ -33,7 +33,7 @@ export function bind(canvas,view,actions){
         actions.drag(source,view.snap(x,y));drawing=true
       }else{
         if(prev.d&&p.d)view.scale(p.d/prev.d,prev.x,prev.y)
-        view.pan(p.x-prev.x,p.y-prev.y)
+        if(!pinching||!view.tracking)view.pan(p.x-prev.x,p.y-prev.y)
       }
     }
     prev=p

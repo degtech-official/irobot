@@ -27,32 +27,37 @@ function stroke(c,path,col,w,dash,offset=0){
   c.strokeStyle=col;c.lineWidth=w;c.stroke(path)
   if(dash){c.setLineDash([]);c.lineDashOffset=0}
 }
-function delivery(c,points,net,r,o,fade,q,t){
+function delivery(c,points,net,r,o,fade,q,t,poses,k){
   const {edges}=net
   const path=new Path2D()
   let from=r?.at??o.from
-  const p=r||points[from]
+  const p=r?poses[r.n]:points[from]
   path.moveTo(p.x,p.y)
-  if(r&&r.edge>=0){append(path,edges[r.edge],from,r.progress);from=other(edges[r.edge],from)}
+  if(r)from=p.at
+  if(r&&p.edge>=0){append(path,edges[p.edge],from,p.progress);from=other(edges[p.edge],from)}
   if(r)extend(edges,path,from,net.path(from,r.goal))
   if(o&&(!r||r.mode==='pickup'))extend(edges,path,o.from,net.path(o.from,o.to))
   const boost=o?.boost
   c.globalAlpha=fade
-  stroke(c,path,white,6*q)
+  if(k>12){
+    const width=clamp(2.5/k,.045,.16)
+    stroke(c,path,boost?green:o?red:ink,width,[.21,.36],-(t*.68%.57));return
+  }
+  stroke(c,path,white,5.6*q)
   stroke(c,path,boost?green:o?red:ink,3.8*q,[3*q,7*q],-(t*19%10)*q)
 }
-function orders(c,g,focus,q,t){
+function orders(c,g,focus,q,t,poses,k){
   const {points}=city(g),net=routes(g),busy=g.orders.length>7
   c.save()
   for(const o of g.orders){
     const r=g.robots[o.bot-1]
     const seen=focus&&(focus.type==='bot'?o.bot===focus.id:focus.type==='order'?o.id===focus.id:focus.type==='shop'?o.from===focus.id:r?.home===focus.id)
     if(!seen&&(focus||busy&&!o.star&&!o.boost))continue
-    delivery(c,points,net,r,o,seen?1:busy?.54:.84,q,t)
+    delivery(c,points,net,r,o,seen?1:busy?.54:.84,q,t,poses,k)
   }
   if(focus?.type==='bot'){
     const r=g.robots[focus.id-1]
-    if(r?.mode==='return')delivery(c,points,net,r,null,.82,q,t)
+    if(r?.mode==='return')delivery(c,points,net,r,null,.82,q,t,poses,k)
   }
   c.restore()
 }
@@ -67,9 +72,44 @@ function linePath({points,edges},track){
   }
   return p
 }
-function express(c,map,track,q,t,ghost=false,color=red){
+const borders=new WeakMap()
+function laneBorders(map,track){
+  let pair=borders.get(track.lane)
+  if(pair)return pair
+  const path=[]
+  let from=track.from
+  for(const id of track.lane){
+    const e=map.edges[id],line=e.line
+    for(let i=0;i<line.length-1;i++)path.push(line[e.a===from?i:line.length-1-i])
+    from=other(e,from)
+  }
+  path.push(map.points[from])
+  pair=new Path2D()
+  for(const dir of [-1,1]){
+    let ux,uy
+    for(let i=0;i<path.length;i++){
+      const p=path[i],next=path[i+1]
+      const d=next?Math.hypot(next.x-p.x,next.y-p.y):0
+      const x=d?(next.x-p.x)/d:ux,y=d?(next.y-p.y)/d:uy
+      ux??=x;uy??=y
+      const w=dir*.65/Math.max(.58,1+x*ux+y*uy)
+      const a=p.x-w*(y+uy),b=p.y+w*(x+ux)
+      if(i)pair.lineTo(a,b)
+      else pair.moveTo(a,b)
+      ux=x;uy=y
+    }
+  }
+  borders.set(track.lane,pair)
+  return pair
+}
+function express(c,map,track,q,t,k,ghost=false,color=red){
   const {points}=map,p=linePath(map,track)
-  stroke(c,p,'#631c3057',15*q)
+  if(k>10&&!ghost){
+    stroke(c,p,color+'1c',1.31)
+    stroke(c,laneBorders(map,track),color+'a6',clamp(1.7/k,.031,.12))
+    return
+  }
+  stroke(c,p,'#631c303f',14*q)
   stroke(c,p,white,12*q)
   stroke(c,p,ghost?'#fe4252':color,8.5*q)
   stroke(c,p,'#ffffffcd',2.7*q,[8*q,21*q],-(t*38%30)*q)
@@ -79,17 +119,19 @@ function express(c,map,track,q,t,ghost=false,color=red){
     dot(c,a.x,a.y,3*q,color)
   }
 }
-function barrier(c,e,q){
+function barrier(c,e,q,k,rot){
   const p=along(e.line,e.length*.5)
   for(const s of [.19,.81]){
     const a=along(e.line,e.length*s)
     at(c,a.x,a.y,a.angle)
-    box(c,-4,-18,8,36,2,white,ink,1)
+    const z=clamp(1/k,.086,.4)
+    c.scale(z,z);box(c,-4,-18,8,36,2,white,ink,1)
     for(let y=-13;y<18;y+=10)poly(c,[-3.8,y,3.8,y-4,3.8,y+1,-3.8,y+5],red)
     c.restore()
   }
   dot(c,p.x,p.y,15*q,red,white,3*q)
-  box(c,p.x-9*q,p.y-2.6*q,18*q,5.2*q,1,white)
+  at(c,p.x,p.y,rot?-Math.PI/2:0)
+  box(c,-9*q,-2.6*q,18*q,5.2*q,1.8*q,white);c.restore()
 }
 const sample=trace({area:0,closed:-1,range:580},start,diners[0])
 function guide(c,map,q,t){
@@ -112,16 +154,16 @@ function guide(c,map,q,t){
     at=other(edges[id],at);d-=e.length
   }
 }
-export function tracks(c,g,ui,focus,k,t){
-  const map=city(g),{points,edges}=map,q=clamp(k**-.76,.44,2.05)
-  if(g.closed>=0)barrier(c,edges[g.closed],q)
+export function tracks(c,g,ui,focus,k,t,poses,rot){
+  const map=city(g),{points,edges}=map,q=clamp(k**.2*.73,.55,1.08)/k
+  if(g.closed>=0)barrier(c,edges[g.closed],q,k,rot)
   const drawing=ui.tool==='line'
-  if(!drawing&&!ui.guide)orders(c,g,focus,q,t)
+  if(!drawing&&!ui.guide)orders(c,g,focus,q,t,poses,k)
   const second='#4651ce'
-  if(g.reserve)express(c,map,g.reserve,q,t,false,second)
+  if(g.reserve)express(c,map,g.reserve,q,t,k,false,second)
   if(g.lane.length){
     c.globalAlpha=ui.preview&&!ui.keep ? .28 : 1
-    express(c,map,g,q,t,false,ui.keep?second:red)
+    express(c,map,g,q,t,k,false,ui.keep?second:red)
     c.globalAlpha=1
   }
   if(ui.guide&&!drawing)guide(c,map,q,t)
@@ -133,5 +175,5 @@ export function tracks(c,g,ui,focus,k,t){
     dots.push(p)
     dot(c,p.x,p.y,(on?9:3.2)*q,on?red:white,on?white:'#565b72b5',(on?3:1.4)*q)
   }
-  if(ui.preview)express(c,map,ui.preview,q,t,true)
+  if(ui.preview)express(c,map,ui.preview,q,t,k,true)
 }
