@@ -58,6 +58,10 @@ function surface(kind,t,rings,crop,land){
   if(!shape.length)return
   const shell=unpack(shape[0]),size=Math.abs(area(shell))
   if(size<(kind==='building'?12:18))return
+  if(t.class==='cemetery'||kind==='play'||kind==='field'){
+    const [x,y,a,b]=bounds(shell)
+    land.excluded.add({rings:[shell,...shape.slice(1).map(unpack)]},{x,y},{x:a,y:b})
+  }
   if(kind==='building'||kind==='water'){
     const [x,y,a,b]=bounds(shell)
     const solid={rings:[shell,...shape.slice(1).map(unpack)],l:x,t:y,r:a,b,kind}
@@ -66,7 +70,7 @@ function surface(kind,t,rings,crop,land){
       const h=Number(t.render_height)||5,floors=clamp(Math.round(h/3),1,38)
       const type=h>11||size>250?1:h<4&&size<95?3:0
       const item=[floors,type,'',...shape]
-      solid.item=item
+      solid.item=item;solid.size=size
       raw.houses.push(item)
       return
     }
@@ -105,7 +109,7 @@ export function landscape(lat,lon,list){
   const [x,y]=project(lat,lon),length=metres(lat)
   const raw={houses:[],water:[],park:[],wood:[],grass:[],play:[],field:[],parking:[],school:[],paving:[],
     paths:[],roads:[],cross:[],rails:[],bus:[],streets:[],labels:[]}
-  const land={raw,blocks:new Grid(),roads:[],paths:[],names:[],numbers:[],places:[],waters:[]}
+  const land={raw,blocks:new Grid(),excluded:new Grid(),roads:[],paths:[],names:[],numbers:[],places:[],waters:[]}
   const seams=[new Set(),new Set()]
   for(const tile of list){
     const n=2**tile.z,m=length/n,origin={x:720+(tile.x-x*n)*m,y:392+(tile.y-y*n)*m}
@@ -140,7 +144,7 @@ export function landscape(lat,lon,list){
     })
   }
   for(const p of land.numbers)for(const h of land.blocks.near(p)){
-    if(h.item&&!h.item[2]&&p.num.length<=8&&contains(h.rings,p))h.item[2]=p.num
+    if(h.item&&!h.item[2]&&p.num.length<=8&&contains(h.rings,p)){h.item[2]=p.num;h.number=p}
   }
   raw.water=stitch(raw.water,0,seams)
   raw.houses=stitch(raw.houses,3,seams)

@@ -66,6 +66,20 @@ test('Ссылки, координаты и номера тайлов по об�
   assert(list.some(t=>t.key.startsWith('14/0/')))
   assert(list.some(t=>t.key.startsWith('14/16383/')))
 })
+test('Базы, рестораны и доставки остаются вне площадок и кладбищ',()=>{
+  const tiles=example()
+  for(const kind of ['cemetery','pitch','playground']){
+    const tile=tiles[0]
+    const zone=layer('landuse',{class:kind},3,[[[1850,1750],[2200,1750],[2200,2370],[1850,2370]]])
+    const source=compile({lat,lon},[{...tile,buf:Uint8Array.from([...tile.buf,...zone])}])
+    const a=mount(source)
+    const [ox,oy]=project(lat,lon),m=metres(lat)/16384
+    for(const p of a.points.slice(0,14+a.addresses.length)){
+      const x=((p.x-720)/m+ox*16384-8192)*4096,y=((p.y-392)/m+oy*16384-8191)*4096
+      assert(x<1851||x>2199||y<1751||y>2369)
+    }
+  }
+})
 test('Повреждённая геометрия и пустой участок не превращаются в вымышленную карту',()=>{
   assert.throws(()=>decode(new Uint8Array([26,200,7]),new Set(),()=>{}),/MVT/)
   assert.throws(()=>compile({lat,lon},[]),/sparse/)

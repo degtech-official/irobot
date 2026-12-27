@@ -40,8 +40,8 @@ export function explore(profile,play){
   const $=s=>dlg.querySelector(s)
   const canvas=$('canvas'),results=$('#results'),input=$('input'),status=$('#world-status')
   if(innerWidth<540||innerHeight<480)input.placeholder=innerWidth<362||innerHeight<480?'Место или ссылка OSM':'Место, координаты, OSM'
-  start.disabled=true
   const book=$('#saved-places'),start=$('#play-here'),places=profile.places
+  start.disabled=true
   const initial=places.find(p=>p.id===profile.area)||seeds[profile.area]||seeds[0]
   let selected=initial,center,job,search,lookup=[],busy=false,prevState
   function report(msg=''){

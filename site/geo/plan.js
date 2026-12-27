@@ -1,4 +1,4 @@
-import {dist,mix,crossing} from './geometry.js'
+import {dist,mix,crossing,nearest,contains} from './geometry.js'
 import {nearestName,clean} from './land.js'
 
 export const unsuitable=()=>{throw Error('sparse')}
@@ -17,10 +17,27 @@ function distances(points,from){
   }
   return d
 }
+function frontage(land,p){
+  if(land.excluded.near(p).some(h=>contains(h.rings,p)))return false
+  let d=50
+  for(const h of land.blocks.near(p,p,d)){
+    if(!h.item||h.size<45||p.x<h.l-d||p.x>h.r+d||p.y<h.t-d||p.y>h.b+d)continue
+    for(const ring of h.rings){
+      let a=ring.at(-1)
+      for(const b of ring){
+        const r=dist(p,mix(a,b,nearest(p,a,b)))
+        if(r<d){d=r;p.number=h.number}
+        a=b
+      }
+    }
+  }
+  p.extra=Math.max(0,d-8)+(p.number?0:4)
+  return true
+}
 function stops(land,graph){
   const {active,limits}=graph
   for(let i=0;i<active.length;i++)active[i].i=i
-  const allowed=active.filter(p=>p.stop)
+  const allowed=active.filter(p=>p.stop&&frontage(land,p))
   if(allowed.length<54||graph.length<1950||land.raw.houses.length<5)unsuitable()
   const origin={x:720,y:392},pad=p=>limits.available(p,1.9)
   const pool=allowed.filter(p=>pad(p)&&p.adj.size>=2).sort((a,b)=>dist(a,origin)-dist(b,origin))
@@ -30,14 +47,12 @@ function stops(land,graph){
     const row=distances(active,p)
     let count=0
     for(const q of allowed)if(row[q.i]<470)count++
-    const score=dist(p,origin)+Math.abs(3-p.adj.size)*12-1.6*Math.min(180,count)
+    const score=dist(p,origin)+p.extra*.7+Math.abs(3-p.adj.size)*12-1.6*Math.min(180,count)
     if(score<weight){start=p;weight=score;home=row}
   }
-  const picked=[]
   function take(p){
     if(!p)unsuitable()
     p.stop=false
-    picked.push(p)
     for(const q of allowed)if(q.stop)q.gap=Math.min(q.gap??Infinity,dist(q,p))
     return p
   }
@@ -56,7 +71,7 @@ function stops(land,graph){
     const pick=choose(p=>{
       const d=home[p.i]
       if(d>(j<2?490:1350))return Infinity
-      return Math.abs(d-target)+Math.max(0,(j<2?160:325)-p.gap)*2.5
+      return Math.abs(d-target)+p.extra*3+Math.max(0,(j<2?160:325)-p.gap)*2.5
         +Math.max(0,140-dist(p,start))+(p.adj.size<2?22:0)
     },60)
     if(!pick)unsuitable()
@@ -64,7 +79,7 @@ function stops(land,graph){
   }
   for(const j of [2,3,4,5,0,1,2]){
     const pick=choose(p=>Math.max(0,195-p.gap)*1.6+(j===2&&bases.length===7?-p.gap:Math.abs(rows[j][p.i]-185))
-      +(padSet.has(p)?0:200)+(p.adj.size===1?35:0),65)
+      +p.extra*1.6+(padSet.has(p)?0:200)+(p.adj.size===1?35:0),65)
     bases.push(take(pick))
   }
   const groups=rows.map(()=>[])
@@ -75,7 +90,7 @@ function stops(land,graph){
         const d=row[p.i]
         if(d>615||d<72)return Infinity
         const remote=Math.max(0,d-dist(p,shops[i])*1.9)
-        return Math.abs(d-target)+remote*.28+Math.max(0,68-p.gap)*2.4+(p.adj.size===1?0:8)
+        return Math.abs(d-target)+p.extra*4+remote*.28+Math.max(0,68-p.gap)*2.4+(p.adj.size===1?0:8)
       }
       const q=choose(cost,44)||choose(cost,28)||choose(cost,18)
       if(q)groups[i].push(take(q))
@@ -87,8 +102,8 @@ function stops(land,graph){
 function addressBook(land,bases,groups){
   const used=new Set(),places=[]
   function address(p){
-    let near,d=72
-    for(const q of land.numbers){
+    let near=p.number&&!used.has(p.number)?p.number:null,d=48
+    if(!near)for(const q of land.numbers){
       if(used.has(q)||!q.num)continue
       const r=dist(p,q)
       if(r<d){d=r;near=q}
