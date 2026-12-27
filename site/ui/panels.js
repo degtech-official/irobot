@@ -1,0 +1,190 @@
+import {city,areas,menus,diners} from '../core/city.js'
+import {network,trace} from '../core/map.js'
+import {HZ,missions,forecast,perks,PERIOD} from '../core/shifts.js'
+import {turboCount,canAdd,lineup,eta,num,won,SLOTS,PRICE,PAY,lossLimit} from '../core/game.js'
+
+const nf=new Intl.NumberFormat('ru-RU')
+export const money=n=>nf.format(n)+' ₽'
+export const pad=n=>String(n).padStart(2,'0')
+export const duration=s=>Math.floor(s/60)+':'+pad(Math.floor(s%60))
+export const icon=n=>'<svg aria-hidden="true"><use href="#'+n+'"/></svg>'
+export const shopName=n=>menus[n-diners[0]]
+export const title=g=>g.mode?missions[g.mode].title:'Бесконечный режим'
+export const waveIndex=g=>Math.min(2,Math.floor(g.tick/(HZ*PERIOD)))
+export const goal=n=>missions[n].target+' из '+missions[n].total+' за '+n+(n===1?' день':' дня')
+export const plural=(n,a,b,c)=>n%100>=11&&n%100<=14?c:n%10===1?a:n%10>=2&&n%10<=4?b:c
+const tally=n=>n+' '+plural(n,'заказ','заказа','заказов')
+const modeNames={pickup:'За заказом',drop:'Везёт заказ',return:'На базу',idle:'Свободен',charge:'Зарядка'}
+const action=(a,text,n='',cls='')=>'<button data-a="'+a+'" data-v="'+n+'" class="'+cls+'">'+text+'</button>'
+const call=(a,text,n='')=>action(a,text+icon('arrow'),n,'primary')
+const pair=(a,b)=>'<div class="pair"><span>'+a+'</span><b>'+b+'</b></div>'
+const sub=s=>'<div class="minor">'+s+'</div>'
+const glyph=(i,cls='')=>'<span class="glyph '+cls+'">'+icon(i)+'</span>'
+const text=(h,body)=>'<div class="rowtext"><b>'+h+'</b><small>'+body+'</small></div>'
+const row=(i,h,body,cls='')=>'<div class="line">'+glyph(i,cls)+text(h,body)+'</div>'
+const notice=(s)=>'<p class="note">'+s+'</p>'
+const place=g=>areas[g.area].city+' · '+areas[g.area].name+' район'
+const medals=(mode,done)=>{
+  const left=missions[mode].total-done
+  return 1+Number(left<=(mode===1?1:2))+Number(left===0)
+}
+function tips(g){
+  const n=Math.max(...g.misses)
+  if(!n)return ''
+  const i=g.misses.indexOf(n),from=diners[i],net=network(g.area,g.closed)
+  const closest=g.bases.reduce((a,b)=>net.distance(a,from)<net.distance(b,from)?a:b)
+  const spot=city(g).points[closest].name
+  const full=g.robots.length>=g.bases.length*SLOTS
+  const advice=net.distance(closest,from)>g.range?'Откройте базу ближе к этой точке.':
+    g.lines<2?'При смене спроса перенесите сюда линию от базы «'+spot+'».':
+    g.turbos<2?'Берегите турбо для срочных заказов отсюда.':
+    g.bases.length>1&&canAdd(g,closest)?'Переведите ещё одного курьера на базу «'+spot+'».':
+    !full?'Купите ещё одного курьера до часа пик.':
+    g.bases.length<8?'Усильте сеть дополнительной базой поблизости.':'На пике прокладывайте линию вдоль очереди адресов.'
+  return shopName(from)+' · '+n+' '+plural(n,'жалоба','жалобы','жалоб')+'. '+advice
+}
+
+export function chooser(profile){
+  const n=profile.mode,a=profile.area
+  const run=profile.runs[n||5+a]?.game
+  let body=''
+  if(n){
+    body='<div class="tracks">'+missions.slice(1).map(({title},i)=>{
+      const j=i+1,done=profile.won[j],played=profile.runs[j]
+      return '<button data-a="stage" data-v="'+j+'" aria-pressed="'+(j===n)+'" class="'+(done?'complete':played?'ongoing':'')+'" aria-label="Миссия '+j+' · '+title+(done?' · Пройдена':played?' · В процессе':'')+'">'+j+(done?icon('check'):'')+'</button>'
+    }).join('')+'</div><h1>'+missions[n].title+'</h1><div class="place">'+icon('pin')+place(missions[n])+'</div>'
+  }else{
+    body='<div class="record">'+icon('cup')+'Рекорд по доставкам · '+profile.records[a]+'</div><h1>Бесконечный режим</h1><div class="areas">'+
+      areas.map((d,i)=>'<button data-a="area" data-v="'+i+'" aria-pressed="'+(a===i)+'">'+d.city+'</button>').join('')+'</div>'
+  }
+  const status=run?'День '+run.day+' · Доставлено '+run.done+' · '+money(run.cash):
+    n?'Доставить '+goal(n)+(profile.won[n]?' <span class="score" aria-label="Результат '+profile.won[n]+'">'+'★'.repeat(medals(n,profile.won[n]))+'</span>':''):areas[a].name+' район · до 8-й жалобы'
+  return {body:body+'<p class="goal">'+status+'</p>',run}
+}
+export function info(g,profile){
+  const here=()=>city(g)
+  const name=i=>here().points[i].name
+  const where=r=>modeNames[r.mode]+(r.order?' · '+name(r.goal):'')
+  const listing=r=>action(r.wait?'rescue':'robot',glyph(r.wait?'hand':'bot',r.wait?'red':r.boost?'green':'dark')+
+    text(num(r.n)+(r.wait?' · Помочь!':''),where(r))+'<strong>'+Math.round(r.battery)+'%</strong>'+icon('next'),r.n,'row')
+  const bill=o=>{
+    const time=eta(g,o),danger=time>o.left/HZ
+    const ready=turboCount(g)&&!o.boost
+    return '<div class="ticket">'+glyph(o.boost?'turbo':o.star?'star':'house',o.boost?'green':'gold')+
+      text(name(o.to),shopName(o.from)+' · '+(o.bot?num(o.bot)+' за '+Math.ceil(time)+' с':'Ждёт робота'))+
+      '<strong class="'+(danger?'warn':'')+'">'+Math.ceil(o.left/HZ)+' с</strong>'+
+      (ready?'<button class="quick" aria-label="Турбо до '+name(o.to)+'" data-a="boost" data-v="'+o.id+'">'+icon('turbo')+'</button>':'')+'</div>'
+  }
+  const report=()=>{
+    const mission=missions[g.mode],total=mission?.total
+    return '<div class="total"><b>'+g.done+'</b><span>'+(g.mode?' из '+total:' '+plural(g.done,'доставка','доставки','доставок'))+'</span></div>'+
+      (g.mode?pair('План',mission.target):pair('Дней',g.day))+pair('Время в игре',duration(g.time/HZ))+pair('Лучшая серия',g.longest)+pair('На линии сэкономлено',Math.floor(g.saved)+' с')+
+      pair('Срочные заказы',g.stars)+pair('Опоздания / отказы',g.late+' / '+g.refused)
+  }
+  return {
+    help(){
+      return ['Как играть',
+        row('route','Проложите линию','Потяните от базы к ресторану или выберите «Линия» и две точки. На красном участке все едут в 2,6 раза быстрее. Переносите его бесплатно.','red')+
+        row('turbo','Ускорьте доставку','Коснитесь жёлтого дома, чтобы дать роботу турбо до вручения. Заказ со звездой дороже, на него есть 12 секунд.','gold')+
+        row('hand','Выручите робота','Застрял у бордюра? Нажмите на него сразу. Прохожий поможет через 9 секунд.')+
+        row('flash','Расширяйте сеть','После рейса робот возвращается на зарядку. На одной базе четыре места. В парке можно переводить роботов между базами.','purple')+
+        notice('За смену идут три волны заказов. В миссиях выполните план, в режиме ∞ играйте до восьмой жалобы. Опоздание или отказ стоит одной жалобы.')+
+        '<details><summary>Клавиши и карта</summary><p>Пробел — пауза. 1, 2, 4 — скорость. Q — линия, W — турбо, R — робот, B — база. Esc — отмена. Колесо и щипок меняют масштаб. Нажмите на робота, чтобы следовать за ним.</p><p>По данным <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>. Часть дворовых тротуаров смоделирована. Рестораны, заказы и ремонты вымышлены. <a href="https://github.com/degtech-official/irobot/tree/main/site/atlas" target="_blank" rel="noopener">Данные карт, ODbL 1.0</a></p></details>'+
+        call('close',g?'К игре':'Понятно')]
+    },
+    menu(){
+      return ['Пауза',sub(place(g))+pair(title(g),'День '+g.day)+
+        '<div class="menu">'+action('objective',icon('flag')+'План смены')+action('orders',icon('parcel')+'Заказы')+
+        action('help',icon('question')+'Как играть')+action('sound',icon(profile.sound?'sound':'quiet')+(profile.sound?'Звук включён':'Звук выключен'))+
+        action('screen',icon(document.fullscreenElement?'shrink':'screen')+(document.fullscreenElement?'В окне':'На весь экран'))+action('reset',icon('retry')+'Начать заново')+
+        '</div>'+call('close','Вернуться')+action('home','На главный экран','','plain')]
+    },
+    reset(){
+      return ['Начать заново?','<p>Текущая партия в этом режиме заменится новой. Рекорды и другие партии сохранятся.</p>'+call('restart','Начать заново')+action('close','Отмена','','plain')]
+    },
+    objective(){
+      const plan=g.mode?missions[g.mode].tip+' До срыва плана осталось '+(lossLimit(g)-g.lost)+' '+plural(lossLimit(g)-g.lost,'жалоба','жалобы','жалоб')+'.':'Собирайте парк заранее. После седьмого дня заказов становится на 35% больше каждый день.'
+      const current=waveIndex(g)
+      return [title(g),sub(place(g))+pair(g.mode?'План · '+goal(g.mode):'Доставлено',g.done)+
+        pair('Жалобы',g.lost+' / '+lossLimit(g))+notice(plan)+
+        sub('Заказы из самой загруженной кухни')+g.waves.map(({from,n,peak},i)=>'<div class="period '+(i===current?'now':'')+'"><span>'+['Утро','День','Вечер'][i]+'</span><b>'+shopName(from)+'</b><span>'+peak+' из '+n+'</span></div>').join('')+
+        (g.rain?row('rain','Дождь',g.perks.grip?'Новые колёса держат скорость.':'Вне линии скорость ниже на 15%.'):'')+
+        (g.closed>=0?row('cone','Ремонт тротуара','Роботы объедут перекрытие.','gold'):'')+
+        (g.day>1?sub('Улучшения')+Object.entries(g.perks).filter(([,n])=>n).map(([k,n])=>pair(perks[k][1],'×'+n)).join(''):'')+
+        call('close','К игре')]
+    },
+    finance(){
+      const next=5-g.combo%5
+      return ['Касса',sub('Баланс')+'<div class="total"><b>'+money(g.cash)+'</b></div>'+
+        pair('За все доставки',money(g.earned))+pair('Из них за скорость',money(g.hot*60))+
+        pair('Из них за срочность',money(g.stars*PAY))+pair('Лучшая серия',g.longest)+
+        notice('За каждый заказ платят 135 ₽, со звездой — 270 ₽. За доставку в первую половину срока ещё 60 ₽. Пять подряд без жалоб дают 100 ₽.')+
+        row('chain','Серия · '+g.combo,'До бонуса ещё '+next+' '+plural(next,'доставка','доставки','доставок')+'.','red')+call('close','К игре')]
+    },
+    orders(){
+      const ready=turboCount(g),w=waveIndex(g),next=g.waves[w+1]
+      return ['Заказы',pair('В работе',g.orders.length)+pair('Заряды турбо',ready+' / 2')+
+        notice(next?'Через '+Math.ceil(next.begin-g.tick/HZ)+' с центр спроса — «'+shopName(next.from)+'».':'Вечер. До конца смены ещё '+tally(g.jobs.length-g.spawned+g.orders.length)+'.')+
+        g.orders.slice().sort((a,b)=>a.left-b.left).map(bill).join('')+
+        (g.orders.length?'':'<p>Сейчас все заказы доставлены.</p>')+
+        (ready&&g.orders.length?'<p>Нажмите на жёлтые стрелки, чтобы ускорить заказ.</p>':'')+call('close','К игре')]
+    },
+    shop(i){
+      const net=network(g.area,g.closed)
+      const home=g.bases.reduce((a,b)=>net.distance(a,i)<=net.distance(b,i)?a:b)
+      const plan=trace(g,home,i)
+      const orders=g.orders.filter(o=>o.from===i)
+      return [shopName(i),sub('Ближайшая база')+pair(name(home),Math.round(net.path(home,i).reduce((s,id)=>s+net.edges[id].length,0))+' м')+
+        pair('Заказы отсюда',orders.length)+orders.map(bill).join('')+
+        notice('Линия от базы «'+name(home)+'» пройдёт '+Math.round(plan.length)+' м '+(plan.truncated?'в сторону ресторана.':'до ресторана.'))+
+        call('connect','Провести линию',home*100+i)+action('close','Назад','','plain')]
+    },
+    fleet(i){
+      const bases=g.bases.includes(i)?[i]:g.bases
+      const head=g.bases.includes(i)?'База · '+name(i):'Парк роботов'
+      return [head,sub(g.robots.length+' из '+(g.bases.length*SLOTS)+' мест занято')+bases.map(b=>{
+        const team=lineup(g,b)
+        return '<h3>'+name(b)+' <span>'+team.length+' / '+SLOTS+'</span></h3>'+
+          team.map(listing).join('')+(!team.length?'<p>База пуста. Переведите сюда робота или купите нового.</p>':'')+
+          (canAdd(g,b)&&g.cash>=PRICE?action('purchase',icon('plus')+'Робот за 1 000 ₽',b,'plain'):'')+
+          (canAdd(g,b)&&g.bases.length>1?action('pickTransfer',icon('repeat')+'Перевести сюда',b,'plain'):'')
+      }).join('')+call('close','К игре')]
+    },
+    pickTransfer(i){
+      return ['Перевод на базу',sub(name(i))+'<p>Курьер с грузом сначала закончит доставку.</p>'+
+        g.robots.filter(r=>r.home!==i).sort((a,b)=>a.order-b.order).map(r=>action('rehome',glyph('bot','dark')+text(num(r.n)+' · '+name(r.home),where(r))+icon('arrow'),r.n*10+i,'row')).join('')+action('close','Отмена','','plain')]
+    },
+    robot(n){
+      const r=g.robots[n-1]
+      const order=g.orders.find(o=>o.id===r.order)
+      return ['Робот '+num(n),sub(where(r))+pair('База',name(r.home))+pair('Заряд',Math.round(r.battery)+'%')+pair('Доставки',r.done)+
+        (order?bill(order):'')+(r.wait?call('rescue','Помочь',n):call('watch','Следить на карте',n))+
+        (g.bases.some(b=>b!==r.home&&canAdd(g,b))?action('transfer',icon('repeat')+'Сменить базу',n,'plain'):'')+action('close','Закрыть','','plain')]
+    },
+    upgrade(){
+      const f=forecast(g.mode,g.day+1,g.area)
+      const plus=f.kitchens>g.diners.length
+      return ['День '+g.day+' завершён',sub(place(g))+
+        '<div class="summary">'+text(g.done-g.last.done+' / '+g.jobs.length,'доставлено')+
+        text('+'+money(g.earned-g.last.earned),'за смену')+text(g.lost-g.last.lost,'жалоб')+'</div>'+
+        notice('Завтра '+tally(f.count)+(f.rain?' и дождь':'')+(f.closed!==-1?' и ремонт тротуара':'')+'. '+(plus?'Откроется «'+menus[f.kitchens-1]+'».':'') )+
+        '<h3>Выберите улучшение</h3><div class="picks">'+g.cards.map(k=>{
+          const [i,h,body]=perks[k]
+          return action('perk',glyph(i,['motor','cell'].includes(k)?'gold':['charge','range'].includes(k)?'purple':'green')+text(h,body)+icon('next'),k,'pick')
+        }).join('')+'</div>'+action('home','На главный экран','','plain'),'wide-card']
+    },
+    end(newBest){
+      const win=won(g),mission=missions[g.mode],value=win?medals(g.mode,g.done):0
+      const next=win&&g.mode<missions.length-1
+      const why=win?value===3?'Все заказы доставлены вовремя.':value===2?'Для трёх звёзд пройдите миссию без жалоб.':'План выполнен.':
+        g.mode?'Даже без новых опозданий получится только '+(mission.total-g.lost)+' из '+mission.target+' нужных доставок.':'Восемь жалоб. Смена завершена.'
+      const advice=value===3?'':' '+tips(g)
+      return [win?(next?'Миссия пройдена':'Город ваш!'):g.mode?'План не выполнен':newBest?'Новый рекорд!':'Итоги смены',
+        sub((mission?'Миссия '+g.mode:'Бесконечный режим')+' · '+place(g))+
+        (win?'<div class="badges">'+[1,2,3].map(i=>'<span class="'+(i<=value?'lit':'')+'">'+icon('star')+'</span>').join('')+'</div>':'')+
+        report()+(mission?'':pair('Рекорд района',profile.records[g.area]))+
+        notice(why+advice)+(next?call('advance','Дальше · '+missions[g.mode+1].title,g.mode+1):call('restart','Новая партия'))+
+        '<div class="duo">'+action('home','Главный экран','','plain')+action('repeat',icon('retry')+'Те же заказы','','plain')+'</div>']
+    }
+  }
+}

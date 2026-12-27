@@ -1,28 +1,94 @@
-export const X=[82,246,423,598,760,922,1164,1338],Y=[76,203,342,482,613],W=1420,H=690
-export const id=(x,y)=>8*y+x, points=Y.flatMap(y=>X.map(x=>({x,y}))), N=points.length
-export const bridges=[1,3], roads=[]
-const D=new Float64Array(N*N).fill(Infinity),next=new Int16Array(N*N).fill(-1)
-export const distance=(i,j)=>D[i*N+j]
-function edge(a,b) {
-  const p=points[a],q=points[b],w=Math.hypot(q.x-p.x,q.y-p.y)
-  D[a*N+b]=D[b*N+a]=w
-  next[a*N+b]=b; next[b*N+a]=a
-  roads.push([a,b])
+import {city,district,along} from './city.js'
+
+export const FAST=2.6
+const stamp=new WeakMap(),maps=new Map()
+function compile(area,closed,boost,fast){
+  const {points,edges}=district(area),N=points.length
+  const rates=Float64Array.from(edges,e=>e.kind==='cross'?.8:1)
+  for(const id of fast)rates[id]*=boost
+  const costs=Float64Array.from(edges,e=>e.id===closed?Infinity:e.length/rates[e.id])
+  const rows=new Array(N),pending=new Uint8Array(N),todo=new Uint16Array(N)
+  // One reverse search per requested destination. A route change only invalidates its own table.
+  function solve(goal){
+    if(rows[goal])return rows[goal]
+    const dist=new Float64Array(N).fill(Infinity),hop=new Int16Array(N).fill(-1)
+    dist[goal]=0
+    todo[0]=goal
+    let tail=1,head=0
+    while(head!==tail){
+      const at=todo[(head++)%N],base=dist[at]
+      pending[at]=0
+      for(const {to,id} of points[at].links){
+        const d=base+costs[id]
+        if(d+1e-7>=dist[to])continue
+        dist[to]=d;hop[to]=id
+        if(!pending[to]){todo[(tail++)%N]=to;pending[to]=1}
+      }
+    }
+    return rows[goal]={dist,hop}
+  }
+  return {rates,edges,
+    distance:(at,goal)=>solve(goal).dist[at],
+    next:(at,goal)=>solve(goal).hop[at],
+    path(at,goal){
+      const {hop}=solve(goal),path=[]
+      while(at!==goal){
+        const id=hop[at]
+        if(id===-1)throw Error('Disconnected sidewalk')
+        path.push(id);at=other(edges[id],at)
+      }
+      return path
+    }}
 }
-for(let a=0;a<N;a++){
-  D[a*N+a]=0
-  const x=a%8,y=a>>3
-  if(x<7&&(x!==5||bridges.includes(y))&&a!==id(0,2)&&a!==id(3,3)) edge(a,a+1)
-  if(y<4&&a!==id(2,3)&&a!==id(4,0)) edge(a,a+8)
+export const other=(e,at)=>e.a===at?e.b:e.a
+export function network(area,closed=-1,boost=FAST,fast=[]){
+  const k=area+'/'+closed+'/'+boost+'/'+fast.join()
+  let route=maps.get(k)
+  if(!route){
+    route=compile(area,closed,boost,fast)
+    if(maps.size>=24)maps.delete(maps.keys().next().value)
+    maps.set(k,route)
+  }
+  return route
 }
-for(let k=0;k<N;k++) for(let i=0;i<N;i++) for(let j=0;j<N;j++){
-  const d=distance(i,k)+distance(k,j)
-  if(d<D[i*N+j]){D[i*N+j]=d;next[i*N+j]=next[i*N+k]}
+export function routes(g){
+  let ref=stamp.get(g)
+  if(!ref||ref.closed!==g.closed||ref.lane!==g.lane||ref.boost!==g.boost){
+    ref={closed:g.closed,boost:g.boost,lane:g.lane,net:network(g.area,g.closed,g.boost,g.lane)}
+    stamp.set(g,ref)
+  }
+  return ref.net
 }
-export function path(a,b){
-  const r=[]
-  while(a!==b){a=next[a*N+b];r.push(a)}
-  return r
+export function trace(g,from,to){
+  const {points,edges}=city(g)
+  if(!points[from]||!points[to]||from===to||!Number.isInteger(from)||!Number.isInteger(to))return null
+  const track=network(g.area,g.closed).path(from,to),lane=[]
+  let length=0,end=from
+  for(const id of track){
+    const e=edges[id]
+    if(length+e.length>g.range)break
+    end=other(e,end);lane.push(id);length+=e.length
+  }
+  return lane.length?{from,to:end,length,lane,truncated:end!==to}:null
 }
-export const diners=[id(2,1),id(5,3),id(6,1),id(1,3),id(4,2),id(7,4),id(2,0),id(0,1)]
-export const start=id(3,2)
+function position(r,edge){
+  const forward=edge.a===r.at
+  along(edge.line,forward?r.progress:edge.length-r.progress,r)
+  if(!forward)r.angle+=Math.PI
+}
+export function aim(r,goal,net){
+  r.goal=goal
+  if(r.edge<0)return
+  const e=net.edges[r.edge],b=other(e,r.at)
+  const here=net.distance(r.at,goal)+r.progress/net.rates[r.edge]
+  const ahead=net.distance(b,goal)+(e.length-r.progress)/net.rates[r.edge]
+  if(e.kind!=='cross'&&here+.01<ahead){
+    r.at=b;r.progress=e.length-r.progress;position(r,e)
+  }
+}
+export function remaining(r,net){
+  if(r.edge<0)return net.distance(r.at,r.goal)
+  const e=net.edges[r.edge]
+  return (e.length-r.progress)/net.rates[r.edge]+net.distance(other(e,r.at),r.goal)
+}
+export {position}

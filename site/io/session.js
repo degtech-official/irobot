@@ -1,18 +1,65 @@
-import {missions,finished} from '../core/game.js'
-const KEY='irobot.v2'
-const valid=v=>v?.game?.robots?.length&&Array.isArray(v.game.orders)&&[1,2,4].includes(v.speed)
+import {city,sites,diners} from '../core/city.js'
+import {missions,region,perks,HZ,DAY} from '../core/shifts.js'
+import {live,lossLimit,SLOTS} from '../core/game.js'
+const KEY='irobot.v3'
+const uint=n=>Number.isSafeInteger(n)&&n>=0
+const ids=(x,legal)=>Array.isArray(x)&&x.length<=legal.length&&x.length===new Set(x).size&&x.every(i=>uint(i)&&legal.includes(i))
+export const slot=(mode,area)=>mode||5+area
+export function valid({game:g,speed},key){
+  if(![1,2,4].includes(speed)||!g||!uint(g.mode)||g.mode>=missions.length||![0,1].includes(g.area))return false
+  if(g.mode&&region(g.mode)!==g.area||slot(g.mode,g.area)!==key||!live(g)&&g.state!=='break')return false
+  if(![g.time,g.day,g.tick,g.done,g.cash,g.lost,g.earned,g.charge,g.seq,g.combo,g.range,g.longest,g.stars,g.hot,g.seed,g.spawned,g.refused,g.late,g.turbos,g.lines,g.rescues].every(uint))return false
+  if(!g.day||g.day>(g.mode||24)||g.lost>=lossLimit(g)||g.tick>DAY*HZ||!Number.isFinite(g.boost)||!Number.isFinite(g.saved))return false
+  if(!Array.isArray(g.misses)||g.misses.length!==diners.length||!g.misses.every(uint))return false
+  if(!g.last||![g.last.done,g.last.lost,g.last.earned,g.last.hot].every(uint))return false
+  const {points,edges,addresses,works}=city(g)
+  if(!ids(g.bases,sites)||!ids(g.diners,diners)||!g.bases.length||!g.diners.length||![-1,...works].includes(g.closed))return false
+  if(!Array.isArray(g.lane)||!g.lane.every(i=>uint(i)&&edges[i]&&i!==g.closed))return false
+  if(g.lane.length){
+    let u=g.from
+    if(!uint(u)||!uint(g.to)||!points[u])return false
+    for(const id of g.lane){
+      const e=edges[id]
+      if(e.a!==u&&e.b!==u)return false
+      u=e.a===u?e.b:e.a
+    }
+    if(u!==g.to)return false
+  }
+  if(!Array.isArray(g.robots)||!g.robots.length||g.robots.length>g.bases.length*SLOTS||!g.robots.every((r,i)=>r.n===i+1&&g.bases.includes(r.home)&&
+      ['charge','idle','pickup','drop','return'].includes(r.mode)&&uint(r.at)&&points[r.at]&&uint(r.goal)&&points[r.goal]&&
+      (r.edge===-1||uint(r.edge)&&edges[r.edge]&&[edges[r.edge].a,edges[r.edge].b].includes(r.at)&&r.progress>=0&&r.progress<edges[r.edge].length)&&
+      [r.x,r.y,r.angle,r.battery,r.progress].every(Number.isFinite)&&[r.order,r.done,r.wait,r.snag].every(uint)&&!!r.order===(r.mode==='pickup'||r.mode==='drop')))return false
+  if(!Array.isArray(g.orders)||!g.orders.every(o=>uint(o.id)&&o.id&&uint(o.left)&&o.left&&uint(o.ttl)&&o.ttl&&uint(o.snag)&&addresses.includes(o.to)&&g.diners.includes(o.from)&&uint(o.bot)&&(!o.bot||g.robots[o.bot-1]?.order===o.id)))return false
+  if(!g.robots.every(r=>!r.order||g.orders.some(o=>o.id===r.order&&o.bot===r.n)))return false
+  if(!Array.isArray(g.waves)||g.waves.length!==3||!g.waves.every(w=>g.diners.includes(w.from)&&uint(w.begin)&&uint(w.n)&&uint(w.peak)&&w.peak<=w.n))return false
+  if(!Array.isArray(g.jobs)||!g.jobs.length||g.spawned>g.jobs.length||!g.jobs.every(o=>g.diners.includes(o.from)&&addresses.includes(o.to)&&uint(o.district)&&o.district<g.diners.length&&uint(o.at)&&uint(o.snag)&&uint(o.ttl)&&o.ttl))return false
+  if(!uint(g.perks?.motor)||!Object.entries(g.perks).every(([k,v])=>Object.hasOwn(perks,k)&&uint(v)))return false
+  return Array.isArray(g.cards)&&g.cards.every(k=>typeof k==='string'&&Object.hasOwn(perks,k))&&g.cards.length===(live(g)?0:3)
+}
+export function legacy(){
+  try{
+    const old=JSON.parse(localStorage.getItem('irobot.v2'))
+    return old?.runs?Object.keys(old.runs).length>0:!!localStorage.getItem('irobot.v1')
+  }catch{return false}
+}
 export function load(){
-  const profile={mode:1,runs:{},won:{},best:0}
+  const profile={mode:1,area:0,runs:{},won:{},records:[0,0],sound:true}
   try{
     const p=JSON.parse(localStorage.getItem(KEY))
-    if(p?.runs&&p.won&&Number.isInteger(p.mode)&&p.mode>=0&&p.mode<missions.length){
-      for(const [id,r] of Object.entries(p.runs))if(!valid(r)||r.game.mode!==+id||finished(r.game))delete p.runs[id]
-      return p
-    }
-    const v=JSON.parse(localStorage.getItem('irobot.v1'))
-    if(valid(v)&&!finished(v.game)){
-      Object.assign(v.game,{mode:0,refused:0,legacy:true,events:[]})
-      profile.runs[0]=v;profile.mode=0
+    if(!p)return profile
+    if(uint(p.mode)&&p.mode<missions.length)profile.mode=p.mode
+    profile.area=p.area===1?1:0
+    profile.sound=p.sound!==false
+    for(const a of [0,1])if(uint(p.records?.[a]))profile.records[a]=p.records[a]
+    for(let i=1;i<missions.length;i++)if(uint(p.won?.[i]))profile.won[i]=p.won[i]
+    for(let k=1;k<=6;k++){
+      try{
+        const r=p.runs?.[k]
+        if(!r||!valid(r,k))continue
+        r.game.events=[]
+        if(!r.seen||typeof r.seen!=='object')r.seen={}
+        profile.runs[k]=r
+      }catch{}
     }
   }catch{}
   return profile

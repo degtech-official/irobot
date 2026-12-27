@@ -1,0 +1,129 @@
+import {city,sites} from '../core/city.js'
+import {missions,HZ,PERIOD} from '../core/shifts.js'
+import {PRICE,COST,SLOTS,limit,turboCount,lossLimit} from '../core/game.js'
+import {pad,money,icon,shopName,waveIndex} from './panels.js'
+
+export const $=s=>document.querySelector(s)
+const all=s=>document.querySelectorAll(s)
+export function set(s,v){
+  const node=$(s)
+  if(node.textContent!==String(v))node.textContent=v
+}
+function html(s,v){
+  const node=$(s)
+  if(node.dataset.mark!==v){node.dataset.mark=v;node.innerHTML=v}
+}
+function toggle(s,on){
+  const node=$(s)
+  if(node.hidden===on)node.hidden=!on
+}
+export function flash(s,cls='pop'){
+  const n=$(s)
+  n.classList.remove(cls)
+  requestAnimationFrame(()=>{n.classList.add(cls)})
+}
+export function soundButtons(enabled){
+  for(const b of all('nav [data-a=sound],.top-tools [data-a=sound]')){
+    b.title=enabled?'Выключить звук':'Включить звук'
+    b.setAttribute('aria-label',b.title)
+    b.querySelector('use').setAttribute('href',enabled?'#sound':'#quiet')
+  }
+}
+function meter(s,n,size,step=size){
+  html(s,Array.from({length:size},(_,i)=>'<i'+(i<n?' class="'+(i<Math.floor(n/step)*step?'full lit':'lit')+'"':'')+'></i>').join(''))
+}
+function controls(g,ui){
+  const waiting=ui.paused||ui.guide||ui.plan
+  for(const b of all('#rate button')){
+    const checked=b.dataset.a==='pause'?waiting:!waiting&&+b.dataset.v===ui.speed
+    b.classList.toggle('selected',checked);b.setAttribute('aria-pressed',checked)
+  }
+  const pause=$('[data-a=pause]')
+  pause.querySelector('use').setAttribute('href',waiting?'#play':'#pause')
+  pause.title=(waiting?'Продолжить':'Пауза')+' · Пробел'
+  pause.setAttribute('aria-label',waiting?'Продолжить':'Пауза')
+  for(const b of all('#dock .action'))b.setAttribute('aria-pressed',b.dataset.a===ui.tool)
+  $('.buy').classList.toggle('locked',g.cash<PRICE||g.robots.length===g.bases.length*SLOTS)
+  $('.build').classList.toggle('locked',g.cash<COST||g.bases.length===sites.length)
+  $('.boost').classList.toggle('locked',!turboCount(g))
+}
+function prompt(g,ui){
+  if(ui.tool==='line'){
+    const t=ui.preview
+    if(!t)return ui.source<0?'Укажите начало быстрой линии<small>Выберите две точки на тротуарах</small>':'Укажите конец линии<small>Можно провести до '+g.range+' м</small>'
+    const impact=t.saved||t.risk?'Успеют ещё '+t.saved+' · под угрозой '+t.risk:
+      t.later?'Раньше '+t.earlier+' · позже '+t.later:
+      'Экономия '+t.saving.toFixed(1).replace('.',',')+' с за проезд'
+    return 'Линия · '+Math.round(t.length)+' / '+g.range+' м<small>'+(t.truncated?'<b>Лимит. </b>':'')+impact+'</small>'
+  }
+  if(ui.tool==='turbo')return 'Нажмите на жёлтый дом<small>Турбо до вручения заказа</small>'
+  if(ui.tool==='transfer')return 'Выберите новую базу для №'+String(ui.bot).padStart(3,'0')
+  if(ui.tool==='build')return 'Нажмите на плюс<small>На базе 4 места для роботов</small>'
+  if(ui.tool==='buy')return 'На какой базе поставить робота?'
+  return ''
+}
+function hint(g,ui){
+  if(ui.guide)return ['guide','Проведите линию от базы к булочной<small>Потяните между значками или коснитесь обоих</small>']
+  if(ui.plan)return ['plan','День '+g.day+' · Можно подготовиться<small>Постройте базу или настройте линию до старта</small>']
+  if(ui.paused)return ['pause','Пауза<small>Можно менять линию и управлять парком</small>']
+  if(g.mode!==1)return []
+  const sec=g.tick/HZ,w=waveIndex(g)
+  const star=g.orders.find(o=>o.star&&!o.boost)
+  if(!g.turbos&&star&&turboCount(g))return ['boost','Нажмите на дом <b>со звездой</b> для турбо<small>Срочный заказ даёт двойную оплату</small>']
+  if(w&&g.waves[w-1].from!==g.waves[w].from&&sec-w*PERIOD<9&&![g.from,g.to].includes(g.waves[w].from))return ['wave'+w,'Спрос сместился · '+shopName(g.waves[w].from)+'<small>Перетяните линию от базы к новой кухне</small>']
+  if(g.cash>=PRICE&&g.robots.length===3&&sec<30)return ['buy','Хватает на четвёртого курьера<small>Нажмите «Робот», чтобы меньше заказов ждали</small>']
+  return []
+}
+export function hud(g,ui,view){
+  const seconds=g.tick/HZ,m=missions[g.mode],w=waveIndex(g),station=g.waves[w],prefix=g.mode?'Миссия '+g.mode:'∞'
+  const minutes=480+Math.min(839,Math.floor(seconds*11))
+  set('#time',pad(Math.floor(minutes/60))+':'+pad(minutes%60))
+  set('#day',g.mode===1?'Смена':'День '+g.day+(g.mode?' из '+g.mode:''))
+  set('#cash',money(g.cash));set('#done',g.done)
+  set('#target',m?g.done>=m.target?' ✓':' / '+m.target:'')
+  $('#target').classList.toggle('met',!!m&&g.done>=m.target)
+  $('#stats [data-a=orders]').title=m?'План · '+m.target+' доставок':'Заказы'
+  set('#lost',g.lost);set('#bots',g.robots.length)
+  set('#ceiling',' / '+lossLimit(g))
+  $('#lost').classList.toggle('warn',g.lost+1>=lossLimit(g))
+  $('#level').classList.toggle('endless',!g.mode)
+  set('#level',prefix);set('#place',city(g).name+' район')
+  html('#weather',(g.rain?icon('rain'):'')+(g.closed>=0?icon('cone'):''))
+  const left=Math.ceil((w+1)*PERIOD-seconds),next=g.waves[w+1]
+  const announce=next&&next.from!==station.from&&left<=6
+  set('#busy',announce?'→ '+shopName(next.from):shopName(station.from))
+  $('#wave').classList.toggle('soon',!!announce)
+  set('#soon',next?left+' с':'Ещё '+(g.jobs.length-g.spawned+g.orders.length))
+  $('#wave').title=next?'Далее · '+shopName(next.from)+' через '+left+' с':'До конца смены'
+  set('#series',(innerWidth>550?'Серия · ':'Серия ')+g.combo)
+  meter('#bonus',g.combo%5||Number(g.combo>0)*5,5)
+  set('#energy',turboCount(g))
+  meter('#charge',g.charge,limit(g)*2,limit(g))
+  set('#gain',g.saved<1?'×2,6':'−'+Math.floor(g.saved)+' с')
+  $('.lane').title='Сэкономлено на линии · '+Math.floor(g.saved)+' с · Q'
+  const stuck=g.robots.find(r=>r.wait)
+  toggle('#sos',!!stuck)
+  if(stuck)set('#sos','Помочь №'+String(stuck.n).padStart(3,'0')+' · '+Math.ceil(stuck.wait/HZ)+' с')
+  const line=prompt(g,ui)
+  toggle('#status',!!line)
+  if(line){
+    html('#status span',line)
+    toggle('#status [data-a=unline]',ui.tool==='line'&&!!g.lane.length)
+  }
+  const [id,body]=hint(g,ui)
+  ui.hint=id
+  const on=!!id&&!line&&!view.tracking&&!ui.seen[id]
+  toggle('#hint',on)
+  if(on){
+    html('#hint span',body)
+    html('[data-a=skip]',id==='plan'?'Поехали':id==='pause'?icon('play'):icon('close'))
+    const skip=$('[data-a=skip]')
+    skip.classList.toggle('start-day',id==='plan')
+    skip.title=id==='plan'?'Запустить смену':id==='pause'?'Продолжить':'Пропустить подсказку'
+    skip.setAttribute('aria-label',skip.title)
+  }
+  toggle('#follow',!!view.tracking&&!line&&!on)
+  if(view.tracking)set('#follow span','Курьер №'+String(view.tracking).padStart(3,'0')+' · Весь район')
+  $('#elapsed').style.transform='scaleX('+Math.min(1,seconds/78)+')'
+  controls(g,ui)
+}

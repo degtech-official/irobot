@@ -1,75 +1,131 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {N,points,distance,path,roads} from '../site/core/map.js'
-import {create,step,help,transfer,buy,build,free,DAY,LIMIT,PAY,PRICE,COST,demand} from '../site/core/game.js'
-function run(g,t){for(let i=0;i<t*30;i++)step(g,1/30)}
-test('all pairs use connected streets at minimum cost',()=>{
-  for(let i=0;i<N;i++)for(let j=0;j<N;j++){
-    let d=0,a=i
-    for(const b of path(i,j)){
-      assert(roads.some(([x,y])=>x===a&&y===b||y===a&&x===b))
-      d+=Math.hypot(points[a].x-points[b].x,points[a].y-points[b].y)
-      a=b
+import {district,sites,diners,start,len} from '../site/core/city.js'
+import {FAST,other,network,routes,trace} from '../site/core/map.js'
+import {create,live,step,buy,build,transfer,help,turbo,turboCount,line,unline,eta,preview,COST,PRICE,CASH,PAY,canBuild} from '../site/core/game.js'
+import {HZ} from '../site/core/shifts.js'
+
+const run=(g,n)=>{for(let i=0;i<n;i++)step(g)}
+const {points,addresses}=district(0)
+for(const area of [0,1]){
+  const {name,points,edges,addresses,works}=district(area)
+  test(name+' · registered destinations and uninterrupted walking geometry',()=>{
+    const keys=[...sites,...diners,...addresses]
+    assert.equal(new Set(keys).size,keys.length)
+    assert(keys.every(i=>points[i].name&&points[i].links.length))
+    for(const e of edges){
+      assert(len(e.line[0],points[e.a])<.001&&len(e.line.at(-1),points[e.b])<.001)
+      assert(e.line.every((p,i)=>Number.isFinite(p.angle)&&(!i||p.s>e.line[i-1].s)))
+      assert.equal(e.length,e.line.at(-1).s)
+      assert(e.length>0&&e.length<580)
+      for(const i of [e.a,e.b])assert(points[i].links.some(l=>l.id===e.id&&l.to===other(e,i)))
     }
-    assert.equal(a,j);assert.equal(d,distance(i,j))
-    for(let k=0;k<N;k++)assert(d<=distance(i,k)+distance(k,j))
-  }
-})
-test('pickup, payout, return, charge and reuse',()=>{
-  const g=create(2),r=g.robots[2],seen=new Set()
-  assert.deepEqual([g.robots.length,g.bases.length,g.diners.length],[3,1,2])
-  for(let i=0;i<1800;i++){seen.add(r.mode);step(g,1/30)}
-  assert.deepEqual([...seen].sort(),['charge','drop','idle','pickup','return'])
-  assert(g.done>=3);assert.equal(g.cash,4500+g.done*PAY)
-  assert(g.robots.every(r=>r.battery>0&&r.battery<=100))
-})
-test('purchases are atomic, changing home preserves the active trip',()=>{
-  const g=create(1),r=g.robots[0],job=r.order,old=r.home
-  for(const node of [old,g.orders[0].to,g.diners[0],-1])assert(!build(g,node))
-  assert(!transfer(g,1,0));assert(!buy(g,0))
-  assert(build(g,0));assert(!build(g,0));assert(buy(g,0));assert(!buy(g,0))
-  assert.equal(g.cash,4500-PRICE-COST)
-  assert(transfer(g,1,0));assert.equal(r.order,job)
-  let reached=false
-  for(let i=0;i<1600;i++){step(g,1/30);if(r.at===0&&r.mode==='charge')reached=true}
-  assert(reached)
-  assert(transfer(g,4,old))
-})
-test('a stoppage accepts one intervention or a pedestrian',()=>{
-  const g=create(3),r=g.robots[0];r.wait=3
-  const p=r.progress;run(g,1);assert.equal(r.progress,p)
-  assert(help(g,1));assert(!help(g,1));run(g,1);assert.notEqual(r.progress,p)
-  r.wait=1;run(g,2);assert.equal(r.wait,0)
-  assert(g.events.some(e=>e.text.includes('Прохожий')))
-})
-test('late order is cancelled and diverted from its actual position',()=>{
-  const g=create(42),r=g.robots[0],{x,y}=r
-  g.orders[0].left=.01;step(g,1/30)
-  assert.equal(g.lost,1);assert.equal(r.order,0);assert.equal(r.mode,'return')
-  assert(Math.hypot(r.x-x,r.y-y)<2)
-  assert.equal(g.cash,4500)
-})
-test('seeded save, growing demand, finite defeat and frozen score',()=>{
-  const g=create(55);run(g,DAY+2)
-  assert.equal(g.day,2);assert.equal(g.diners.length,3);assert(demand(1)<demand(2))
-  const copy=JSON.parse(JSON.stringify(g));run(g,1500);run(copy,1500)
-  assert.deepEqual(copy,g);assert.equal(g.lost,LIMIT);assert(g.done>0)
-  step(g,.1);assert.deepEqual(copy,g)
-})
-test('simulated expanded fleets stay consistent',()=>{
-  for(let s=0;s<8;s++){
-    const g=create(s);build(g,22);buy(g,22)
-    for(let i=0;i<30000&&g.lost<LIMIT;i++){
-      if(i%300===0&&g.cash>=PRICE)buy(g,g.bases[g.robots.length%2])
-      step(g,1/30)
-      if(i%30)continue
-      assert.equal(new Set(g.orders.map(o=>o.to)).size,g.orders.length)
-      for(const o of g.orders){
-        assert(!free(g,o.to));assert(o.left>0)
-        if(o.bot)assert.equal(g.robots[o.bot-1].order,o.id)
+  })
+  test(name+' · every pair remains reachable and optimal including roadworks and fast lines',()=>{
+    for(const closed of [-1,...works]){
+      const plain=network(area,closed),fast=plain.path(start,diners[0])
+      for(const net of [plain,network(area,closed,FAST,fast)]){
+        for(let b=0;b<points.length;b++)for(let a=0;a<points.length;a++){
+          const d=net.distance(a,b),id=net.next(a,b)
+          if(a===b){assert.equal(d,0);assert.equal(id,-1);continue}
+          assert(Number.isFinite(d)&&d>0&&id!==closed)
+          let found=false
+          for(const link of points[a].links){
+            if(link.id===closed)continue
+            const cost=net.distance(link.to,b)+edges[link.id].length/net.rates[link.id]
+            assert(d<=cost+1e-6)
+            if(link.id===id)found=Math.abs(d-cost)<1e-6
+          }
+          assert(found)
+        }
+        for(const a of sites)for(const b of [...diners,...addresses]){
+          let u=a
+          for(const id of net.path(a,b))u=other(edges[id],u)
+          assert.equal(u,b)
+        }
       }
-      for(const r of g.robots)assert(Number.isFinite(r.x)&&Number.isFinite(r.y)&&g.bases.includes(r.home))
     }
-    assert(g.day>=5)
+  })
+}
+test('rerouting in flight changes ETA without moving the robot, preview respects budget',()=>{
+  const g=create(3,1),r=g.robots[0],o=g.orders[0]
+  run(g,30)
+  const {x,y}=r,before=eta(g,o)
+  assert.equal(trace(g,start,start),null)
+  assert(!line(g,0,999))
+  const t=trace(g,start,sites[4])
+  assert(t.truncated&&t.length<=g.range&&t.to!==sites[4])
+  const clone=structuredClone(g),hint=preview(g,start,o.from)
+  assert.deepEqual(g,clone)
+  assert(hint.earlier===1&&hint.shifts[o.id]>1)
+  assert(line(g,start,o.from))
+  assert(Math.abs(before-eta(g,o)-hint.shifts[o.id])<1e-6)
+  assert(!line(g,o.from,start))
+  assert(eta(g,o)<before-1)
+  assert(Math.hypot(x-r.x,y-r.y)<.001)
+  run(g,5*HZ)
+  assert(g.done>0&&g.saved>2&&g.hot>0)
+  assert(unline(g))
+  assert(routes(g).distance(start,o.from)>240)
+})
+test('turbo is bound to the address, consumes exactly one charge, recharges in play',()=>{
+  const g=create(2,1),o=g.orders[0],before=eta(g,o)
+  assert(!turbo(g,-1))
+  assert.equal(turboCount(g),1)
+  assert(turbo(g,o.id));assert(!turbo(g,o.id))
+  assert(eta(g,o)<before/2)
+  assert.equal(turboCount(g),0)
+  line(g,start,o.from)
+  run(g,21*HZ)
+  assert.equal(g.done,3);assert.equal(turboCount(g),0)
+  run(g,3*HZ)
+  assert.equal(g.done,4);assert.equal(turboCount(g),1)
+  assert(g.cash>=CASH+g.done*PAY)
+  assert(!g.robots.some(r=>r.boost))
+})
+test('no home, restaurant or ordinary crossing can become a depot, even on an empty map',()=>{
+  const g=create(2);g.cash=1e6
+  assert(!build(g,start))
+  for(let i=0;i<points.length;i++){
+    const eligible=sites.includes(i)&&i!==start
+    assert.equal(canBuild(g,i),eligible)
+    assert.equal(build(g,i),eligible)
+    assert(!build(g,i))
   }
+  assert.equal(g.cash,1e6-(sites.length-1)*COST)
+  assert(addresses.every(i=>!g.bases.includes(i)))
+})
+test('purchase, reassignment, arrival, charging and finite slots',()=>{
+  const g=create(1),r=g.robots[0],job=r.order,home=sites[1]
+  assert(!buy(g,start));assert(!build(g,home));assert(!transfer(g,1,home))
+  g.cash+=COST+PRICE*2
+  assert(build(g,home));assert(buy(g,start));assert(!buy(g,start))
+  assert.equal(g.cash,CASH+PRICE)
+  assert(transfer(g,1,home));assert.equal(r.order,job)
+  let reached=false
+  for(let n=0;n<40*HZ;n++){
+    step(g)
+    if(r.mode==='charge'&&r.at===home)reached=true
+    assert(r.battery>=0&&r.battery<=100)
+  }
+  assert(reached)
+  assert(live(g))
+})
+test('pedestrians rescue a stranded robot and turbo can rescue it immediately',()=>{
+  const g=create(3),r=g.robots[0];r.wait=3*HZ
+  run(g,HZ);assert.equal(r.x,points[start].x)
+  assert(help(g,1));assert(!help(g,1))
+  run(g,HZ);assert.notEqual(r.x,points[start].x)
+  r.wait=1;step(g)
+  assert(g.events.some(e=>e.kind==='stranger'))
+  r.wait=5;assert(turbo(g,r.order));assert.equal(r.wait,0)
+})
+test('expiration preserves position on the sidewalk and drops a cancelled parcel',()=>{
+  const g=create(1)
+  run(g,60)
+  const p={...g.robots[0]}
+  g.orders[0].left=1;step(g)
+  assert.equal(g.lost,1);assert.equal(g.robots[0].mode,'return')
+  assert(len(p,g.robots[0])<2);assert.equal(g.robots[0].order,0)
+  assert.equal(g.cash,CASH)
 })

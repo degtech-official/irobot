@@ -1,188 +1,303 @@
-import {N,points,distance,path,diners,start,id} from './map.js'
-export const DAY=132, LIMIT=8, PRICE=1000, COST=3000, PAY=135, SPEED=48, TIMEOUT=34
-export const missions=[null,
-  {target:8,title:'Первая смена',tip:'Курьеры работают сами. Нажмите на робота со знаком «!», чтобы помочь ему.'},
-  {target:20,title:'Пополнение',tip:'Купите ещё одного курьера. Пока одни заряжаются, другие забирают заказы.'},
-  {target:35,title:'За рекой',tip:'Спрос растёт. Следите за дальними заказами и помогайте курьерам в пути.'},
-  {target:55,title:'Час пик',tip:'Расширяйте парк заранее. К четвёртому дню город ждёт 26 заказов за смену.'}
-]
-export const demand=day=>[10,15,20,26,33,40,49][day-1]??Math.round(49*1.35**(day-7))
-export const finished=g=>g.lost>=LIMIT||!!g.mode&&g.time>=g.mode*DAY
-export const won=g=>!!g.mode&&finished(g)&&g.lost<LIMIT&&g.done>=missions[g.mode].target
-export const vacancies=g=>N-g.diners.length-g.bases.length-g.orders.length
+import {city,district,sites,diners,start} from './city.js'
+import {FAST,trace,network,routes,other,aim,position,remaining} from './map.js'
+import {HZ,missions,schedule,offers,region} from './shifts.js'
+
+export const LIMIT=8,PRICE=1000,COST=1500,PAY=135,SPEED=54,SLOTS=4,CASH=540
+export const lossLimit=g=>g.mode?Math.min(LIMIT,missions[g.mode].total-missions[g.mode].target+1):LIMIT
+export const finished=g=>g.state==='lost'||g.state==='won'
+export const won=g=>g.state==='won'
 export const num=n=>'№'+String(n).padStart(3,'0')
-function rand(g){
-  g.seed=(Math.imul(g.seed,1664525)+1013904223)>>>0
-  return g.seed/4294967296
+export const vacancies=g=>city(g).addresses.length-g.orders.length
+export const limit=g=>g.perks.cell?3:4
+export const turboCount=g=>Math.floor(g.charge/limit(g))
+export const lineup=(g,home)=>g.robots.filter(r=>r.home===home)
+export const canBuild=(g,i)=>sites.includes(i)&&!g.bases.includes(i)
+export const canAdd=(g,home)=>g.bases.includes(home)&&lineup(g,home).length<SLOTS
+export const wet=g=>g.rain&&!g.perks.grip
+export const weather=g=>wet(g)?.85:1
+export const pace=g=>SPEED*(1+g.perks.motor*.12)
+export const live=g=>g.state==='playing'
+
+function robot(area,n,home){
+  const {x,y}=district(area).points[home]
+  return {n,home,x,y,angle:0,at:home,edge:-1,progress:0,goal:home,mode:'idle',battery:100,wait:0,order:0,snag:0,boost:false,done:0}
 }
-function robot(n,home){
-  return {n,home,at:home,...points[home],mode:'idle',via:[],progress:0,battery:100,wait:0,order:0}
+function notice(g,kind,node=-1,n=0,value=0){
+  if(g.events.length===22)g.events.shift()
+  g.events.push({kind,node,n,value})
 }
-function notice(g,text,node=-1,kind='info'){
-  g.events.push({text,node,kind})
-  if(g.events.length>8)g.events.shift()
+function setMode(r,goal,mode,net){
+  r.mode=mode
+  aim(r,goal,net)
 }
-export function free(g,i){
-  return Number.isInteger(i)&&!!points[i]&&!g.bases.includes(i)&&!g.diners.includes(i)&&!g.orders.some(o=>o.to===i)
+function back(r,net){
+  r.order=r.snag=0;r.boost=false
+  setMode(r,r.home,'return',net)
 }
-export const canBuild=(g,i)=>free(g,i)&&points.some((_,j)=>j!==i&&!diners.includes(j)&&!g.bases.includes(j))
 export function buy(g,home){
-  if(finished(g)||g.cash<PRICE||!g.bases.includes(home))return false
+  if(!live(g)||g.cash<PRICE||!canAdd(g,home))return false
   g.cash-=PRICE
-  const r=robot(g.robots.length+1,home)
+  const r=robot(g.area,g.robots.length+1,home)
   g.robots.push(r)
-  notice(g,num(r.n)+' готов к работе',home)
+  notice(g,'buy',home,r.n)
+  dispatch(g,routes(g))
   return true
 }
 export function build(g,at){
-  if(finished(g)||g.cash<COST||!canBuild(g,at))return false
+  if(!live(g)||g.cash<COST||!canBuild(g,at))return false
   g.cash-=COST;g.bases.push(at)
-  notice(g,'База '+g.bases.length+' открыта',at)
+  notice(g,'build',at)
   return true
-}
-function go(r,goal,mode){
-  r.mode=mode
-  if(r.progress>0){
-    const b=r.via[0],a=r.at,d=distance(a,b)
-    if(r.progress+distance(a,goal)<d-r.progress+distance(b,goal)){
-      r.at=b;r.progress=d-r.progress;r.via=[a,...path(a,goal)]
-    }else r.via=[b,...path(b,goal)]
-  }else r.via=path(r.at,goal)
 }
 export function transfer(g,n,home){
   const r=g.robots[n-1]
-  if(finished(g)||!r||!g.bases.includes(home)||r.home===home)return false
+  if(!live(g)||!r||r.home===home||!canAdd(g,home))return false
   r.home=home
-  if(!r.order)go(r,home,'return')
-  notice(g,num(n)+' → База '+(1+g.bases.indexOf(home)),home)
+  if(!r.order)back(r,routes(g))
+  notice(g,'transfer',home,n)
   return true
 }
 export function help(g,n,auto=false){
   const r=g.robots[n-1]
-  if(finished(g)||!r||r.wait<=0)return false
-  r.wait=0;notice(g,auto?'Прохожий помог '+num(n):num(n)+' снова в пути')
+  if(!live(g)||!r||!r.wait)return false
+  r.wait=0
+  if(!auto)g.rescues++
+  notice(g,auto?'stranger':'help',-1,r.n)
   return true
 }
-function addOrder(g,from,to){
-  g.orders.push({id:++g.seq,from,to,left:TIMEOUT,bot:0})
-  g.spawned++
+export function turbo(g,id){
+  const o=g.orders.find(o=>o.id===id)
+  if(!live(g)||!o||o.boost||!turboCount(g))return false
+  o.boost=true;g.charge-=limit(g);g.turbos++
+  const r=g.robots[o.bot-1]
+  if(r){
+    r.boost=true;r.snag=0
+    if(r.wait)help(g,r.n)
+  }
+  notice(g,'turbo',o.to,o.bot)
+  dispatch(g,routes(g))
+  return true
 }
-function generate(g){
-  const cols=g.day<2?6:8,from=g.diners[Math.floor(rand(g)*g.diners.length)]
-  for(let trial=0;trial<2;trial++){
-    const choices=[]
-    for(let i=0;i<N;i++)if(i%8<cols&&free(g,i)&&(trial||distance(from,i)<=590))choices.push(i)
-    if(choices.length){
-      addOrder(g,from,choices[Math.floor(rand(g)*choices.length)])
-      return
+function reroute(g){
+  const net=routes(g)
+  for(const r of g.robots)if(r.edge>=0)aim(r,r.goal,net)
+}
+export function line(g,from,to){
+  if(!live(g))return false
+  const t=trace(g,from,to)
+  if(!t||t.lane.length===g.lane.length&&t.lane.every(e=>g.lane.includes(e)))return false
+  g.lane=t.lane;g.from=t.from;g.to=t.to;g.lines++
+  reroute(g)
+  notice(g,'line',g.to,0,t.length)
+  return true
+}
+export function unline(g){
+  if(!live(g)||!g.lane.length)return false
+  g.lane=[];g.from=g.to=-1;reroute(g)
+  return true
+}
+function dispatch(g,net){
+  if(!g.orders.some(o=>!o.bot))return
+  for(let turn=0;turn<2;turn++){
+    for(const o of g.orders){
+      if(o.bot||o.boost!==(turn===0))continue
+      let best=Infinity,bot
+      for(const r of g.robots){
+        if(r.mode!=='idle')continue
+        const score=net.distance(r.home,o.from)+net.distance(o.to,r.home)*.26
+        if(score<best){best=score;bot=r}
+      }
+      if(!bot)return
+      // A local courier about to dock can beat an immediate dispatch from across the district.
+      if(best>530&&g.bases.length>1&&g.orders.length<g.robots.length){
+        const speed=pace(g)*weather(g),rate=g.perks.charge?36:12
+        if(g.robots.some(r=>{
+          if(r.home===bot.home||r.mode!=='return'&&r.mode!=='charge')return false
+          const d=remaining(r,net),wait=d/speed+(100-r.battery+d*.031)/rate
+          return wait<5&&net.distance(r.home,o.from)+net.distance(o.to,r.home)*.26+(wait+1.6)*speed*(o.boost?2.1:1)<best
+        }))continue
+      }
+      o.bot=bot.n;bot.order=o.id;bot.boost=o.boost
+      bot.snag=o.boost||g.perks.grip?0:o.snag
+      setMode(bot,o.from,'pickup',net)
+      notice(g,'dispatch',o.from,bot.n,o.id)
     }
   }
-  g.spawned++;g.refused++;g.lost++
-  notice(g,'Нет свободных адресов. Заказ отклонён',-1,'refused')
 }
-function dispatch(g){
-  for(const o of g.orders){
-    if(o.bot)continue
-    let best=Infinity,bot
-    for(const r of g.robots){
-      if(r.mode!=='idle')continue
-      const d=distance(r.home,o.from)+distance(o.to,r.home)*.36
-      if(d<best){best=d;bot=r}
+function fail(g,kind,node,from=node){
+  g.misses[diners.indexOf(from)]++
+  g.lost++;g.combo=0
+  if(kind==='refused')g.refused++
+  else g.late++
+  notice(g,kind,node)
+  if(g.lost>=lossLimit(g))g.state='lost'
+}
+function spawn(g,job){
+  const {from,star,snag,district,ttl}=job
+  const {districts,addresses}=city(g)
+  let to=job.to
+  const available=i=>!g.orders.some(o=>o.to===i)
+  if(!available(to)){
+    to=districts[district].find(available)
+    if(to===undefined){
+      let min=Infinity
+      const net=routes(g)
+      for(const i of addresses)if(available(i)&&net.distance(from,i)<min){to=i;min=net.distance(from,i)}
     }
-    if(!bot)return
-    o.bot=bot.n;bot.order=o.id;bot.snag=rand(g)<.12?1.5+rand(g)*6:0
-    go(bot,o.from,'pickup')
+    if(to===undefined){fail(g,'refused',from);return}
   }
+  g.orders.push({id:++g.seq,from,to,ttl,left:ttl*HZ,bot:0,boost:false,star,snag})
+  notice(g,'spawn',to,0,g.seq)
 }
-function arrive(g,r){
+function arrive(g,r,net){
   if(r.mode==='return'){
-    r.mode='charge'
+    r.mode='charge';r.angle=0
     return
   }
   const i=g.orders.findIndex(o=>o.id===r.order),o=g.orders[i]
   if(r.mode==='pickup'){
-    go(r,o.to,'drop')
+    setMode(r,o.to,'drop',net)
+    notice(g,'pickup',r.at,r.n,o.id)
     return
   }
   g.orders.splice(i,1)
-  g.cash+=PAY;g.done++;r.order=r.snag=0
-  notice(g,'+'+PAY+' ₽',r.at,'paid')
-  go(r,r.home,'return')
+  g.done++;r.done++;g.combo++;g.longest=Math.max(g.combo,g.longest)
+  const hot=o.left>=o.ttl*HZ/2
+  if(hot)g.hot++
+  if(o.star)g.stars++
+  const pay=PAY+(hot?60:0)+(o.star?PAY:0)+(g.combo%5===0?100:0)
+  g.cash+=pay;g.earned+=pay
+  const old=turboCount(g)
+  g.charge=Math.min(limit(g)*2,g.charge+1)
+  notice(g,o.star?'express':hot?'hot':'paid',r.at,r.n,pay)
+  if(turboCount(g)>old)notice(g,'charged',r.at)
+  if(g.combo%5===0)notice(g,'combo',r.at,0,g.combo)
+  back(r,net)
 }
-function move(g,r,dt){
-  if(r.wait>0){
-    if(r.wait<=dt)help(g,r.n,true)
-    else r.wait-=dt
+const acceleration=r=>r.boost?2.1:1
+export function eta(g,o,net=routes(g),r=g.robots[o.bot-1]){
+  if(!r)return Infinity
+  const dist=remaining(r,net)+(r.mode==='pickup'?net.distance(o.from,o.to):0)
+  return r.wait/HZ+dist/(pace(g)*acceleration(r)*weather(g))
+}
+export function preview(g,from,to){
+  const t=trace(g,from,to)
+  if(!t)return null
+  const normal=network(g.area,g.closed),fast=network(g.area,g.closed,g.boost,t.lane)
+  const speed=pace(g)*weather(g)
+  const saving=(normal.distance(from,t.to)-fast.distance(from,t.to))/speed
+  const shifts={}
+  let saved=0,risk=0,earlier=0,later=0
+  for(const o of g.orders){
+    if(!o.bot)continue
+    const copy={...g.robots[o.bot-1]}
+    aim(copy,copy.goal,fast)
+    const a=eta(g,o),b=eta(g,o,fast,copy),delta=a-b
+    if(a*HZ>o.left&&b*HZ<=o.left)saved++
+    if(a*HZ<=o.left&&b*HZ>o.left)risk++
+    if(Math.abs(delta)<.3)continue
+    shifts[o.id]=delta
+    if(delta>0)earlier++
+    else later++
+  }
+  return {...t,saving,shifts,saved,risk,earlier,later}
+}
+function move(g,r,net,speed){
+  if(r.mode==='idle')return
+  if(r.wait){
+    if(r.wait===1)help(g,r.n,true)
+    else r.wait--
     return
   }
-  if(r.mode==='idle')return
   if(r.mode==='charge'){
-    r.battery=Math.min(100,r.battery+11*dt)
+    r.battery=Math.min(100,r.battery+(g.perks.charge?36:12)/HZ)
     if(r.battery===100)r.mode='idle'
     return
   }
-  if(r.snag>0){
-    r.snag-=dt
-    if(r.snag<=0){
-      r.wait=9+rand(g)*9
-      notice(g,num(r.n)+' застрял! Нажмите на робота',-1,'stuck')
-      return
-    }
+  const {edges,points}=city(g)
+  if(r.snag&&--r.snag===0){
+    if(r.edge>=0&&edges[r.edge].kind==='cross'){r.snag=1}
+    else{r.wait=9*HZ;notice(g,'stuck',-1,r.n);return}
   }
-  if(!r.via.length){arrive(g,r);return}
-  const i=r.via[0],a=points[r.at],b=points[i],len=distance(r.at,i)
-  r.battery=Math.max(0,r.battery-dt*1.95)
-  r.progress+=dt*SPEED
-  if(r.progress>=len){
-    r.at=r.via.shift();r.progress=0;r.x=b.x;r.y=b.y
-    if(!r.via.length)arrive(g,r)
-  }else{
-    const k=r.progress/len
-    r.x=a.x+(b.x-a.x)*k;r.y=a.y+(b.y-a.y)*k
+  let dt=1/HZ
+  const acc=acceleration(r)
+  while(dt>1e-8){
+    if(r.edge<0){
+      if(r.at===r.goal){arrive(g,r,net);return}
+      r.edge=net.next(r.at,r.goal)
+    }
+    const e=edges[r.edge],v=speed*acc*net.rates[r.edge],left=e.length-r.progress
+    const travel=Math.min(left,dt*v)
+    if(net.rates[r.edge]>1)g.saved+=travel*(1-1/g.boost)/(speed*acc*(e.kind==='cross'?.8:1))
+    r.battery=Math.max(0,r.battery-travel*.031)
+    if(travel<left){r.progress+=travel;position(r,e);return}
+    dt-=left/v
+    r.at=other(e,r.at);r.edge=-1;r.progress=0
+    r.x=points[r.at].x;r.y=points[r.at].y
+    if(r.at===r.goal){arrive(g,r,net);return}
   }
 }
-export function create(seed=Date.now(),mode=0){
+
+function release(g){
+  while(g.spawned<g.jobs.length&&g.jobs[g.spawned].at<=g.tick&&live(g))spawn(g,g.jobs[g.spawned++])
+}
+function begin(g){
+  g.tick=g.spawned=0;g.state='playing'
+  const {jobs,waves,rain,closed,kitchens}=schedule(g.seed,g.mode,g.day,g.area)
+  g.jobs=jobs;g.waves=waves;g.rain=rain;g.closed=closed
+  g.diners=diners.slice(0,kitchens)
+  g.boost=FAST/weather(g)
+  if(g.lane.includes(closed)){g.lane=[];g.from=g.to=-1}
+  g.last={done:g.done,lost:g.lost,earned:g.earned,hot:g.hot}
+  g.charge=Math.max(g.charge,limit(g))
+  g.cards=[]
+  reroute(g)
+  release(g)
+  dispatch(g,routes(g))
+}
+export function upgrade(g,name){
+  if(g.state!=='break'||!g.cards.includes(name))return false
+  g.perks[name]=(g.perks[name]||0)+1
+  if(name==='range')g.range+=220
+  if(name==='bank')g.cash+=1200
+  if(name==='crew')g.lost=Math.max(0,g.lost-2)
+  if(name==='cell')g.charge=Math.min(g.charge,limit(g)*2)
+  if(name==='grip')for(const r of g.robots)r.wait=r.snag=0
+  g.day++
+  begin(g)
+  return true
+}
+export function create(seed=Date.now(),mode=0,area=region(mode)){
   if(!Number.isInteger(mode)||mode<0||mode>=missions.length)throw RangeError('mode')
-  const g={seed:seed>>>0,mode,time:0,day:1,spawned:0,done:0,lost:0,refused:0,cash:4500,
-    bases:[start],diners:diners.slice(0,2),orders:[],seq:0,robots:[1,2,3].map(n=>robot(n,start)),events:[]}
-  addOrder(g,diners[0],id(1,3))
-  addOrder(g,diners[1],id(6,1))
-  addOrder(g,diners[0],id(3,0))
-  dispatch(g)
-  for(const [i,s] of [8.6,6.6,2.1].entries()){
-    const r=g.robots[i];r.snag=0
-    for(let t=0;t<Math.round(s*30);t++)move(g,r,1/30)
+  if(area!==0&&area!==1)throw RangeError('area')
+  const g={seed:seed>>>0,mode,area,time:0,day:1,done:0,lost:0,late:0,refused:0,cash:CASH,earned:0,seq:0,
+    bases:[start],misses:diners.map(()=>0),orders:[],robots:[1,2,3].map(n=>robot(area,n,start)),events:[],
+    lane:[],from:-1,to:-1,range:580,lines:0,saved:0,charge:4,turbos:0,hot:0,combo:0,longest:0,stars:0,rescues:0,perks:{motor:0}}
+  if(mode>=3){
+    g.bases.push(sites[4])
+    for(let n=4;n<=5;n++)g.robots.push(robot(area,n,sites[4]))
   }
-  g.robots[1].snag=6+rand(g)*4
+  begin(g)
   return g
 }
-export function step(g,dt){
-  if(finished(g))return
-  g.time+=dt
-  const elapsed=g.time-(g.day-1)*DAY
-  if(g.mode&&g.time>=g.mode*DAY-1e-8)g.time=g.mode*DAY
-  else if(elapsed>=DAY){
-    g.day++;g.spawned=0
-    const node=diners.find(i=>free(g,i))
-    if(node!==undefined){
-      g.diners.push(node)
-      notice(g,'День '+g.day+' · Новый ресторан',node,'opened')
-    }else notice(g,'День '+g.day+' · Спрос растёт')
-  }
-  const count=demand(g.day)
-  if(g.spawned<count&&(g.time-(g.day-1)*DAY)>=DAY*(g.day===1?(g.spawned-2)/8:g.spawned/count))generate(g)
-  if(g.lost>=LIMIT)return
+export function step(g){
+  if(!live(g))return
+  g.time++;g.tick++
+  const net=routes(g),speed=pace(g)*weather(g)
+  for(const r of g.robots)move(g,r,net,speed)
   for(let i=g.orders.length-1;i>=0;i--){
     const o=g.orders[i]
-    if((o.left-=dt)>0)continue
-    if(o.bot){
-      const r=g.robots[o.bot-1]
-      r.order=r.snag=0;go(r,r.home,'return')
-    }
-    g.orders.splice(i,1);g.lost++
-    notice(g,'Клиент не дождался заказа',o.to,'late')
-    if(g.lost>=LIMIT)return
+    if(--o.left>0)continue
+    if(o.bot)back(g.robots[o.bot-1],net)
+    g.orders.splice(i,1)
+    fail(g,'late',o.to,o.from)
+    if(!live(g))return
   }
-  dispatch(g)
-  for(const r of g.robots)move(g,r,dt)
+  release(g)
+  if(!live(g))return
+  dispatch(g,net)
+  if(g.spawned===g.jobs.length&&!g.orders.length){
+    if(g.mode&&g.day===g.mode)g.state=g.done>=missions[g.mode].target?'won':'lost'
+    else {g.state='break';g.cards=offers(g)}
+  }
 }
