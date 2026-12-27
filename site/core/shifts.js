@@ -1,7 +1,10 @@
 import {diners,district} from './city.js'
 import {network} from './map.js'
 
-export const HZ=30,DAY=90,PERIOD=23
+export const HZ=30,DAY=90,PERIOD=23,RUSH=12,RESCUE=9
+export const TIME_SCALE=4
+export const ticksPerSecond=speed=>HZ*speed/TIME_SCALE
+export const secondsAt1x=ticks=>ticks*TIME_SCALE/HZ
 export const missions=[null,
   {title:'Первая смена',area:0,target:12,orders:[14],tip:'Начните с линии от базы до булочной. Когда пойдут заказы из пиццерии, перенесите линию туда.'},
   {title:'Час пик',area:1,target:26,orders:[14,17],tip:'На второй день появится лапшичная. Постройте базу в Западном дворе и переведите туда часть парка.'},
@@ -70,7 +73,7 @@ export function schedule(seed,mode,day,area=region(mode)){
       const at=intro?[0,1.8,6,14][i]:begin+(i<2?i*Math.min(1.6,9/(n-2)):(i-1)*18/(n-2))
       const star=i===n-1||n>=7&&i===2
       const snag=!intro&&!star&&roll(100)<13?(2+roll(5))*HZ:0
-      jobs.push({at:Math.round(at*HZ),from,to,star,snag,district,ttl:star?12:19})
+      jobs.push({at:Math.round(at*HZ),from,to,star,snag,district,ttl:star?RUSH:19})
     }
     const peak=Math.max(...counts)
     waves.push({from:diners[counts[main]===peak?main:counts.indexOf(peak)],n,peak,begin})

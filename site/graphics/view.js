@@ -1,6 +1,6 @@
 import {district,W,H,sites,diners,menus} from '../core/city.js'
 import {canBuild,canAdd,lineup,eta,num} from '../core/game.js'
-import {HZ,PERIOD} from '../core/shifts.js'
+import {HZ,PERIOD,TIME_SCALE,secondsAt1x} from '../core/shifts.js'
 import {render,raster,left,top,tw,th} from './town.js'
 import {ambience,person} from './ambient.js'
 import {clamp,at,dot,box,seg,TAU,motion} from './paint.js'
@@ -181,16 +181,16 @@ export function viewport(canvas){
       const left=o.left/HZ,risk=left<4||(o.bot&&eta(g,o)>left)||!o.bot&&left<9
       at(c,x,y);c.scale(size,size)
       if(ui.tool==='turbo'&&!o.boost||risk||o.star&&!o.boost)ring(c,0,0,26,risk?red:ui.tool==='turbo'?white:gold,t)
-      home(c,left/o.ttl,o.star,o.boost,risk,Math.ceil(left),!o.bot)
+      home(c,left/o.ttl,o.star,o.boost,risk,Math.ceil(secondsAt1x(o.left)),!o.bot)
       c.restore()
       const delta=ui.preview?.shifts[o.id]
       if(delta!=null&&(!density||!small||Math.abs(delta)>1.2)){
-        const seconds=Math.max(1,Math.round(Math.abs(delta)))
+        const seconds=Math.max(1,Math.round(Math.abs(delta)*TIME_SCALE))
         tag(c,x,y-39*size,(delta>0?'−':'+')+seconds+' с',white,delta>0?green:red,small?11:13)
       }else if(chosen||k>1.55||ui.tool==='turbo'&&!o.boost&&!small){
         const dist=eta(g,o)
-        const arrival=isFinite(dist)?Math.ceil(dist)+' с':'Ждёт'
-        tag(c,x,y-40*size,arrival+' / '+Math.ceil(left)+' с',white,risk?red:ink,12)
+        const arrival=isFinite(dist)?Math.ceil(dist*TIME_SCALE)+' с':'Ждёт'
+        tag(c,x,y-40*size,arrival+' / '+Math.ceil(secondsAt1x(o.left))+' с',white,risk?red:ink,12)
       }
     }
   }

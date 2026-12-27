@@ -1,6 +1,6 @@
 import {city,areas,menus,diners} from '../core/city.js'
 import {network,trace} from '../core/map.js'
-import {HZ,missions,forecast,perks,PERIOD} from '../core/shifts.js'
+import {HZ,missions,forecast,perks,PERIOD,TIME_SCALE,secondsAt1x,RUSH,RESCUE} from '../core/shifts.js'
 import {turboCount,canAdd,lineup,eta,num,won,SLOTS,PRICE,PAY,lossLimit,fee,canKeep} from '../core/game.js'
 
 const nf=new Intl.NumberFormat('ru-RU')
@@ -71,22 +71,22 @@ export function info(g,profile){
     const time=eta(g,o),danger=time>o.left/HZ
     const ready=turboCount(g)&&!o.boost
     return '<div class="ticket">'+glyph(o.boost?'turbo':o.star?'star':'house',o.boost?'green':'gold')+
-      text(name(o.to),shopName(o.from)+' · '+(o.bot?num(o.bot)+' за '+Math.ceil(time)+' с':'Ждёт робота'))+
-      '<strong class="'+(danger?'warn':'')+'">'+Math.ceil(o.left/HZ)+' с</strong>'+
+      text(name(o.to),shopName(o.from)+' · '+(o.bot?num(o.bot)+' за '+Math.ceil(time*TIME_SCALE)+' с':'Ждёт робота'))+
+      '<strong class="'+(danger?'warn':'')+'">'+Math.ceil(secondsAt1x(o.left))+' с</strong>'+
       (ready?'<button class="quick" aria-label="Турбо до '+name(o.to)+'" data-a="boost" data-v="'+o.id+'">'+icon('turbo')+'</button>':'')+'</div>'
   }
   const report=()=>{
     const mission=missions[g.mode],total=mission?.total
     return '<div class="total"><b>'+g.done+'</b><span>'+(g.mode?' из '+total:' '+plural(g.done,'доставка','доставки','доставок'))+'</span></div>'+
-      (g.mode?pair('План',mission.target):pair('Дней',g.day))+pair('Время в игре',duration(g.time/HZ))+pair('Лучшая серия',g.longest)+pair('На линии сэкономлено',Math.floor(g.saved)+' с')+
+      (g.mode?pair('План',mission.target):pair('Дней',g.day))+pair('Время в игре',duration(secondsAt1x(g.time)))+pair('Лучшая серия',g.longest)+pair('На линии сэкономлено',Math.floor(g.saved*TIME_SCALE)+' с')+
       pair('Срочные заказы',g.stars)+pair('Опоздания / отказы',g.late+' / '+g.refused)
   }
   return {
     help(){
       return ['Как играть',
         row('route','Проложите линию','Потяните от базы к ресторану или выберите «Линия» и две точки. На красном участке все едут в 2,6 раза быстрее. Переносите его бесплатно.','red')+
-        row('turbo','Ускорьте доставку','Коснитесь жёлтого дома, чтобы дать роботу турбо до вручения. Заказ со звездой дороже, на него есть 12 секунд.','gold')+
-        row('hand','Выручите робота','Застрял у бордюра? Нажмите на него сразу. Прохожий поможет через 9 секунд.')+
+        row('turbo','Ускорьте доставку','Коснитесь жёлтого дома, чтобы дать роботу турбо до вручения. Заказ со звездой дороже, на него есть '+RUSH*TIME_SCALE+' секунд.','gold')+
+        row('hand','Выручите робота','Застрял у бордюра? Нажмите на него сразу. Прохожий поможет через '+RESCUE*TIME_SCALE+' секунд.')+
         row('flash','Расширяйте сеть','После рейса робот возвращается на зарядку. На одной базе четыре места. В парке можно переводить роботов между базами.','purple')+
         notice('За смену идут три волны заказов. В миссиях выполните план, в режиме ∞ играйте до восьмой жалобы. Опоздание или отказ стоит одной жалобы.')+
         '<details><summary>Клавиши и карта</summary><p>Пробел — пауза. 1, 2, 4 — скорость. Q — линия, W — турбо, R — робот, B — база. Esc — отмена. Колесо и щипок меняют масштаб. Нажмите на робота, чтобы следовать за ним.</p><p>По данным <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>. Часть дворовых тротуаров смоделирована. Рестораны, заказы и ремонты вымышлены. <a href="https://github.com/degtech-official/irobot/tree/main/site/atlas" target="_blank" rel="noopener">Данные карт, ODbL 1.0</a></p></details>'+
@@ -115,8 +115,8 @@ export function info(g,profile){
     },
     reserve(){
       const price=fee(g)
-      const description=g.reserve?'Синяя линия работает ещё '+Math.ceil((g.reserve.until-g.time)/HZ)+' с. Красную можно переносить бесплатно.':
-        'Перенесите красную линию. Старый маршрут останется быстрым ещё '+PERIOD+' с или до конца смены. На общих участках скорость не складывается.'
+      const description=g.reserve?'Синяя линия работает ещё '+Math.ceil(secondsAt1x(g.reserve.until-g.time))+' с. Красную можно переносить бесплатно.':
+        'Перенесите красную линию. Старый маршрут останется быстрым ещё '+PERIOD*TIME_SCALE+' с или до конца смены. На общих участках скорость не складывается.'
       const button=g.reserve?call('close','К игре'):!g.lane.length?call('line','Провести первую линию'):
         canKeep(g)?call('keep','Выбрать новый маршрут'):notice('В кассе не хватает '+money(price-g.cash))+call('close','К игре')
       return ['Вторая линия',row('parallel','Парк укомплектован',description,'purple')+
@@ -134,7 +134,7 @@ export function info(g,profile){
     orders(){
       const ready=turboCount(g),w=waveIndex(g),next=g.waves[w+1]
       return ['Заказы',pair('В работе',g.orders.length)+pair('Заряды турбо',ready+' / 2')+
-        notice(next?'Через '+Math.ceil(next.begin-g.tick/HZ)+' с центр спроса — «'+shopName(next.from)+'».':'Вечер. До конца смены ещё '+tally(g.jobs.length-g.spawned+g.orders.length)+'.')+
+        notice(next?'Через '+Math.ceil(secondsAt1x(next.begin*HZ-g.tick))+' с центр спроса — «'+shopName(next.from)+'».':'Вечер. До конца смены ещё '+tally(g.jobs.length-g.spawned+g.orders.length)+'.')+
         g.orders.slice().sort((a,b)=>a.left-b.left).map(bill).join('')+
         (g.orders.length?'':'<p>Сейчас все заказы доставлены.</p>')+
         (ready&&g.orders.length?'<p>Нажмите на жёлтые стрелки, чтобы ускорить заказ.</p>':'')+call('close','К игре')]

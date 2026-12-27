@@ -1,6 +1,6 @@
 import {city,district,sites,diners,start} from './city.js'
 import {FAST,trace,network,boosted,routes,other,aim,position,remaining} from './map.js'
-import {HZ,PERIOD,missions,schedule,offers,region} from './shifts.js'
+import {HZ,PERIOD,RESCUE,missions,schedule,offers,region} from './shifts.js'
 
 export const LIMIT=8,PRICE=1000,COST=1500,PAY=135,SPEED=54,SLOTS=4,CASH=540
 export const lossLimit=g=>g.mode?Math.min(LIMIT,missions[g.mode].total-missions[g.mode].target+1):LIMIT
@@ -226,7 +226,7 @@ function move(g,r,net,speed){
   const {edges,points}=city(g)
   if(r.snag&&--r.snag===0){
     if(r.edge>=0&&edges[r.edge].kind==='cross'){r.snag=1}
-    else{r.wait=9*HZ;notice(g,'stuck',-1,r.n);return}
+    else{r.wait=RESCUE*HZ;notice(g,'stuck',-1,r.n);return}
   }
   let dt=1/HZ
   const acc=acceleration(r)

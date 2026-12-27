@@ -1,5 +1,5 @@
 import {city,sites} from '../core/city.js'
-import {missions,HZ,PERIOD} from '../core/shifts.js'
+import {missions,HZ,PERIOD,TIME_SCALE,secondsAt1x} from '../core/shifts.js'
 import {PRICE,COST,SLOTS,limit,turboCount,lossLimit,fee,full} from '../core/game.js'
 import {pad,money,icon,shopName,waveIndex} from './panels.js'
 
@@ -46,7 +46,7 @@ function controls(g,ui){
   const max=full(g)
   toggle('.buy',!max);toggle('.build',!max);toggle('.reserve',max)
   if(max){
-    set('#fee',g.reserve?'Осталось '+Math.ceil((g.reserve.until-g.time)/HZ)+' с':money(fee(g))+' · '+PERIOD+' с')
+    set('#fee',g.reserve?'Осталось '+Math.ceil(secondsAt1x(g.reserve.until-g.time))+' с':money(fee(g))+' · '+PERIOD*TIME_SCALE+' с')
     $('.reserve').classList.toggle('active',!!g.reserve)
     $('.reserve').classList.toggle('locked',!g.reserve&&g.cash<fee(g))
   }
@@ -61,7 +61,7 @@ function prompt(g,ui){
     if(!t)return ui.source<0?'Укажите начало быстрой линии<small>Выберите две точки на тротуарах</small>':'Укажите конец линии<small>Можно провести до '+g.range+' м</small>'
     const impact=t.saved||t.risk?'Успеют ещё '+t.saved+' · под угрозой '+t.risk:
       t.later?'Раньше '+t.earlier+' · позже '+t.later:
-      'Экономия '+t.saving.toFixed(1).replace('.',',')+' с за проезд'
+      'Экономия '+(t.saving*TIME_SCALE).toFixed(1).replace('.',',')+' с за проезд'
     return 'Линия · '+Math.round(t.length)+' / '+g.range+' м<small>'+(t.truncated?'<b>Лимит. </b>':'')+impact+'</small>'
   }
   if(ui.tool==='turbo')return 'Нажмите на жёлтый дом<small>Турбо до вручения заказа</small>'
@@ -97,8 +97,8 @@ export function hud(g,ui,view){
   $('#level').classList.toggle('endless',!g.mode)
   set('#level',prefix);set('#place',city(g).name+' район')
   html('#weather',(g.rain?icon('rain'):'')+(g.closed>=0?icon('cone'):''))
-  const left=Math.ceil((w+1)*PERIOD-seconds),next=g.waves[w+1]
-  const announce=next&&next.from!==station.from&&left<=6
+  const left=Math.ceil(secondsAt1x((w+1)*PERIOD*HZ-g.tick)),next=g.waves[w+1]
+  const announce=next&&next.from!==station.from&&left<=6*TIME_SCALE
   set('#busy',announce?'→ '+shopName(next.from):shopName(station.from))
   $('#wave').classList.toggle('soon',!!announce)
   set('#soon',next?left+' с':'Ещё '+(g.jobs.length-g.spawned+g.orders.length))
@@ -107,11 +107,11 @@ export function hud(g,ui,view){
   meter('#bonus',g.combo%5||Number(g.combo>0)*5,5)
   set('#energy',turboCount(g))
   meter('#charge',g.charge,limit(g)*2,limit(g))
-  set('#gain',g.saved<1?'×2,6':'−'+Math.floor(g.saved)+' с')
-  $('.lane').title='Сэкономлено на линии · '+Math.floor(g.saved)+' с · Q'
+  set('#gain',g.saved*TIME_SCALE<1?'×2,6':'−'+Math.floor(g.saved*TIME_SCALE)+' с')
+  $('.lane').title='Сэкономлено на линии · '+Math.floor(g.saved*TIME_SCALE)+' с · Q'
   const stuck=g.robots.find(r=>r.wait)
   toggle('#sos',!!stuck)
-  if(stuck)set('#sos','Помочь №'+String(stuck.n).padStart(3,'0')+' · '+Math.ceil(stuck.wait/HZ)+' с')
+  if(stuck)set('#sos','Помочь №'+String(stuck.n).padStart(3,'0')+' · '+Math.ceil(secondsAt1x(stuck.wait))+' с')
   const line=prompt(g,ui)
   toggle('#status',!!line)
   if(line){

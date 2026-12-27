@@ -1,5 +1,5 @@
 import {city,start,sites,diners} from '../core/city.js'
-import {HZ,PERIOD,region,missions} from '../core/shifts.js'
+import {TIME_SCALE,ticksPerSecond,region,missions} from '../core/shifts.js'
 import {create,live,finished,won,preview,step,help,build,buy,transfer,turbo,turboCount,line,unline,upgrade,limit,canAdd,full,fee,PRICE,COST,num} from '../core/game.js'
 import {load,save,slot,connect} from '../io/session.js'
 import {audio} from '../io/feedback.js'
@@ -188,7 +188,7 @@ function connectLine(a,b){
     const first=ui.guide
     ui.guide=false
     const cut=path.truncated?' · лимит длины':''
-    const delta=path.saving.toFixed(1).replace('.',',')
+    const delta=(path.saving*TIME_SCALE).toFixed(1).replace('.',',')
     const result=path.saved?'Теперь успеют ещё '+path.saved:('−'+delta+' с за проезд')
     toast(ui.keep?'Две линии · −'+money(fee(g)):first?'Линия ×2,6 · робот уже в пути':'Линия · '+Math.round(path.length)+' м'+cut+' · '+result,1700)
   }else if(ui.keep){toast('Выберите другой путь. Деньги остались в кассе.');return}
@@ -334,7 +334,7 @@ function frame(now){
   const run=live(g)&&!ui.paused&&!ui.tool&&!ui.plan&&!ui.guide&&!dlg.open
   if(run){
     const last=waveIndex(g)
-    acc+=elapsed*HZ*ui.speed
+    acc+=elapsed*ticksPerSecond(ui.speed)
     while(acc>=1000&&live(g)){step(g);acc-=1000}
     events(now)
     if(!live(g))settle()
