@@ -1,7 +1,7 @@
 import {city,start,sites,diners} from '../core/city.js'
 import {HZ,PERIOD,region,missions} from '../core/shifts.js'
 import {create,live,finished,won,preview,step,help,build,buy,transfer,turbo,turboCount,line,unline,upgrade,limit,canAdd,full,fee,PRICE,COST,num} from '../core/game.js'
-import {load,legacy,save,slot,connect} from '../io/session.js'
+import {load,save,slot,connect} from '../io/session.js'
 import {audio} from '../io/feedback.js'
 import {viewport} from '../graphics/view.js'
 import {bind} from './pointer.js'
@@ -403,6 +403,5 @@ document.addEventListener('fullscreenchange',()=>{
   b.querySelector('use').setAttribute('href',document.fullscreenElement?'#shrink':'#screen')
 })
 if(!document.fullscreenEnabled)$('.top-tools [data-a=screen]').hidden=true
-if(legacy())fetch('./classic/index.html',{method:'HEAD'}).then(r=>$('#classic').hidden=!r.ok).catch(()=>{})
 soundButtons(profile.sound);choose(profile.mode);connect()
 requestAnimationFrame(frame)

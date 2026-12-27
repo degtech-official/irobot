@@ -1,4 +1,5 @@
-const CACHE='irobot-0.3.1'
+const BUILD='0.3.2'
+const CACHE='irobot-'+BUILD
 const files=[
   './','./index.html','./style.css','./ui/hud.css','./ui/panels.css',
   './assets/icon.svg','./assets/wordmark.svg','./assets/rover.webp','./assets/GolosText.ttf','./assets/streets.svg',
@@ -13,13 +14,34 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
   await cache.addAll(files.map(path=>new Request(path,{cache:'reload'})))
   await self.skipWaiting()
 })()))
+function current(client){
+  return new Promise(resolve=>{
+    const channel=new MessageChannel()
+    const timer=setTimeout(()=>done(false),600)
+    function done(ok){clearTimeout(timer);channel.port1.close();resolve(ok)}
+    channel.port1.onmessage=e=>done(e.data===BUILD)
+    client.postMessage('release',[channel.port2])
+  })
+}
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
-  for(const name of await caches.keys())if(name.startsWith('irobot-')&&name!==CACHE)await caches.delete(name)
+  const stale=(await caches.keys()).filter(n=>n.startsWith('irobot-')&&n!==CACHE)
   await self.clients.claim()
+  await Promise.all(stale.map(name=>caches.delete(name)))
+  if(!stale.length)return
+  const windows=await self.clients.matchAll({type:'window'})
+  await Promise.all(windows.map(async client=>{
+    const path=new URL(client.url).pathname
+    if((path==='/'||path==='/index.html')&&!await current(client)){
+      client.navigate(client.url).catch(()=>{})
+    }
+  }))
 })()))
 self.addEventListener('fetch',e=>{
-  const u=new URL(e.request.url)
-  if(u.origin!==location.origin||e.request.method!=='GET'||u.pathname.startsWith('/classic/'))return
-  const key=e.request.mode==='navigate'&&['/','/index.html'].includes(u.pathname)?'./':e.request
-  e.respondWith(caches.open(CACHE).then(async c=>await c.match(key)||fetch(e.request)))
+  const req=e.request,u=new URL(req.url)
+  if(u.origin!==location.origin||req.method!=='GET'||u.pathname==='/site-version.json')return
+  const key=req.mode==='navigate'&&['/','/index.html'].includes(u.pathname)?'./':req
+  e.respondWith(fetch(req,{cache:'no-cache'}).catch(async()=>{
+    const cache=await caches.open(CACHE)
+    return await cache.match(key)||Response.error()
+  }))
 })

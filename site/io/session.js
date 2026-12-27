@@ -36,12 +36,6 @@ export function valid({game:g,speed},key){
   if(!uint(g.perks?.motor)||!Object.entries(g.perks).every(([k,v])=>Object.hasOwn(perks,k)&&uint(v)))return false
   return Array.isArray(g.cards)&&g.cards.every(k=>typeof k==='string'&&Object.hasOwn(perks,k))&&g.cards.length===(live(g)?0:3)
 }
-export function legacy(){
-  try{
-    const old=JSON.parse(localStorage.getItem('irobot.v2'))
-    return old?.runs?Object.keys(old.runs).length>0:!!localStorage.getItem('irobot.v1')
-  }catch{return false}
-}
 export function load(){
   const profile={mode:1,area:0,runs:{},won:{},records:[0,0],sound:true}
   try{
@@ -68,11 +62,27 @@ export function save(profile){
   try{localStorage.setItem(KEY,JSON.stringify(profile));return true}catch{return false}
 }
 export function connect(){
-  if(!('serviceWorker' in navigator))return
-  const sw=navigator.serviceWorker
-  sw.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
-    document.addEventListener('visibilitychange',()=>{
-      if(!document.hidden)reg.update().catch(()=>{})
-    })
-  }).catch(()=>{})
+  const sw=navigator.serviceWorker,build=document.documentElement.dataset.release
+  sw?.addEventListener('message',e=>{
+    if(e.data==='release')e.ports[0]?.postMessage(build)
+  })
+  let reg
+  async function check(){
+    if(document.hidden||!navigator.onLine)return
+    try{
+      if(sw){
+        if(reg)await reg.update()
+        else reg=await sw.register('./sw.js',{updateViaCache:'none'})
+      }else{
+        const r=await fetch('./site-version.json',{cache:'no-store'})
+        const {version,commit}=await r.json()
+        if(version&&(commit?version+'-'+commit:version)!==build)location.reload()
+      }
+    }catch{}
+  }
+  check()
+  addEventListener('online',check)
+  addEventListener('pageshow',e=>{if(e.persisted)check()})
+  document.addEventListener('visibilitychange',check)
+  setInterval(check,45000)
 }
