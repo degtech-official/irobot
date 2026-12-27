@@ -25,10 +25,14 @@ for(const [area,raw] of [primorsky,kurchatov].entries())test(district(area).name
  }
  const {edges}=district(area)
 
+ const seen=[]
  for(const e of edges){
-   if(e.kind==='walk')for(let i=1;i<e.line.length;i++){
+   for(let i=1;i<e.line.length;i++){
     const a=e.line[i-1],b=e.line[i]
-    assert(!main.some(([p,q])=>hit(a,b,p,q)),'unmarked crossing on link '+e.id)
+    assert(b.s-a.s>.29,'sliver on link '+e.id)
+    assert(!seen.some(([p,q])=>hit(a,b,p,q)),'overlapping paths on link '+e.id)
+    seen.push([a,b])
+    if(e.kind==='walk')assert(!main.some(([p,q])=>hit(a,b,p,q)),'unmarked crossing on link '+e.id)
    }
    for(let s=0;s<e.length;s+=.5){
     const p=along(e.line,s),x=p.x*2,y=p.y*2
