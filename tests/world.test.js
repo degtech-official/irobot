@@ -57,6 +57,10 @@ function example(auto=false){
 test('Ссылки, координаты и номера тайлов по обе стороны 180°',()=>{
   const a=coordinate(-22.971,43.21)
   assert.deepEqual(parsePlace(' -22.971, 43.21 '),a)
+  assert.deepEqual(parsePlace('-22,971; 43,21'),a)
+  assert.deepEqual(parsePlace('geo:-22.971,43.21?z=16'),a)
+  assert.deepEqual(parsePlace('https://www.openstreetmap.org/?lat=-22.971&lon=43.21'),a)
+  assert(!parsePlace('https://osm.org/?mlat=&mlon='))
   assert.deepEqual(parsePlace('https://www.openstreetmap.org/#map=14/-22.971/43.21'),a)
   assert.deepEqual(parsePlace('https://osm.org/?mlat=-22.971&mlon=43.21'),a)
   assert(!parsePlace('https://other.invalid/?mlat=34&mlon=12'))

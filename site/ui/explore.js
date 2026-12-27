@@ -21,7 +21,7 @@ const html=`
 <canvas tabindex="0" aria-label="Передвигайте карту мышью, стрелками или пальцем. Нажмите на место, чтобы выбрать центр района."></canvas>
 <div class="world-scale"><button id="larger" aria-label="Приблизить">${icon('plus')}</button><button id="smaller" aria-label="Отдалить">${icon('minus')}</button>
 <button id="frame" aria-label="Район целиком" title="Район целиком">${icon('fit')}</button></div>
-<span id="tile-state" hidden></span>
+<button id="tile-state" type="button" hidden></button>
 <div class="cartography"><a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
 </div>
 <div class="world-foot">
@@ -43,25 +43,29 @@ export function explore(profile,play){
   const book=$('#saved-places'),start=$('#play-here'),places=profile.places
   start.disabled=true
   const initial=places.find(p=>p.id===profile.area)||seeds[profile.area]||seeds[0]
-  let selected=initial,center,job,search,lookup=[],busy=false,prevState
+  let selected=initial,center,job,search,lookup=[],busy=false,prevState,editing=false
+  function action(){
+    start.disabled=busy||!center&&!editing
+    $('#play-here span').textContent=editing?'Найти на карте':center&&profile.runs[slot(0,center.id)]?'Продолжить':'Играть здесь'
+  }
   function report(msg=''){
     status.textContent=msg;status.hidden=!msg
   }
   function change(p,state){
     if(!p||busy)return
     if(center?.id!==p.id)report()
-    center=p;start.disabled=false
+    if(!editing&&center&&center.id!==p.id&&!selected.name)input.value=''
+    center=p;action()
     const saved=places.find(q=>q.id===p.id)
     const close=Math.abs(selected.lat-p.lat)<.006&&Math.abs(selected.lon-p.lon)*Math.cos(p.lat*Math.PI/180)<.011
     const title=saved?.name||close&&selected.name
     $('#center').textContent=title||coords(p)
     $('#center').title=coords(p)
     $('#instruction').textContent=title?coords(p)+' · 1,44 × 0,78 км':'Двигайте карту, чтобы выбрать участок 1,44 × 0,78 км'
-    $('#play-here span').textContent=profile.runs[slot(0,p.id)]?'Продолжить':'Играть здесь'
     if(state!==prevState){
       const note=$('#tile-state')
       note.textContent=state==='error'?'Карта не загрузилась · повторить':'Загружаем карту…'
-      note.hidden=state==='ready';note.className=state
+      note.hidden=state==='ready';note.className=state;note.disabled=state!=='error'
       prevState=state
     }
   }
@@ -72,7 +76,7 @@ export function explore(profile,play){
     $('form').removeAttribute('aria-busy')
   }
   function jump(place){
-    selected=place
+    selected=place;editing=false
     hide();report();input.blur()
     input.value=place.name||coords(place)
     center=undefined;start.disabled=true
@@ -140,7 +144,7 @@ export function explore(profile,play){
       if(signal.aborted)return
       controller.abort()
       lock(false)
-      text.textContent='Играть здесь'
+      action()
       const reason={
         sparse:'Здесь мало связанных улиц и домов. Сдвиньте рамку ближе к жилым кварталам.',
         dense:'Для игры здесь слишком много объектов. Выберите соседний квартал.',
@@ -177,7 +181,7 @@ export function explore(profile,play){
       if(controller===search)$('form').removeAttribute('aria-busy')
     }
   }
-  input.oninput=()=>{hide();report()}
+  input.oninput=()=>{hide();report();editing=!!input.value.trim();action()}
   input.onkeydown=e=>{
     if(e.key==='ArrowDown'&&!results.hidden){e.preventDefault();results.firstElementChild?.focus()}
     if(e.key==='Enter'&&!results.hidden){e.preventDefault();jump(lookup[0])}
@@ -189,12 +193,17 @@ export function explore(profile,play){
       ;(next||input).focus()
     }
   }
-  dlg.onpointerdown=e=>{if(!e.target.closest('.finder'))hide()}
+  dlg.onpointerdown=e=>{
+    if(!e.target.closest('.finder'))hide()
+    if(!busy&&editing&&e.target.closest('.locator')){
+      input.value='';editing=false;action()
+    }
+  }
   $('#larger').onclick=()=>map.zoom(1.65)
   $('#smaller').onclick=()=>map.zoom(1/1.65)
   $('#frame').onclick=()=>map.zoom(0)
   $('#tile-state').onclick=()=>map.retry()
-  start.onclick=()=>run(center)
+  start.onclick=()=>editing?$('form').requestSubmit():run(center)
   $('#back').onclick=close
   $('#shelf').hidden=!places.length;$('#shelf span').textContent='Мои районы · '+places.length
   $('#shelf').onclick=toggle
