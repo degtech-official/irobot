@@ -1,4 +1,4 @@
-import {box,dot,poly,seg,gradient,at,clamp} from './paint.js'
+import {box,dot,poly,seg,gradient,at} from './paint.js'
 import {ink,red,white} from './symbols.js'
 
 function marker(c,r,angle,L,fast,active){
@@ -77,13 +77,12 @@ export function parcel(c,detail,lift){
 function pennant(c,r,a,t,fast){
   const u=Math.cos(a),v=Math.sin(a)
   const x=-34*u+21*v,y=-34*v-21*u-9
-  const dx=-u*12+v*15,dy=-23-9*v-15*u+Math.sin(t*7+r.n)*.75
+  const dx=-u*14+v*13,dy=-21-6*v-8*u+Math.sin(t*7+r.n)*.75
   const wave=Math.sin(t*(fast?16:10)+r.n)*(fast?3:1.55)
   dot(c,x,y,3.4,ink)
   seg(c,x,y,x+dx,y+dy,white,3)
   seg(c,x,y,x+dx,y+dy,ink,1.82)
-  at(c,x+dx,y+dy)
-  c.scale(clamp(-(x+dx)/16,-1,1)||.01,1)
+  at(c,x+dx,y+dy,a-.24+wave*.018)
   poly(c,[0,0,-12,-1+wave*.35,-26,5+wave,-11,11+wave*.34,1,13],red,'#fff',1.64)
   poly(c,[0,0,-12,-1+wave*.35,-26,5+wave,-11,11+wave*.34,1,13],gradient(c,-20,-1,0,11,'#ff3348','#d30324'))
   seg(c,-2,2,-10,1+wave*.3,'#ffffff65',1.08)

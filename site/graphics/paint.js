@@ -26,6 +26,26 @@ export function seg(c,x1,y1,x2,y2,color,width=1){
   c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2)
   c.lineWidth=width;c.strokeStyle=color;c.stroke()
 }
+export function curve(points,radius=.82){
+  const path=new Path2D()
+  let a=points[0]
+  if(!a)return path
+  path.moveTo(a.x,a.y)
+  for(let i=1;i<points.length-1;i++){
+    const p=points[i],b=points[i+1],u=a.x-p.x,v=a.y-p.y,x=b.x-p.x,y=b.y-p.y
+    const l=Math.hypot(u,v),r=Math.hypot(x,y)
+    if(l<.01||r<.01)continue
+    const d=Math.min(l*.46,r*.46,radius)
+    if(u*x+v*y<-.999*l*r)path.lineTo(p.x,p.y)
+    else{
+      path.lineTo(p.x+u*d/l,p.y+v*d/l)
+      path.quadraticCurveTo(p.x,p.y,p.x+x*d/r,p.y+y*d/r)
+    }
+    a=p
+  }
+  path.lineTo(points.at(-1).x,points.at(-1).y)
+  return path
+}
 export function trail(c,points,width,color,dash=null){
   c.beginPath()
   for(const p of points)c.lineTo(p.x,p.y)

@@ -1,26 +1,47 @@
-import {along} from '../core/city.js'
-import {box,at,dot,seg,poly} from './paint.js'
+import {box,at,dot,seg,poly,gradient} from './paint.js'
 import {line} from './layout.js'
 
+function joints({line}){
+  const seams=new Path2D(),slabs=new Path2D()
+  for(let i=1;i<line.length;i++){
+    const a=line[i-1],b=line[i],d=b.s-a.s
+    if(d<3.6)continue
+    const u=(b.x-a.x)/d,v=(b.y-a.y)/d
+    const n=Math.max(2,Math.round((d-2)/1.44))
+    const dx=u*(d-2)/n,dy=v*(d-2)/n
+    seams.moveTo(a.x+u,a.y+v);seams.lineTo(b.x-u,b.y-v)
+    for(let j=1;j<n;j++){
+      const x=a.x+u+j*dx,y=a.y+v+j*dy
+      seams.moveTo(x-v*1.39,y+u*1.39)
+      seams.lineTo(x+v*1.39,y-u*1.39)
+      if((j+3*i)%7)continue
+      const w=j%2?1.39:-1.39
+      slabs.moveTo(x,y);slabs.lineTo(x-v*w,y+u*w)
+      slabs.lineTo(x-v*w+dx,y+u*w+dy)
+      slabs.lineTo(x+dx,y+dy);slabs.closePath()
+    }
+  }
+  return {seams,slabs}
+}
 export function paving(c,scene,detail){
   const p=scene.network
-  line(c,p,'#aab5ac',3.24)
-  line(c,p,'#f9faf5',3.07)
+  line(c,p,'#a8b5ae',3.24)
+  line(c,p,'#fffcf6',3.05)
   if(detail<2)return
-  line(c,p,'#c7c9c4',2.93)
-  line(c,p,'#f1f0eb',2.86)
+  line(c,p,'#c7ccc7',2.93)
+  line(c,p,'#f1f0eb',2.84)
   c.lineCap='butt'
-  line(c,p,'#b8bdb882',2.86,[.024,1.396])
-  line(c,p,'#b8bdb882',.022)
-  if(detail>2){
-    line(c,p,'#fffcf761',2.81,[1.34,2.92])
-    line(c,p,'#b5bcb9c9',3.21,[.012,2.828])
+  for(const e of scene.walks){
+    if(e.kind==='cross')continue
+    const {seams,slabs}=e.joints??=joints(e)
+    c.fillStyle='#fffcf767';c.fill(slabs)
+    line(c,seams,'#9da9a560',.019)
   }
   c.lineCap='round'
 }
-function bench(c,x,y,angle,d){
-  at(c,x,y,angle+(d<0?Math.PI:0))
-  c.translate(0,1.99)
+function bench(c,x,y,angle){
+  at(c,x,y,angle)
+  box(c,-1.13,-.54,2.26,1.08,.12,'#dadcd4','#f2f1e9',.04)
   box(c,-.79,-.26,1.92,.75,.12,'#273b4442')
   box(c,-.9,-.35,1.8,.7,.055,'#3b4c52')
   for(let i=0;i<4;i++)box(c,-.94,i*.164-.34,1.88,.145,.028,i%2?'#c28b61':'#d69c69')
@@ -40,19 +61,18 @@ function cover(c,x,y){
   for(const s of [-1,1])dot(c,x+s*.21,y,.021,'#455863')
 }
 export function streetFurniture(c,scene){
-  for(const [x,y] of scene.bus){
-    box(c,x-3.5,y,7.3,1.98,.12,'#6f7f8844')
-    box(c,x-3.6,y-.57,7,1.56,.12,'#bed2d6','#819098',.1)
-    box(c,x-3.6,y-.56,7,.38,.04,'#fff')
-    for(let i=-3;i<4;i++)seg(c,x+i,y-.54,x+i,y+.98,'#f8f8f8',.07)
-  }
-  for(const {id,line,length,kind} of scene.walks){
-    if(kind==='cross'||length<13)continue
-    for(let d=5+id%13,j=0;d<length-5;d+=22,j++){
-      const p=along(line,d),i=(j+id)%6
-      if(i===2||i===4)grate(c,p.x,p.y,p.angle)
-      if(i===3)cover(c,p.x+.58*Math.sin(p.angle),p.y-.58*Math.cos(p.angle))
-      if(i===1)bench(c,p.x,p.y,p.angle,id%2?1:-1)
+  for(const [x,y,a,type] of scene.furniture){
+    if(type===0)bench(c,x,y,a)
+    else if(type===1)grate(c,x,y,a)
+    else if(type===2)cover(c,x,y)
+    else{
+      at(c,x,y,a)
+      box(c,-3.04,-.43,6.6,1.9,.18,'#35465842')
+      box(c,-3.2,-.91,6.4,1.82,.14,'#adc9ce','#82959e',.11)
+      box(c,-3.18,-.9,6.36,.33,.06,'#fbfff7')
+      for(let j=-2;j<3;j++)seg(c,1.04*j,-.58,1.04*j,.9,'#efffff',.075)
+      box(c,-3.1,-.28,.6,.85,.04,'#5478a1')
+      c.restore()
     }
   }
 }
@@ -78,15 +98,15 @@ export function vehicle(c,car,night,dir,k){
     box(c,-w,-h,2*w,2*h,h*.4,night?'#ffebc5':bus?'#5e939e':'#f9faf7c2')
     c.restore();return
   }
-  if(night){
-    poly(c,[w,-1,w+11,-2.5,w+11,2.5,w,1],'#ffedaa54')
-    seg(c,w,-.9,w,.9,'#fffae0',.85)
-  }
   box(c,.39-w,.49-h,2*w,2*h,.45,'#13283d4f')
-  box(c,-w,-h,2*w,2*h,.5,color)
+  box(c,-w,-h,2*w,2*h,.43,color,k>8?'#26303a48':null,.055)
   box(c,.77-w,.11-h,2*w-1.6,h*2-.22,.34,'#374655')
   box(c,1.25-w,.22-h,2*w-2.85,h*2-.44,.17,bus?'#f6f7ee':color)
   if(k>9&&!bus){
+    box(c,-1.03,-.7,1.8,1.4,.15,gradient(c,0,-.7,.3,.7,'#ffffff2e','#0f2a3514'))
+    poly(c,[.73,-.69,1.33,-.77,1.42,-.49,1.42,.49,1.33,.77,.73,.69],'#34465a')
+    seg(c,1.62,-.54,1.83,-.4,'#ffffff63',.047)
+    seg(c,1.62,.54,1.83,.4,'#10172236',.047)
     for(const d of [-1,1]){
       seg(c,-1,d*.71,.69,d*.71,'#ffffff3b',.06)
       seg(c,.15,d*.79,.15,d*.94,color,.17)
@@ -96,11 +116,32 @@ export function vehicle(c,car,night,dir,k){
   }
   if(k>6){
     for(const d of [-1,1]){
-      box(c,w-.26,d*(h-.26)-.17,.23,.34,.06,'#fffae4')
-      box(c,-w,d*(h-.26)-.17,.19,.34,.04,night||car.v<5?'#ff6957':'#b95349')
+      box(c,w-.34,d*(h-.32)-.17,.24,.34,.06,'#fffae4','#92a2a442',.012)
+      box(c,.08-w,d*(h-.32)-.17,.17,.34,.05,night||car.v<5?'#ff6957':'#b95349')
       box(c,w-1.46,d*h-.08,.21,.16,.05,color)
     }
     if(bus)for(let i=-1;i<=1;i++)box(c,i*2.7-.58,-.54,1.16,1.08,.12,'#c7cfd2')
+  }
+  c.restore()
+}
+
+export function headlights(c,cars,k,brightness){
+  c.save()
+  for(const car of cars){
+    const w=car.bus?5.8:2.29,h=car.bus?.96:.65
+    c.globalAlpha=car.alpha*brightness
+    at(c,car.x,car.y,car.angle+(car.dir<0?Math.PI:0))
+    if(k<1.7)seg(c,w,-.52,w,.52,'#fff8e0',1.72)
+    else{
+      const beam=gradient(c,w,0,w+13,0,'#ffebae83','#ffedb000')
+      for(const d of [-1,1]){
+        const v=d*h
+        poly(c,[w-.21,v-.2,w+13,v-1.6,w+13,v+1.6,w-.21,v+.2],beam)
+        seg(c,w-.19,v-.13,w-.19,v+.13,'#fffad1',.24)
+        seg(c,.15-w,v-.11,.15-w,v+.11,car.v<5?'#ff3335':'#ff6551',.16)
+      }
+    }
+    c.restore()
   }
   c.restore()
 }

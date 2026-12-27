@@ -102,13 +102,12 @@ function streets(line,t,kind,land){
     const coords=t.oneway===-1?pack(line):arr
     roads.push({line:unpack(coords),bridge:t.brunnel==='bridge',rank,width:width2/2,model:!express&&!t.ramp&&t.access!=='no',express})
     raw.roads.push([rank,width2,lanes,one,...coords])
-    if(rank&&line.length>=2&&dist(line[0],line.at(-1))>300)raw.streets.push(['',width2,lanes,one,...coords])
   }else if(k==='rail')raw.rails.push(arr)
 }
 export function landscape(lat,lon,list){
   const [x,y]=project(lat,lon),length=metres(lat)
   const raw={houses:[],water:[],park:[],wood:[],grass:[],play:[],field:[],parking:[],school:[],paving:[],
-    paths:[],roads:[],cross:[],rails:[],bus:[],streets:[],labels:[]}
+    paths:[],roads:[],cross:[],rails:[],bus:[],labels:[]}
   const land={raw,blocks:new Grid(),excluded:new Grid(),roads:[],paths:[],names:[],numbers:[],places:[],waters:[]}
   const seams=[new Set(),new Set()]
   for(const tile of list){

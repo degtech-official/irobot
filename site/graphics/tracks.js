@@ -1,18 +1,18 @@
 import {city,along,start,diners} from '../core/city.js'
 import {routes,other,trace} from '../core/map.js'
-import {clamp,at,dot,box,poly,motion} from './paint.js'
+import {clamp,at,dot,box,poly,motion,curve,TAU} from './paint.js'
 import {red,white,ink,green} from './symbols.js'
 
 function append(p,e,at,s=0){
   if(e.a===at){
     for(let i=1;i<e.line.length;i++){
       const q=e.line[i]
-      if(q.s>s)p.lineTo(q.x,q.y)
+      if(q.s>s)p.push(q)
     }
   }else{
     for(let i=e.line.length-2;i>=0;i--){
       const q=e.line[i]
-      if(q.s<e.length-s)p.lineTo(q.x,q.y)
+      if(q.s<e.length-s)p.push(q)
     }
   }
 }
@@ -29,15 +29,27 @@ function stroke(c,path,col,w,dash,offset=0){
 }
 function delivery(c,points,net,r,o,fade,q,t,poses,k){
   const {edges}=net
-  const path=new Path2D()
   let from=r?.at??o.from
   const p=r?poses[r.n]:points[from]
-  path.moveTo(p.x,p.y)
+  const steps=[p]
   if(r)from=p.at
-  if(r&&p.edge>=0){append(path,edges[p.edge],from,p.progress);from=other(edges[p.edge],from)}
-  if(r)extend(edges,path,from,net.path(from,r.goal))
-  if(o&&(!r||r.mode==='pickup'))extend(edges,path,o.from,net.path(o.from,o.to))
+  if(r&&p.edge>=0){append(steps,edges[p.edge],from,p.progress);from=other(edges[p.edge],from)}
+  if(r)extend(edges,steps,from,net.path(from,r.goal))
   const boost=o?.boost
+  if(o&&(!r||r.mode==='pickup')){
+    const next=[points[o.from]]
+    extend(edges,next,o.from,net.path(o.from,o.to))
+    if(r&&steps.length>1){
+      c.globalAlpha=fade*.78
+      const leg=curve(next),ink=boost?green:red
+      if(k>12)stroke(c,leg,ink,clamp(2/k,.038,.12),[.14,.36])
+      else{
+        stroke(c,leg,white,5.1*q)
+        stroke(c,leg,ink,3.35*q,[2*q,7*q])
+      }
+    }else steps.push(...next.slice(1))
+  }
+  const path=curve(steps)
   c.globalAlpha=fade
   if(k>12){
     const width=clamp(2.5/k,.045,.16)
@@ -65,9 +77,9 @@ const paths=new WeakMap()
 function linePath({points,edges},track){
   let p=paths.get(track.lane)
   if(!p){
-    const a=points[track.from]
-    p=new Path2D();p.moveTo(a.x,a.y)
-    extend(edges,p,track.from,track.lane)
+    const steps=[points[track.from]]
+    extend(edges,steps,track.from,track.lane)
+    p=curve(steps)
     paths.set(track.lane,p)
   }
   return p
@@ -86,6 +98,7 @@ function laneBorders(map,track){
   path.push(map.points[from])
   pair=new Path2D()
   for(const dir of [-1,1]){
+    const border=[]
     let ux,uy
     for(let i=0;i<path.length;i++){
       const p=path[i],next=path[i+1]
@@ -94,10 +107,10 @@ function laneBorders(map,track){
       ux??=x;uy??=y
       const w=dir*.65/Math.max(.58,1+x*ux+y*uy)
       const a=p.x-w*(y+uy),b=p.y+w*(x+ux)
-      if(i)pair.lineTo(a,b)
-      else pair.moveTo(a,b)
+      border.push({x:a,y:b})
       ux=x;uy=y
     }
+    pair.addPath(curve(border,.8))
   }
   borders.set(track.lane,pair)
   return pair
@@ -112,7 +125,7 @@ function express(c,map,track,q,t,k,ghost=false,color=red){
   stroke(c,p,'#631c303f',14*q)
   stroke(c,p,white,12*q)
   stroke(c,p,ghost?'#fe4252':color,8.5*q)
-  stroke(c,p,'#ffffffcd',2.7*q,[8*q,21*q],-(t*38%30)*q)
+  stroke(c,p,'#ffffffcd',2.7*q,[8*q,21*q],-(t*38%29)*q)
   for(const i of [track.from,track.to]){
     const a=points[i]
     dot(c,a.x,a.y,9*q,white,color,4*q)
@@ -154,6 +167,29 @@ function guide(c,map,q,t){
     at=other(edges[id],at);d-=e.length
   }
 }
+const guides=new WeakMap()
+function anchors(c,points,q){
+  let grid=guides.get(points)
+  if(grid?.q!==q){
+    const step=26*q,cells=new Map(),path=new Path2D()
+    outer:for(const p of points){
+      const x=Math.floor(p.x/step),y=Math.floor(p.y/step)
+      for(let j=y-1;j<=y+1;j++)for(let i=x-1;i<=x+1;i++){
+        const a=cells.get(i+j*32768)
+        if(a)for(const d of a)if((d.x-p.x)**2+(d.y-p.y)**2<step*step)continue outer
+      }
+      const key=x+y*32768,cell=cells.get(key)
+      if(cell)cell.push(p)
+      else cells.set(key,[p])
+      path.moveTo(p.x+3.2*q,p.y)
+      path.arc(p.x,p.y,3.2*q,0,TAU)
+    }
+    grid={q,path}
+    guides.set(points,grid)
+  }
+  c.fillStyle=white;c.fill(grid.path)
+  stroke(c,grid.path,'#565b72b5',1.4*q)
+}
 export function tracks(c,g,ui,focus,k,t,poses,rot){
   const map=city(g),{points,edges}=map,q=clamp(k**.2*.73,.55,1.08)/k
   if(g.closed>=0)barrier(c,edges[g.closed],q,k,rot)
@@ -168,12 +204,10 @@ export function tracks(c,g,ui,focus,k,t,poses,rot){
   }
   if(ui.guide&&!drawing)guide(c,map,q,t)
   if(!drawing)return
-  const dots=[]
-  for(let i=0;i<points.length;i++){
-    const p=points[i],on=i===ui.source||i===ui.target
-    if(!on&&dots.some(d=>(d.x-p.x)**2+(d.y-p.y)**2<(26*q)**2))continue
-    dots.push(p)
-    dot(c,p.x,p.y,(on?9:3.2)*q,on?red:white,on?white:'#565b72b5',(on?3:1.4)*q)
+  anchors(c,points,q)
+  for(const id of [ui.source,ui.target]){
+    const p=points[id]
+    if(p)dot(c,p.x,p.y,9*q,red,white,3*q)
   }
   if(ui.preview)express(c,map,ui.preview,q,t,k,true)
 }

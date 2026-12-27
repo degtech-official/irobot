@@ -41,6 +41,21 @@ export function viewport(canvas){
   const c=canvas.getContext('2d',{alpha:false}),city=ambience()
   const header=document.querySelector('header'),dock=document.querySelector('#dock'),rate=document.querySelector('#rate')
   const ruler=document.querySelector('#ruler')
+  const obstacles=document.querySelectorAll('#zoom,#notice,#fleet,#sos,#strip>.pill'),panels=[]
+  const overlays=[header,dock,rate,ruler.parentNode,document.querySelector('#toast')],masks=[]
+  function reserve(){
+    function include(el,list){
+      const {x,y,width,height}=el.getBoundingClientRect()
+      if(width&&height)list.push({x:x+width/2,y:y+height/2,rx:width/2+4,ry:height/2+4})
+    }
+    panels.length=masks.length=0
+    for(const el of obstacles)include(el,panels)
+    masks.push(...panels)
+    for(const el of overlays)include(el,masks)
+    dirty=true
+  }
+  const observer=new ResizeObserver(reserve)
+  for(const el of [...obstacles,...overlays])observer.observe(el)
   const hits=[],fx=[],poses=[],districtMap=districtLayer(),handoff=visits()
   let bg,pending,points=[],sitesText=[],area=-1,drawnTick=-1
   let w=1,h=1,pixel=1,rot=false,k=1,base,zoom=1,ox=0,oy=0,ceil=0,floor=0,small,tex=0
@@ -68,6 +83,7 @@ export function viewport(canvas){
     small=w<700||h<540
     ceil=header.getBoundingClientRect().bottom+(h<=540&&w>h?14:small?50:58)
     floor=Math.min(dock.getBoundingClientRect().top,rate.getBoundingClientRect().top)-6
+    reserve()
     rot=w<h*.88
     base=Math.max(.16,Math.min((w-8)/(rot?H:W),(floor-ceil)/(rot?W:H)))
     fit()
@@ -163,9 +179,16 @@ export function viewport(canvas){
     let best=null,low=Infinity
     for(const a of hits){
       if(markers===true?a.type==='bot':markers&&markers!==a.type)continue
-      const d=Math.hypot(x-a.x,y-a.y)
-      if(d>a.r)continue
-      const score=d/a.r+a.rank
+      let score
+      if(a.rx){
+        if(Math.abs(x-a.x)>a.rx||Math.abs(y-a.y)>a.ry)continue
+        score=a.rank
+      }else{
+        const r=markers&&a.type!=='bot'?Math.max(a.r,mobile.matches?28:25):a.r
+        const d=Math.hypot(x-a.x,y-a.y)
+        if(d>r)continue
+        score=d/r+a.rank
+      }
       if(score<=low){low=score;best=a}
     }
     return best
@@ -188,31 +211,46 @@ export function viewport(canvas){
   }
   function hot(type,id){return hover?.type===type&&hover.id===id}
   function register(type,id,node,x,y,r,rank=0){
-    hits.push({type,id,node,x,y,r:Math.max(r,mobile.matches?21:15),rank})
+    const hit={type,id,node,x,y,r:Math.max(r,mobile.matches?21:15),rank}
+    hits.push(hit)
+    return hit
   }
-  const marks=[],labels=[]
+  function labelTarget({type,id,node},x,y,rx,ry){
+    hits.push({type,id,node,x,y,rx,ry,rank:.12})
+  }
+  const marks=[],labels=[],boxes=[],bodies=[]
+  function branches(node){
+    if(k>19)return []
+    const {edges}=district(area)
+    return points[node].links.map(({id})=>{
+      const e=edges[id],s=Math.min(e.length,32/k)
+      const q=along(e.line,e.a===node?s:e.length-s)
+      const x=q.x-points[node].x,y=q.y-points[node].y,d=Math.hypot(x,y)||1
+      return rot?{x:-y/d,y:x/d}:{x:x/d,y:y/d}
+    })
+  }
   function spot(type,id,node,z,size){
-    const p=pin(node),offset=clamp(k-9,0,138)*(type==='base'?1.25:.85)
-    if(!inside(p.x,p.y-offset,90))return null
+    const p=pin(node),offset=clamp(k-9,0,162)*(type==='base'?1.42:.88)
+    if(!inside(p.x,p.y-offset,80))return null
     const radius=(type==='order'?23:type==='shop'?25:29)*z
-    const mark=k<2.8?place(p,radius,30*z,marks,w,ceil,floor):{x:p.x,y:p.y-z*30-offset,r:radius,angle:0,length:30*z}
+    const q={x:p.x,y:p.y-offset}
+    const mark=place(q,radius,30*z,marks,w,ceil,floor,panels,branches(node))
     const {x,y}=mark
     if(offset>0){
-      const end=p.y-.6*offset
-      seg(c,x,y,x,end,white,3)
-      seg(c,x,y,x,end,ink,1)
+      const end=p.y-.73*offset
+      seg(c,q.x,q.y,q.x,end,white,3)
+      seg(c,q.x,q.y,q.x,end,ink,1)
     }
     mark.scale=size
     marks.push(mark)
-    register(type,id,node,x,y,radius)
-    register(type,id,node,p.x,p.y,14*z,.38)
+    mark.hit=register(type,id,node,x,y,radius)
+    register(type,id,node,q.x,q.y,14*z,.38)
     return mark
   }
   function caption(mark,text,color,priority,size=small?11:13){
     labels.push({mark,text,color,priority,size})
   }
   function stops(g,ui,t,z,density=0){
-    marks.length=labels.length=0
     if(g.closed>=0){
       const e=district(g.area).edges[g.closed]
       marks.push({...project(along(e.line,e.length*.5)),r:Math.max(10,12*k**.2)})
@@ -227,6 +265,7 @@ export function viewport(canvas){
       at(c,x,y);c.scale(size,size)
       if(ui.guide||((ui.tool==='transfer'||ui.tool==='buy')&&canAdd(g,node)&&node!==ui.origin))ring(c,0,0,33,ui.guide?red:white,t)
       station(c,'base',0,team.length,n,mark)
+      marks.push({x:x+22*size,y:y-19*size,r:11*Math.max(.7,size)})
       c.restore()
       if(ui.guide||chosen||k>2.9){
         const name=sitesText[sites.indexOf(node)]
@@ -242,6 +281,7 @@ export function viewport(canvas){
       at(c,x,y);c.scale(size,size)
       if(node===wave&&(ui.guide||g.tick/HZ%PERIOD<4))ring(c,0,0,29,ui.guide?red:'#ff6507',t)
       station(c,'shop',index,count,0,mark)
+      if(count)marks.push({x:x+22*size,y:y-19*size,r:11*Math.max(.7,size)})
       c.restore()
       if(chosen||k>2.15||node===wave&&(!small||ui.guide||zoom>1.1))
         caption(mark,menus[index],ink,chosen?4:node===wave?3:1)
@@ -257,6 +297,7 @@ export function viewport(canvas){
       if(ui.tool==='turbo'&&!o.boost||risk||o.star&&!o.boost)ring(c,0,0,26,risk?red:ui.tool==='turbo'?white:gold,t)
       home(c,left/o.ttl,o.star,o.boost,risk,Math.ceil(secondsAt1x(o.left)),!o.bot,mark)
       c.restore()
+      if(o.star||!o.bot)marks.push({x:x+17*size,y:y-17*size,r:12*Math.max(.54,size)})
       const delta=ui.preview?.shifts[o.id]
       if(delta!=null&&(!density||!small||Math.abs(delta)>1.2)){
         const seconds=Math.max(1,Math.round(Math.abs(delta)*TIME_SCALE))
@@ -267,20 +308,21 @@ export function viewport(canvas){
         caption(mark,arrival+' / '+Math.ceil(secondsAt1x(o.left))+' с',risk?red:ink,chosen?4:2,12)
       }
     }
-    captions(c,labels,marks,w,ceil-3,floor)
   }
   function sitesLayer(g,t,z){
     for(let j=0;j<sites.length;j++){
       const node=sites[j]
       if(!canBuild(g,node))continue
       const {x,y}=pin(node),chosen=hot('site',node)
-      register('site',node,node,x,y,30*z,-.45)
+      const hit=register('site',node,node,x,y,30*z,-.45)
       at(c,x,y);c.scale(z,z);ring(c,0,0,26,white,t)
       plus(c,chosen);c.restore()
-      if(chosen||!small)tag(c,x,y+34*z,sitesText[j],white,violet,12)
+      const mark={x,y,r:24*z,hit}
+      marks.push(mark)
+      if(chosen||!small)caption(mark,sitesText[j],violet,chosen?6:3,12)
     }
   }
-  function bots(g,ui,t,density,night){
+  function bots(g,ui,t,density,night,urgent=false){
     const length=bodyLength(k)
     const draw=r=>{
       const tracked=tracking===r.n,chosen=hot('bot',r.n)||tracked
@@ -297,20 +339,27 @@ export function viewport(canvas){
       at(c,x,y)
       rover(c,r,p,p.direction+(rot?Math.PI/2:0),t,l,fast,chosen,night)
       c.restore()
-      register('bot',r.n,-1,x,y,.57*l,r.wait?-.8:.03+density*.12)
+      const body={x,y,r:Math.max(.66*l,8)}
+      bodies.push(body)
+      body.hit=register('bot',r.n,-1,x,y,.57*l,r.wait?-.8:(k<13?.26:.03)+density*.12)
       if(r.wait){
         const u=Math.max(0,.64*l-9)
         at(c,x,y-u+7);c.scale(.79,.79);warning(c,t);c.restore()
         register('bot',r.n,-1,x,y-u-21,16,-.65)
-        if(!small&&!tracked)tag(c,x,y-u-48,'Застрял!',white,red)
-      }else if(!tracked&&(chosen||k>3.1&&k<29))tag(c,x,y-.7*l-17,num(r.n)+(chosen?' · Следить':''),white,ink,11)
+        const alert={x,y:y-u-21,r:14,hit:body.hit}
+        bodies.push(alert)
+        if(!small&&!tracked)caption(alert,'Застрял!',red,5,12)
+      }else if(!tracked&&(chosen||k>3.1&&k<29))caption(body,num(r.n)+(chosen?' · Следить':''),ink,chosen?5:0,11)
+    }
+    if(urgent){
+      for(const r of g.robots)if(r.wait&&r.n!==tracking)draw(r)
+      if(tracking)draw(g.robots[tracking-1])
+      return
     }
     for(const r of g.robots)if(!r.wait&&r.n!==tracking&&(!ui.guide||r.edge>=0)){
       if(r.mode==='idle'||r.mode==='charge'){if(k<18)continue}
       draw(r)
     }
-    for(const r of g.robots)if(r.wait&&r.n!==tracking)draw(r)
-    if(tracking)draw(g.robots[tracking-1])
   }
   function emit(g,events,now){
     for(const e of events){
@@ -374,7 +423,7 @@ export function viewport(canvas){
     c.translate(ox,oy);c.scale(k,k)
     if(rot){c.translate(H,0);c.rotate(Math.PI/2)}
     districtMap(c,bg,g.area,k,pixel,rect.x,rect.y,rect.w,rect.h,!!flight)
-    city(c,g,k,rot,frame,poses,rect,!!tracking)
+    city(c,g,k,rot,frame,poses,rect,!!tracking,masks)
     if(ui.guide||ui.tool){
       c.fillStyle=ui.guide?'#ffffff49':'#1c243742'
       c.fillRect(left,top,tw,th)
@@ -391,17 +440,22 @@ export function viewport(canvas){
     const density=clamp((g.robots.length-6)/14,0,1)*clamp((1.12-k)/.82,0,1)
     const normal=stopScale(k,small)
     const z=ui.guide?Math.max(small?.71:.82,normal):stopScale(k,small,density)
-    if(ui.tool==='build'){
-      c.globalAlpha=.5
-      stops(g,ui,t,z,density);bots(g,ui,t,density,light>.46)
-      c.globalAlpha=1
+    marks.length=labels.length=boxes.length=bodies.length=0
+    boxes.push(...panels)
+    const building=ui.tool==='build'
+    if(building||['turbo','buy','transfer'].includes(ui.tool))c.globalAlpha=.46
+    if(k<13)bots(g,ui,t,density,light>.46)
+    if(!building)c.globalAlpha=1
+    stops(g,ui,t,z,density)
+    if(k>=13)bots(g,ui,t,density,light>.46)
+    c.globalAlpha=1
+    if(building){
+      labels.length=0
       sitesLayer(g,t,Math.max(normal,small?.63:.74))
-    }else if(['turbo','buy','transfer'].includes(ui.tool)){
-      c.globalAlpha=.42;bots(g,ui,t,density,light>.46);c.globalAlpha=1
-      stops(g,ui,t,z,density)
-    }else{
-      stops(g,ui,t,z,density);bots(g,ui,t,density,light>.46)
     }
+    bots(g,ui,t,density,light>.46,true)
+    marks.push(...bodies)
+    captions(c,labels,marks,w,ceil-3,floor,boxes,labelTarget)
     handoff.parcels(c,poses,k,rot,project)
     effects(now)
     over(px,py)

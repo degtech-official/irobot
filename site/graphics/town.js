@@ -24,13 +24,21 @@ function ground(c,scene,detail){
 }
 function curb(c,scene,detail){
   const {roads,paths,network}=scene
-  const roadPaint=detail?['#c6cbcd','#a5afb8','#97a4b3']:['#ced4d4','#aeb9c4','#9baab9']
+  const roadPaint=detail?['#c7cdce','#afb9c0','#a2aeb9']:['#d2d8d6','#b7c1c6','#a5b1bc']
   for(let r=0;r<3;r++)for(const road of roads)if(road.rank===r){
     const {path:p,width:w}=road
     if(r)line(c,p,'#f8f8f4',w+2.25)
-    if(detail)line(c,p,'#a2acb0',w+.42)
+    if(detail)line(c,p,'#acb8b9',w+.34)
   }
   for(const {rank,path,width} of roads)line(c,path,roadPaint[rank],width)
+  for(const {p} of scene.rails){
+    if(!detail)line(c,p,'#8895988c',1.25)
+    else{
+      line(c,p,'#949e9e9c',2.24,[.19,.67])
+      line(c,p,'#7e898e',1.62)
+      line(c,p,'#c7cdcb',1.39)
+    }
+  }
   if(detail){
     c.lineCap='butt'
     for(const {rank,width,lanes,one,line:track,length} of roads){
@@ -55,35 +63,27 @@ function curb(c,scene,detail){
     }
     c.lineCap='round'
     parked(c,scene,detail)
-    line(c,paths,'#f4f3ef',1.82)
+    line(c,paths,'#f8f7f1bc',1.57)
     line(c,scene.crossings,'#efece6',2.8)
     paving(c,scene,detail)
   }else{
-    line(c,paths,'#fbfbf880',1.6)
-    line(c,network,'#adc0ae8a',5.05)
-    line(c,network,'#ffffff',3.76)
+    line(c,paths,'#fbfbf874',1.35)
+    line(c,network,'#adc0ae75',4.72)
+    line(c,network,'#ffffff',3.41)
   }
   for(const [x,y,a,w] of scene.cross){
     at(c,x,y,a)
-    box(c,-2.62,-w/2,5.24,w,0,'#9aa7b0')
-    for(let j=.67;j<w;j+=1.34)box(c,-2.2,j-w/2-.34,4.4,.65,.045,'#fcfcf6')
-    if(detail)for(const d of [-1,1]){
-      const v=(w*.5+.32)*d
-      box(c,-2.2,v-.32,4.4,.64,.04,'#ebc36b')
-      if(detail>2)for(let i=-2.1;i<2.2;i+=.17)seg(c,i,v-.21,i,v+.21,'#c79236',.034)
+    const n=Math.max(2,Math.round(w/1.26)),step=w/n
+    box(c,-2.36,-w/2,4.72,w,.04,'#a3afb7')
+    for(let i=0;i<n;i++)box(c,-2.08,(i+.24)*step-w/2,4.16,step*.52,.04,'#fdfcf5')
+    if(detail>1)for(const d of [-1,1]){
+      const v=(w*.5+.34)*d
+      box(c,-1.62,v-.25,3.24,.5,.04,'#e4be6c')
+      if(detail>2)for(let i=-1.52;i<1.6;i+=.16)seg(c,i,v-.15,i,v+.15,'#b4843e',.029)
     }
     c.restore()
   }
   if(detail>1)streetFurniture(c,scene)
-}
-function lamps(scene){
-  scene.lights.length=0
-  for(const {line,length,width} of scene.streets){
-    for(let d=11;d<length;d+=40){
-      const p=along(line,d),h=width*.5+1
-      scene.lights.push([p.x-h*Math.sin(p.angle),p.y+h*Math.cos(p.angle)])
-    }
-  }
 }
 function paint(c,scene,detail){
   c.lineCap=c.lineJoin='round'
@@ -97,7 +97,6 @@ export function town(c,area=0){
   const scene=layout(area)
   plant(scene)
   paint(c,scene,0)
-  lamps(scene)
   return scene
 }
 
@@ -106,7 +105,7 @@ export function districtLayer(){
   let buffer,region=-1,l,t,r,b,res,level=0
   return (c,bg,area,k,pixel,x,y,w,h,transition)=>{
     const detail=k<1.98?0:k<5.4?1:k<17?2:3
-    if(!detail||transition&&k<6){
+    if(!detail||transition&&k<4){
       c.drawImage(bg,left,top,tw,th)
       return
     }
@@ -153,7 +152,7 @@ export function render(area,res){
     if(data&&!data.cancelled){
       const scene=layout(area)
       scene.lights=data.lights;scene.windows=data.windows
-      scene.trees=data.trees;scene.cars=data.cars
+      scene.trees=data.trees;scene.cars=data.cars;scene.furniture=data.furniture
     }
     return data?.pic
   })

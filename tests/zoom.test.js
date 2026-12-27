@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {create,buy,line,step} from '../site/core/game.js'
-import {len} from '../site/core/city.js'
+import {len,city,along} from '../site/core/city.js'
 import {positions,bodyLength,stopScale} from '../site/graphics/couriers.js'
 import {savedTime} from '../site/ui/panels.js'
 
@@ -39,6 +39,21 @@ test('Четыре робота занимают отдельные площад
       step(g)
     }
   }
+})
+test('Встречные курьеры разъезжаются на тротуаре без сдвига игрового маршрута',()=>{
+  const g=create(43,1),poses=[]
+  const e=city(g).edges.find(e=>e.length>25&&e.kind==='walk'&&e.a>14&&e.b>14)
+  const s=e.length/2,p=along(e.line,s)
+  for(const [i,r] of g.robots.slice(0,2).entries()){
+    Object.assign(r,p,{mode:'drop',at:i?e.a:e.b,edge:e.id,progress:s})
+  }
+  const before=JSON.stringify(g)
+  positions(g,0,poses,124,.02)
+  assert(len(poses[1],poses[2])>.85)
+  assert(len(poses[1],p)<.5&&len(poses[2],p)<.5)
+  positions(g,0,poses,1,.02)
+  assert.equal(len(poses[1],poses[2]),0)
+  assert.equal(JSON.stringify(g),before)
 })
 test('Длительность и экономия в интерфейсе считаются на скорости 1×',()=>{
   assert.equal(savedTime({saved:1.75}),'7 с')

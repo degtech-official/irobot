@@ -12,6 +12,7 @@ export function dockAngle(g,node){
 function bay(g,r,p){
   const base=city(g).points[r.home],d=len(p,base)
   if(d>=2.6||r.mode==='drop')return
+  p.parked=true
   const i=g.robots.filter(b=>b.home===r.home&&b.n<r.n).length
   const [u,v]=dock(i),a=dockAngle(g,r.home),f=1-d/2.6
   p.x+=f*(u*Math.cos(a)-v*Math.sin(a))
@@ -24,18 +25,40 @@ function tangent(p,e){
   const a=along(e.line,s-.52),b=along(e.line,s+.52)
   return Math.atan2(b.y-a.y,b.x-a.x)+(alongEdge?0:Math.PI)
 }
+function passing(poses,k){
+  for(let i=1;i<poses.length;i++){
+    const a=poses[i]
+    if(a.edge<0||a.parked)continue
+    for(let j=1;j<i;j++){
+      const b=poses[j]
+      if(b.edge<0||b.parked||Math.abs(a.x-b.x)>4||Math.abs(a.y-b.y)>4)continue
+      const d=Math.hypot(a.x-b.x,a.y-b.y),dot=Math.cos(a.angle-b.angle)
+      if(d>4||Math.abs(dot)<.79||a.edge!==b.edge&&d>1.3)continue
+      const shift=clamp((4-d)/2.75,0,1)*clamp((k-13)/6,0,1)*.46
+      if(shift>Math.abs(a.lane))a.lane=shift
+      if(shift>Math.abs(b.lane))b.lane=dot<0?shift:-shift
+    }
+  }
+  for(let i=1;i<poses.length;i++){
+    const p=poses[i]
+    if(!p.lane)continue
+    p.x-=Math.sin(p.angle)*p.lane;p.y+=Math.cos(p.angle)*p.lane
+  }
+}
 export function positions(g,phase,poses,k,dt){
   const {edges}=city(g)
   for(const r of g.robots){
-    const p=poses[r.n]??={},x=p.x,y=p.y,prev=p.direction
+    const p=poses[r.n]??={},x=p.lastX,y=p.lastY,prev=p.direction
     sample(g,r,phase,p)
-    p.happy=p.loading=false
+    p.happy=p.loading=p.parked=false
+    p.lane=0
     if(p.edge>=0)p.angle=tangent(p,edges[p.edge])
     if(k>13)bay(g,r,p)
     const a=prev??p.angle,d=p.angle-a
     p.direction=motion?.matches||dt>.28||!dt?p.angle:a+Math.atan2(Math.sin(d),Math.cos(d))*(1-Math.exp(-dt*(k<14?17:10)))
-    if(x!=null)p.travel=(p.travel+Math.hypot(x-p.x,y-p.y))%100
-    else p.travel=0
+    p.travel=x==null?0:(p.travel+Math.hypot(x-p.x,y-p.y))%100
+    p.lastX=p.x;p.lastY=p.y
   }
   poses.length=g.robots.length+1
+  if(k>13)passing(poses,k)
 }

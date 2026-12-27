@@ -93,7 +93,7 @@ p{color:#464953;font-size:15px;line-height:1.45;margin:10px 0}
 }
 @media(max-height:540px) and (orientation:landscape){
 .wide{display:none}.tall{display:block}
-.across .tall{d:path("M190 410H151Q103 410 103 362V213Q103 164 152 164H520Q570 164 570 213V260Q570 310 620 310H1360")}
+.across .tall{d:path("M190 410H151Q103 410 103 362V271Q103 222 152 222H520Q570 222 570 272V280Q570 330 620 330H1360")}
 .cover{width:min(90%,82vh)}
 }
 #start{overflow-x:hidden}
