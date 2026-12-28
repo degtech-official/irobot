@@ -1,6 +1,7 @@
 import {box,at,dot,seg,poly,surface,rng} from './paint.js'
 import {axis,slab,level} from './projection.js'
 import {line} from './layout.js'
+import {district} from '../core/city.js'
 
 let leaves
 export function lawn(c,scene){
@@ -31,36 +32,69 @@ export function lawn(c,scene){
   c.fillRect(x-1,y-1,w+2,h+2)
   c.restore()
 }
-function joints({line,id}){
+// Split the paving at the bisector of each pair of neighbouring paths.
+function corner(map,id,i,dir){
+  const edge=map.edges[id],line=edge.line
+  const p=line[i],q=line[i+dir],l=Math.abs(q.s-p.s),x=(q.x-p.x)/l,y=(q.y-p.y)/l
+  let left=0,right=0
+  function branch(b){
+    const u=b.x-p.x,v=b.y-p.y,cross=x*v-y*u
+    const cut=Math.abs(cross)/Math.max(.0001,Math.hypot(u,v)-x*u-y*v)
+    if(cross<0)left=Math.max(left,cut)
+    else right=Math.max(right,cut)
+  }
+  if(line[i-dir])branch(line[i-dir])
+  else{
+    const node=i?edge.b:edge.a
+    for(const link of map.points[node].links){
+      const other=map.edges[link.id]
+      if(other.id!==id&&other.kind!=='cross')branch(other.a===node?other.line[1]:other.line.at(-2))
+    }
+  }
+  return [left,right]
+}
+function joints({line,id},map){
   const seams=new Path2D(),slabs=new Path2D(),rand=rng(id+451)
   for(let i=1;i<line.length;i++){
     const a=line[i-1],b=line[i],d=b.s-a.s
-    if(d<1.33)continue
+    if(d<.4)continue
     const u=(b.x-a.x)/d,v=(b.y-a.y)/d
-    const lead=i===1?1.14:.06,end=d-(i===line.length-1?1.14:.06)
-    const n=Math.max(1,Math.round((end-lead)/.719))
-    if(end<=lead)continue
-    const step=(end-lead)/n,dx=u*step,dy=v*step
-    for(const side of [-.7,0,.7]){
-      seams.moveTo(a.x+u*lead-v*side,a.y+v*lead+u*side)
-      seams.lineTo(a.x+u*end-v*side,a.y+v*end+u*side)
+    const [al,ar]=corner(map,id,i-1,1),[br,bl]=corner(map,id,i,-1)
+    const n=Math.max(1,Math.round(d/.719)),step=d/n
+    const joint=(s,w,t,z)=>{
+      seams.moveTo(a.x+u*s-v*w,a.y+v*s+u*w)
+      seams.lineTo(a.x+u*t-v*z,a.y+v*t+u*z)
+    }
+    if(ar){
+      const w=Math.min(1.394,d/(ar+br))
+      joint(0,0,ar*w,w)
+    }
+    if(bl){
+      const w=Math.min(1.394,d/(al+bl))
+      joint(d,0,d-bl*w,-w)
+    }
+    for(const w of [-.7,0,.7]){
+      const lead=w<0?-w*al:w*ar,end=d-(w<0?-w*bl:w*br)
+      if(end>lead)joint(lead,w,end,w)
     }
     for(let j=0;j<=n;j++){
-      const x=a.x+u*lead+j*dx,y=a.y+v*lead+j*dy
-      seams.moveTo(x-v*1.397,y+u*1.397)
-      seams.lineTo(x+v*1.397,y-u*1.397)
+      const s=j===n?d:j*step
+      const l=Math.min(1.394,al?s/al:2,bl?(d-s)/bl:2)
+      const r=Math.min(1.394,ar?s/ar:2,br?(d-s)/br:2)
+      if(l+r>.01)joint(s,-l,s,r)
       if(j===n||rand()>.42)continue
       const w=(Math.floor(rand()*4)-2)*.7
-      slabs.moveTo(x-v*w,y+u*w)
-      slabs.lineTo(x-v*(w+.7),y+u*(w+.7))
-      slabs.lineTo(x-v*(w+.7)+dx,y+u*(w+.7)+dy)
-      slabs.lineTo(x-v*w+dx,y+u*w+dy);slabs.closePath()
+      if(s<Math.max(-w*al,(w+.7)*ar)||d-s-step<Math.max(-w*bl,(w+.7)*br))continue
+      const x=a.x+u*s-v*w,y=a.y+v*s+u*w
+      slabs.moveTo(x,y);slabs.lineTo(x-v*.7,y+u*.7)
+      slabs.lineTo(x-v*.7+u*step,y+u*.7+v*step)
+      slabs.lineTo(x+u*step,y+v*step);slabs.closePath()
     }
   }
   return {seams,slabs}
 }
 export function paving(c,scene,detail){
-  const p=scene.network
+  const p=scene.network,map=district(scene.area)
   if(detail>2){
     at(c,.066,.094)
     line(c,p,'#31453625',3.31)
@@ -74,7 +108,7 @@ export function paving(c,scene,detail){
   c.lineCap='butt'
   for(const e of scene.walks){
     if(e.kind==='cross')continue
-    const {seams,slabs}=e.joints??=joints(e)
+    const {seams,slabs}=e.joints??=joints(e,map)
     c.fillStyle='#fffcf790';c.fill(slabs)
     if(detail>2){
       at(c,.009,.012)
