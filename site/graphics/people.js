@@ -1,10 +1,10 @@
 import {at,dot,box,seg,gradient,TAU} from './paint.js'
 import {axis,slab} from './projection.js'
 
-const clothes=['#507d74','#79a654','#b74e40','#8895a4','#4074bb','#dfa342','#237d96','#bb4468','#77695d','#414959','#724e87','#328562']
+import {outfit,shoe,beanie,baseball,hood} from './wardrobe.js'
+
 const hair=['#382722','#774326','#c97933','#452d24','#b87240','#251e21','#33231f','#ecbb73','#302521','#dad6ca','#42291f','#73472e']
 const skin=['#e6ab83','#e0a37a','#f0b892','#ba7650','#f4be99','#9d5a39','#e2a077','#e9b08c']
-const denim=['#465c70','#303444','#63514d','#284864','#373938']
 
 // A tapered, round-ended limb. All contours wind alike so a single fill casts the shadow.
 function stroke(c,a,b,r,t){
@@ -18,44 +18,8 @@ function limb(c,a,b,r,t,color){
   c.beginPath();stroke(c,a,b,r,t)
   c.fillStyle=color;c.fill()
 }
-function shoe(c,foot,a,id,fine,cos){
-  at(c,...foot)
-  c.scale(1,cos);c.rotate(a)
-  const color=id%4===0?'#ab4b3b':id%4===1?'#ece7d9':'#303740'
-  box(c,-.065,-.054,.253,.108,.053,color,fine?'#f1efe6':null,.012)
-  if(fine){
-    box(c,.084,-.044,.084,.088,.034,'#ffffff25')
-    for(let i=0;i<3;i++)seg(c,.06+i*.018,-.028,.06+i*.018,.028,'#fff9',.008)
-  }
-  c.restore()
-}
-function beanie(c,p,a,fine,color,holiday,lens){
-  at(c,p[0],p[1]-.015*lens.sin)
-  c.scale(1,1-lens.sin*.18)
-  c.rotate(a)
-  const rim=holiday?'#fffaf6':color
-  dot(c,-.012,0,.135,rim,'#132b4829',.01)
-  if(fine){
-    for(let i=0;i<30;i++){
-      const b=TAU*i/30,u=Math.cos(b),v=Math.sin(b)
-      seg(c,-.012+u*.098,v*.098,-.012+u*.127,v*.127,'#2835461a',.007)
-    }
-  }
-  dot(c,-.026,0,.111,gradient(c,-.075,-.115,.04,.16,color,'#233c55'),'#1a375217',.015)
-  dot(c,-.037,0,.098,color)
-  if(fine){
-    for(let i=-1;i<2;i+=2){
-      seg(c,-.106,i*.033,.013,i*.064,'#ffffff2e',.009)
-      seg(c,-.07,i*.043,.047,i*.029,'#ffffff22',.007)
-    }
-  }
-  const x=holiday?-.118:-.063
-  dot(c,x+.01,.015,.057,'#30334632')
-  dot(c,x,0,.054,holiday?'#fff':rim)
-  dot(c,x-.01,-.013,.028,'#ffffff47')
-  c.restore()
-}
-function head(c,p,a,id,tone,shop,fine,lens,hat,holiday){
+function head(c,p,a,id,tone,shop,fine,lens,wear){
+  const {hat,festive}=wear
   const cut=id%6,shade=hair[id%hair.length]
   const {sin,cos}=lens,d=Math.sin(a)
   const v=(u,z)=>[p[0]+u*Math.cos(a),p[1]+u*d*cos-z*sin]
@@ -82,7 +46,12 @@ function head(c,p,a,id,tone,shop,fine,lens,hat,holiday){
       }
     }
   }
-  if(hat)return beanie(c,crown,a,fine,hat,holiday,lens)
+  if(wear.cap){
+    dot(c,...v(-.073,-.015),.095,shade)
+    return baseball(c,crown,a,fine,hat,lens)
+  }
+  if(wear.hood)return hood(c,crown,a,fine,hat)
+  if(hat)return beanie(c,crown,a,fine,hat,festive,lens)
   const cap=shop?'#fffaf1':shade
   at(c,...crown,a)
   if(shop)box(c,.027,-.085,.119,.17,.051,'#fa672c')
@@ -105,9 +74,8 @@ function head(c,p,a,id,tone,shop,fine,lens,hat,holiday){
   }
   c.restore()
 }
-function umbrella(c,x,y,id,a,cos){
+function umbrella(c,x,y,color,a,cos){
   at(c,x,y);c.scale(1,cos);c.rotate(a)
-  const color=clothes[(id+3)%clothes.length]
   dot(c,0,0,.505,color,'#233a4a4b',.012)
   for(let i=0;i<8;i++){
     const u=i*TAU/8,v=u+TAU/8
@@ -130,10 +98,10 @@ function backpack(c,a,bob,lens){
 // Project the joints first so arms can move independently of the torso and reach a parcel.
 export function person(c,x,y,a,id,phase,rain,k,lens,shop=false,reach=0,cal,bend=0){
   const u=Math.cos(a),v=Math.sin(a),{sin,cos}=lens
-  const tone=skin[id%skin.length],coat=shop?'#ee6224':clothes[id%clothes.length]
-  const cold=cal?.season==='winter',festive=cal?.holiday&&(shop||id%3!==0)
-  const hat=cold?(festive?'#da2539':clothes[(id+7)%clothes.length]):null
-  const pants=denim[id%denim.length],walk=phase!=null
+  const wear=outfit(cal,id,shop,rain)
+  const {cold,fall,mild,coat,accent,hat,short,shorts,pants,boots}=wear
+  const tone=skin[id%skin.length],walk=phase!=null,open=rain&&!wear.hood&&!bend
+  const pack=!shop&&id%5===1
   const gait=walk?Math.sin(phase):0,lift=walk?Math.cos(phase):0
   const f=1+(id%7-3)*.016,bob=lift*lift*.038*f
   const point=(s,d,z)=>{
@@ -151,13 +119,12 @@ export function person(c,x,y,a,id,phase,rain,k,lens,shop=false,reach=0,cal,bend=
     c.restore();return
   }
   const fine=k>=44,legs=[],width=.185+id%4*.009
-  const short=!cold&&!rain&&!shop&&id%3===0,pack=!shop&&id%5===1
   const shade=(s,d,z)=>[s*u-v*d+.235*z,(s*v+u*d+.32*z)*cos]
   const length=.32,hipShadow=shade(0,0,.9),shoulderShadow=shade(.04,0,1.41)
   c.beginPath()
   stroke(c,hipShadow,shoulderShadow,.144,.186)
   stroke(c,shoulderShadow,shade(.061,0,1.67),.097,.12)
-  if(rain){
+  if(open){
     const p=shade(.085,.027,1.91)
     c.moveTo(p[0]+.505,p[1]);c.ellipse(...p,.505,.505*cos,0,0,TAU)
   }
@@ -172,16 +139,29 @@ export function person(c,x,y,a,id,phase,rain,k,lens,shop=false,reach=0,cal,bend=
     stroke(c,shade(.04,width*s,1.39),q,.077,.045)
   }
   c.fillStyle=rain?'#23353e21':'#23353e38';c.fill()
-  for(const {foot,s} of legs)shoe(c,foot,a+s*.065,id,fine,cos)
   legs.sort((a,b)=>a.foot[1]-b.foot[1])
-  for(const {hip,knee,foot} of legs){
-    limb(c,foot,knee,.046,.066,pants)
-    limb(c,hip,knee,.091,.068,pants)
+  for(const {hip,knee,foot,s} of legs){
+    const shoeAngle=a+s*.065
+    const ankle=foot.map((x,i)=>x*.75+knee[i]*.25)
+    const toe=(ankle[0]-foot[0])*Math.cos(shoeAngle)+(ankle[1]-foot[1])*Math.sin(shoeAngle)
+    if(toe<=0)shoe(c,foot,shoeAngle,id,fine,cos,boots)
+    limb(c,foot,knee,.046,.066,shorts?tone:pants)
+    if(shorts){
+      const hem=hip.map((x,i)=>x*.29+knee[i]*.71)
+      limb(c,hip,knee,.082,.061,tone)
+      limb(c,hip,hem,.094,.084,pants)
+    }else limb(c,hip,knee,.091,.068,pants)
+    if(shorts||boots){
+      const shaft=boots?(id%2?'#603f31':'#2e303c'):'#fff9ef'
+      limb(c,foot,ankle,boots?.056:.041,boots?.059:.048,shaft)
+      if(fine&&shorts)seg(c,ankle[0]-.042*v,ankle[1]+.042*u*cos,ankle[0]+.042*v,ankle[1]-.042*u*cos,'#35577a8a',.009)
+    }
+    if(toe>0)shoe(c,foot,shoeAngle,id,fine,cos,boots)
     if(fine)limb(c,knee,hip,.064,.09,'#ffffff0d')
   }
-  const waist=point(.006,0,.92+bob),chest=point(.04,0,1.402+bob)
+  const waist=point(.006,0,(fall?.725:.92)+bob),chest=point(.04,0,1.402+bob)
   const arm=s=>{
-    const hold=rain&&s===1?1:reach,d=-s*gait*(1-hold)
+    const hold=open&&s===1?1:reach,d=-s*gait*(1-hold)
     const shoulder=point(.031+d*.038,s*(width-.018),1.394+bob)
     const elbow=point(-.025+d*.14+hold*.167,s*(width+.055),1.146+hold*.054+bob)
     const wrist=point(.065+.235*d+.233*hold,s*(width+.067-hold*.04),.962+Math.abs(d)*.064+.204*hold+bob)
@@ -191,6 +171,15 @@ export function person(c,x,y,a,id,phase,rain,k,lens,shop=false,reach=0,cal,bend=
     const cloth=short?tone:coat
     limb(c,shoulder,elbow,cold?.094:.083,cold?.074:.059,cloth)
     limb(c,elbow,wrist,cold?.075:.06,cold?.054:.044,cloth)
+    if(mild){
+      const cuff=elbow.map((x,i)=>x*.14+wrist[i]*.86)
+      limb(c,wrist,cuff,.046,.05,'#29394385')
+      if(fine)limb(c,shoulder,elbow,.039,.025,'#fffff657')
+    }
+    if(fall){
+      const cuff=elbow.map((x,i)=>x*.15+wrist[i]*.85)
+      limb(c,wrist,cuff,.053,.056,'#26314040')
+    }
     if(short){
       const cuff=shoulder.map((v,i)=>v*.43+elbow[i]*.57)
       limb(c,shoulder,cuff,.087,.07,coat)
@@ -208,37 +197,66 @@ export function person(c,x,y,a,id,phase,rain,k,lens,shop=false,reach=0,cal,bend=
   const close=u>0?1:-1
   if(pack&&v>=0)backpack(c,a,bob,lens)
   arm(-close)
-  limb(c,waist,chest,cold?.178:.146,cold?.19:.173,coat)
+  limb(c,waist,chest,cold||fall?.178:.146,cold?.19:.173,coat)
   const left=point(.03-gait*.038,width-.077,1.397+bob)
   const right=point(.03+gait*.038,.077-width,1.397+bob)
   seg(c,...left,...right,coat,.254)
   if(fine){
     const gloss=gradient(c,chest[0]-.153,chest[1]-.14,waist[0]+.127,waist[1]+.163,'#ffffff36','#132a432b')
     limb(c,chest,waist,.172,.145,gloss)
+    c.save()
+    c.beginPath()
+    stroke(c,waist,chest,cold||fall?.178:.146,cold?.19:.173)
+    c.clip()
+    if(fall&&sin>.09){
+      const x=v>0?.148:-.095
+      seg(c,...point(x,-.139,1.016+bob),...point(x,.139,1.016+bob),'#27213159',.034)
+      if(v>0)for(let i=0;i<4;i++){
+        const key=point(.166,.024,.876+i*.114+bob)
+        dot(c,...key,.014,'#30313b')
+        dot(c,key[0]-.003,key[1]-.004,.005,'#efddc1')
+      }
+    }
     if(cold&&sin>.09)for(let i=0;i<4;i++){
       const h=1.006+i*.104+bob
       const x=v>0?.179:-.134
       seg(c,...point(x,-.116,h),...point(x,.116,h),'#0c294d24',.014)
     }
     if(v>.18&&sin>.12){
-      if(!short)seg(c,...point(.187,0,1.334+bob),...point(.161,0,1+bob),'#27344752',.012)
+      if(!short)seg(c,...point(.187,0,1.334+bob),...point(.161,0,1+bob),mild?'#f4fcff':'#27344752',.012)
+      if(mild)for(const d of [-1,1])seg(c,...point(.156,.081*d,1.388+bob),...point(.196,.061*d,1.213+bob),'#f4fcff',.009)
       if(shop)seg(c,...point(.184,-.054,1.289+bob),...point(.184,-.112,1.289+bob),'#fff7e2',.036)
     }
+    c.restore()
     if(pack)for(const d of [-1,1]){
       const strap=point(0,.141*d,1.467+bob)
       seg(c,...point(-.156,.116*d,1.34+bob),...strap,'#2a3644',.042)
       seg(c,...strap,...point(.131,.114*d,1.218+bob),'#354352',.037)
     }
   }
+  if(fall||mild){
+    const piping=mild?'#e7f3f5':'#253746'
+    for(const d of [-1,1]){
+      const side=point(-.04,d*.142,1.441+bob)
+      const hem=point(.18,d*.012,1.292+bob)
+      seg(c,...side,...hem,coat,.067)
+      if(fine)seg(c,...side,...hem,piping,mild?.018:.009)
+    }
+    const p=point(-.11,0,1.41+bob)
+    dot(c,...p,.143,coat)
+    dot(c,...p,.128,'#30404c37')
+    seg(c,...point(-.149,-.093,1.443+bob),...point(-.149,.093,1.443+bob),coat,.082)
+    if(!shop&&mild)seg(c,...point(-.193,-.06,1.435+bob),...point(-.193,.06,1.435+bob),'#effaffbf',.023)
+  }
   if(pack&&v<0)backpack(c,a,bob,lens)
   arm(close)
   dot(c,...point(.021,0,1.502+bob),.111,'#162a4236')
   if(cold){
-    const scarf=festive?id%2?'#fdf7e4':'#18856c':clothes[(id+3)%clothes.length]
+    const scarf=accent
     seg(c,...point(.063,.093,1.48+bob),...point(.19,.109,1.17+bob),scarf,.082)
     seg(c,...point(.056,-.103,1.46+bob),...point(.056,.103,1.46+bob),scarf,.107)
   }
-  head(c,point(.047,0,1.591+bob),a,id,tone,shop,fine,lens,hat,festive)
-  if(rain)umbrella(c,...point(.085,.027,1.91+bob),id,a,cos)
+  head(c,point(.047,0,1.591+bob),a,id,tone,shop,fine,lens,wear)
+  if(open)umbrella(c,...point(.085,.027,1.91+bob),accent,a,cos)
   c.restore()
 }
