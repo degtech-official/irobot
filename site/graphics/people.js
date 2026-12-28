@@ -1,4 +1,5 @@
 import {at,dot,box,seg,gradient,TAU} from './paint.js'
+import {dog,leash} from './companions.js'
 import {axis,slab} from './projection.js'
 
 import {outfit,shoe,beanie,baseball,hood} from './wardrobe.js'
@@ -96,7 +97,7 @@ function backpack(c,a,bob,lens){
   c.restore()
 }
 // Project the joints first so arms can move independently of the torso and reach a parcel.
-export function person(c,x,y,a,id,phase,rain,k,lens,shop=false,reach=0,cal,bend=0){
+export function person(c,x,y,a,id,phase,rain,k,lens,shop=false,reach=0,cal,bend=0,pet){
   const u=Math.cos(a),v=Math.sin(a),{sin,cos}=lens
   const wear=outfit(cal,id,shop,rain)
   const {cold,fall,mild,coat,accent,hat,short,shorts,pants,boots,swim,one}=wear
@@ -113,6 +114,7 @@ export function person(c,x,y,a,id,phase,rain,k,lens,shop=false,reach=0,cal,bend=
   }
   at(c,x,y)
   c.scale(k*f,k*f)
+  const collar=pet&&dog(c,pet,k,lens,f,cal?.holiday)
   if(k<11){
     seg(c,...point(0,-.142,1.43),...point(0,.142,1.43),coat,.24)
     dot(c,...point(.025,0,1.69),.132,hat??hair[id%hair.length])
@@ -166,12 +168,14 @@ export function person(c,x,y,a,id,phase,rain,k,lens,shop=false,reach=0,cal,bend=
   }
   const waist=point(.006,0,(fall?.725:.92)+bob),chest=point(.04,0,1.402+bob)
   const arm=s=>{
-    const hold=open&&s===1?1:reach,d=-s*gait*(1-hold)
+    const walking=pet&&s===(open?-1:1)
+    const hold=open&&s===1?1:walking?.58:reach,d=-s*gait*(1-hold)
     const shoulder=point(.031+d*.038,s*(width-.018),1.394+bob)
     const elbow=point(-.025+d*.14+hold*.167,s*(width+.055),1.146+hold*.054+bob)
     const wrist=point(.065+.235*d+.233*hold,s*(width+.067-hold*.04),.962+Math.abs(d)*.064+.204*hold+bob)
     const hand=point(.122+.274*d+.245*hold,s*(width+.052-hold*.054),.855+Math.abs(d)*.094+.278*hold+bob)
     if(bend){wrist[1]+=.092*sin*bend;hand[1]+=.162*sin*bend}
+    if(walking)leash(c,hand,collar,lens,pet.id)
     limb(c,wrist,hand,.038,cold?.054:.045,cold?pants:tone)
     const cloth=short?tone:coat
     limb(c,shoulder,elbow,cold?.094:.083,cold?.074:.059,cloth)

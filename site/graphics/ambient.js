@@ -1,6 +1,7 @@
 import {contains} from '../geo/geometry.js'
 import {vehicle,headlights} from './vehicles.js'
 import {city,along} from '../core/city.js'
+import {trot,follow} from './companions.js'
 import {shore} from './shore.js'
 import {person} from './people.js'
 import {paths,clearances,circuit} from './sidewalk.js'
@@ -177,10 +178,16 @@ function walkers(c,g,scene,t,k,near,bounds,lens){
       along(line,s,p)
       if(!near(p.x,p.y,4))continue
       if(drift&&Math.abs(drift.x-p.x)<5&&Math.abs(drift.y-p.y)<5)stepAround(p,drift)
+      let pet
+      if(actor%7===3){
+        pet=trot(t*speed,line,length,s,actor,t)
+        if(drift)stepAround(pet,drift)
+        follow(p,pet,lens)
+      }
       at(c,p.x,p.y,-lens.turn)
       c.scale(1/k,1/lens.ky)
       const phase=t*TAU*speed/1.39+actor
-      person(c,0,0,p.angle+lens.turn,actor,phase,g.rain,Math.max(3,k),lens,false,0,cal)
+      person(c,0,0,p.angle+lens.turn,actor,phase,g.rain,Math.max(3,k),lens,false,0,cal,0,pet)
       c.restore()
     }
   }
