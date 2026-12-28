@@ -22,7 +22,7 @@ function prepareStreet(){
 self.onmessage=({data:{area,res,style,source,street}})=>{
   if(source)mount(source)
   const {pic,scene}=raster(area,res,style)
-  const {lights,windows,trees,cars,furniture}=scene,bitmap=pic.transferToImageBitmap()
-  self.postMessage({pic:bitmap,lights,windows,trees,cars,furniture},[bitmap])
+  const {lights,windows,trees,cars,furniture,spots}=scene,bitmap=pic.transferToImageBitmap()
+  self.postMessage({pic:bitmap,lights,windows,trees,cars,furniture,spots},[bitmap])
   try{if(street)prepareStreet()}finally{self.close()}
 }

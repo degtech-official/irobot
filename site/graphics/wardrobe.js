@@ -6,7 +6,7 @@ const summer=['#149782','#69b859','#f56950','#479acc','#3272ba','#f7b530','#41ac
 const autumn=['#9b5535','#768343','#9e3341','#566e87','#2d5674','#d49434','#37726a','#a64354','#b58d67','#6e6055','#6a436a','#346458']
 const spring=['#42ae94','#94be4f','#e97466','#7b94bf','#5d8dde','#f6bd63','#32aeb4','#e885a5','#c1ab82','#687996','#9783c6','#68ab6b']
 const winter=['#387168','#728446','#b72631','#53658a','#2e5696','#e59e33','#1d6371','#af325e','#8d665a','#343c56','#704a83','#276053']
-const uniforms={summer,autumn,spring}
+const uniforms={summer,autumn,spring,swim:summer}
 const outfits={}
 // A pedestrian keeps the same clothes throughout a shift, even when the camera turns.
 export function outfit(cal,id,shop,rain){
@@ -19,13 +19,14 @@ export function outfit(cal,id,shop,rain){
   const palette=cold?winter:uniforms[key]??clothes
   const coat=shop?'#ee6224':palette[id%palette.length]
   const accent=festive?id%2?'#fdf7e4':'#18856c':clothes[(id+3)%clothes.length]
-  const cap=warm&&!shop&&id%3===0,hood=fall&&!shop&&id%2===0
+  const swim=key==='swim',one=swim&&id%2===0
+  const cap=(warm||swim)&&!shop&&id%3===0,hood=fall&&!shop&&id%2===0
   const hat=cold?(festive?'#da2539':clothes[(id+7)%clothes.length]):cap?accent:hood?coat:null
-  const short=!shop&&(warm||key==='city'&&id%3===0)
-  const shorts=warm&&!shop&&id%4!==2
-  const pants=warm&&id%3===1?'#b9a17f':denim[id%denim.length]
+  const short=!shop&&(warm||swim||key==='city'&&id%3===0)
+  const shorts=swim||warm&&!shop&&id%4!==2
+  const pants=swim?one?coat:summer[(id+3)%summer.length]:warm&&id%3===1?'#b9a17f':denim[id%denim.length]
   const boots=cold||fall&&id%3!==0
-  return group[i]={cold,fall,warm,mild,festive,cap,hood,coat,accent,hat,short,shorts,pants,boots}
+  return group[i]={cold,fall,warm,mild,swim,one,festive,cap,hood,coat,accent,hat,short,shorts,pants,boots}
 }
 
 export function shoe(c,foot,a,id,fine,cos,boots){

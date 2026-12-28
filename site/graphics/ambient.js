@@ -1,6 +1,7 @@
 import {contains} from '../geo/geometry.js'
 import {vehicle,headlights} from './vehicles.js'
 import {city,along} from '../core/city.js'
+import {shore} from './shore.js'
 import {person} from './people.js'
 import {paths,clearances,circuit} from './sidewalk.js'
 import {HZ,PERIOD} from '../core/shifts.js'
@@ -155,6 +156,7 @@ function stepAround(p,drift){
 function walkers(c,g,scene,t,k,near,bounds,lens){
   if(k<1.6)return
   const cal=calendar(g)
+  if(cal?.beach)shore(c,scene.spots,t,k,near,lens)
   const walks=scene.footpaths??=paths(city(g))
   if(walks.rot!==lens.rot){
     walks.rot=lens.rot

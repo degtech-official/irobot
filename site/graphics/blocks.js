@@ -1,5 +1,6 @@
 import {area,contains,Grid} from '../geo/geometry.js'
-import {evergreen,garland} from './scenery.js'
+import {evergreen,garland,palm} from './scenery.js'
+import {beachSpots} from './shore.js'
 import {vehicle} from './vehicles.js'
 import {along} from '../core/city.js'
 import {box,seg,dot,at,poly,TAU,surface,rng,gradient} from './paint.js'
@@ -334,6 +335,7 @@ export function plant(scene){
   lamps(scene,m)
   line(m,scene.paths,'#000',2.1);line(m,scene.network,'#000',3.3)
   const pixels=m.getImageData(0,0,tw,th).data
+  scene.spots=beachSpots(scene,pixels)
   scene.furniture=[]
   shelters(scene,pixels)
   const list=[],cols=Math.ceil(tw/12),cells=[]
@@ -372,6 +374,7 @@ export function trees(c,scene,detail,lens,s){
   c.fillStyle=s.snow?'#4166821a':detail?'#365d4925':'#4673631c';c.fill()
   for(const [x,y,r,i] of list){
     if(s.snow){evergreen(c,x,y,r,i,detail,lens,s.holiday);continue}
+    if(s.palms&&i%3===0){palm(c,x,y,r,i,detail,lens);continue}
     const color=s.crowns[i%5]
     if(!detail){
       dot(c,x,y,r,color)

@@ -99,9 +99,9 @@ function backpack(c,a,bob,lens){
 export function person(c,x,y,a,id,phase,rain,k,lens,shop=false,reach=0,cal,bend=0){
   const u=Math.cos(a),v=Math.sin(a),{sin,cos}=lens
   const wear=outfit(cal,id,shop,rain)
-  const {cold,fall,mild,coat,accent,hat,short,shorts,pants,boots}=wear
+  const {cold,fall,mild,coat,accent,hat,short,shorts,pants,boots,swim,one}=wear
   const tone=skin[id%skin.length],walk=phase!=null,open=rain&&!wear.hood&&!bend
-  const pack=!shop&&id%5===1
+  const pack=!shop&&!swim&&id%5===1
   const gait=walk?Math.sin(phase):0,lift=walk?Math.cos(phase):0
   const f=1+(id%7-3)*.016,bob=lift*lift*.038*f
   const point=(s,d,z)=>{
@@ -144,19 +144,24 @@ export function person(c,x,y,a,id,phase,rain,k,lens,shop=false,reach=0,cal,bend=
     const shoeAngle=a+s*.065
     const ankle=foot.map((x,i)=>x*.75+knee[i]*.25)
     const toe=(ankle[0]-foot[0])*Math.cos(shoeAngle)+(ankle[1]-foot[1])*Math.sin(shoeAngle)
-    if(toe<=0)shoe(c,foot,shoeAngle,id,fine,cos,boots)
+    if(swim){
+      at(c,...foot);c.scale(1,cos);c.rotate(shoeAngle)
+      box(c,-.064,-.048,.232,.096,.041,tone)
+      c.restore()
+    }else if(toe<=0)shoe(c,foot,shoeAngle,id,fine,cos,boots)
     limb(c,foot,knee,.046,.066,shorts?tone:pants)
     if(shorts){
-      const hem=hip.map((x,i)=>x*.29+knee[i]*.71)
+      const cut=one?.13:swim?.48:.71
+      const hem=hip.map((x,i)=>x+(knee[i]-x)*cut)
       limb(c,hip,knee,.082,.061,tone)
       limb(c,hip,hem,.094,.084,pants)
     }else limb(c,hip,knee,.091,.068,pants)
-    if(shorts||boots){
+    if(!swim&&(shorts||boots)){
       const shaft=boots?(id%2?'#603f31':'#2e303c'):'#fff9ef'
       limb(c,foot,ankle,boots?.056:.041,boots?.059:.048,shaft)
       if(fine&&shorts)seg(c,ankle[0]-.042*v,ankle[1]+.042*u*cos,ankle[0]+.042*v,ankle[1]-.042*u*cos,'#35577a8a',.009)
     }
-    if(toe>0)shoe(c,foot,shoeAngle,id,fine,cos,boots)
+    if(!swim&&toe>0)shoe(c,foot,shoeAngle,id,fine,cos,boots)
     if(fine)limb(c,knee,hip,.064,.09,'#ffffff0d')
   }
   const waist=point(.006,0,(fall?.725:.92)+bob),chest=point(.04,0,1.402+bob)
@@ -180,7 +185,7 @@ export function person(c,x,y,a,id,phase,rain,k,lens,shop=false,reach=0,cal,bend=
       const cuff=elbow.map((x,i)=>x*.15+wrist[i]*.85)
       limb(c,wrist,cuff,.053,.056,'#26314040')
     }
-    if(short){
+    if(short&&!swim){
       const cuff=shoulder.map((v,i)=>v*.43+elbow[i]*.57)
       limb(c,shoulder,cuff,.087,.07,coat)
     }
@@ -197,10 +202,21 @@ export function person(c,x,y,a,id,phase,rain,k,lens,shop=false,reach=0,cal,bend=
   const close=u>0?1:-1
   if(pack&&v>=0)backpack(c,a,bob,lens)
   arm(-close)
-  limb(c,waist,chest,cold||fall?.178:.146,cold?.19:.173,coat)
+  const top=swim&&!one&&id%3!==0?tone:coat
+  limb(c,waist,chest,cold||fall?.178:.146,cold?.19:.173,top)
   const left=point(.03-gait*.038,width-.077,1.397+bob)
   const right=point(.03+gait*.038,.077-width,1.397+bob)
-  seg(c,...left,...right,coat,.254)
+  seg(c,...left,...right,swim?tone:coat,.254)
+  if(swim){
+    if(one){
+      limb(c,waist,chest,.129,.117,coat)
+      for(const s of [-1,1])seg(c,...point(-.04,.106*s,1.44+bob),...point(.111,.105*s,1.32+bob),coat,.059)
+      for(const s of [-1,1])seg(c,...point(-.063,.092*s,1.402+bob),...point(.009,0,1.16+bob),'#fff8e4',.023)
+    }else{
+      seg(c,...point(0,-.116,.925+bob),...point(0,.116,.925+bob),pants,.12)
+      seg(c,...point(0,-.124,.962+bob),...point(0,.124,.962+bob),'#fff9ef',.023)
+    }
+  }
   if(fine){
     const gloss=gradient(c,chest[0]-.153,chest[1]-.14,waist[0]+.127,waist[1]+.163,'#ffffff36','#132a432b')
     limb(c,chest,waist,.172,.145,gloss)

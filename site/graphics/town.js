@@ -3,6 +3,7 @@ import {at,seg,box,dot,gradient,surface} from './paint.js'
 import {left,top,tw,th,layout,line,fill,layer,section} from './layout.js'
 import {buildings,plant,trees,courts,parked} from './blocks.js'
 import {paving,streetFurniture,lawn} from './street.js'
+import {texture} from './shore.js'
 import {palette,scatter} from './scenery.js'
 
 export {left,top,tw,th}
@@ -14,6 +15,7 @@ function ground(c,scene,detail,s){
   layer(c,scene.wood,s.wood)
   if(detail>2&&!s.snow)lawn(c,scene)
   layer(c,scene.beach,s.snow?'#e1ebf3':'#f6dfae')
+  if(detail>1&&!s.snow)texture(c,scene)
   for(const {p} of scene.water){
     line(c,p,'#f1f5e8',4.2)
     fill(c,p,gradient(c,0,180,180,612,...s.water))
@@ -169,7 +171,7 @@ export function render(area,res,style){
     if(data&&!data.cancelled){
       const scene=layout(area)
       scene.lights=data.lights;scene.windows=data.windows
-      scene.trees=data.trees;scene.cars=data.cars;scene.furniture=data.furniture
+      scene.trees=data.trees;scene.cars=data.cars;scene.furniture=data.furniture;scene.spots=data.spots
     }
     return data?.pic
   })

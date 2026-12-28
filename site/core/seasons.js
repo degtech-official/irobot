@@ -10,7 +10,7 @@ const year=months.map((name,i)=>({
 const local=new WeakMap()
 export function climateYear({climate:{temp,wet},lat}){
   const dry=wet.reduce((a,b)=>a+b,0)<10
-  const mild=Math.min(...temp)>=10
+  const mild=Math.min(...temp)>=10,hot=mild&&Math.max(...temp)>=22
   return year.map(({season,index},i)=>{
     const date=(i+(lat<0?6:0))%12,m=(date+5)%12
     const t=temp[m],water=wet[m]
@@ -20,7 +20,7 @@ export function climateYear({climate:{temp,wet},lat}){
     const puddles=!snow&&(thaw||season==='spring'&&water>=2||rain&&water>=3)
     const works=i===4&&!snow&&!rain
     const wear=t<3?'winter':t<11?'autumn':t<18?'spring':'summer'
-    const style=snow?'winter':dry&&mild?'dry':mild?(water>=3?'tropical':'summer'):
+    const style=snow?'winter':dry&&hot?'dry':hot?(water>=3?'tropical':'coast'):mild?'summer':
       season==='winter'?'city':season==='autumn'&&t>=18?'summer':season
     return {name:months[date],season,index,holiday:date===6,rain,works,snow,puddles,wear,style,
       temperature:t,beach:t>=21&&!rain}

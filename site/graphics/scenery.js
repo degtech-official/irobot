@@ -26,7 +26,8 @@ const palettes={
   spring:{...base,bloom:true,ground:'#e2eae1',grass:'#cfe8cb',park:'#b8dfc7',wood:'#abd7c3',
     crowns:['#92bf91','#e8a7b9','#aed38e','#f2c5bd','#85c5a5'],water:['#acdae5','#82bbd7']}
 }
-for(const key of ['dry','tropical','summer','city','autumn','spring'])palettes[key+'-lights']={...palettes[key],holiday:true}
+palettes.coast={...palettes.summer,palms:true}
+for(const key of ['coast','dry','tropical','summer','city','autumn','spring'])palettes[key+'-lights']={...palettes[key],holiday:true}
 export function scenery(mode,day,area){
   const m=month(mode,day,area)
   const key=m?.style??m?.season??'city'
@@ -162,4 +163,48 @@ export function scatter(c,scene,style){
   }
   const {x,y,w,h}=scene.rect
   c.fillStyle=print;c.fillRect(x-1,y-1,w+2,h+2)
+}
+
+const palms=[]
+function fronds(i){
+  const pic=surface(224,224),b=pic.getContext('2d')
+  b.translate(112,112);b.scale(107,107)
+  const rand=rng(3891+i),n=11+i%4
+  b.lineCap='round'
+  for(let j=0;j<n;j++){
+    const color=['#458765','#629c5f','#3c8767','#89b963'][j%4]
+    const len=(.82+rand()*.16)*(j>=8?.68:1)
+    b.rotate(2.4+rand()*.21)
+    for(const side of [-1,1])for(let f=0;f<=16;f++){
+      const u=f/16,v=.158*Math.sin(Math.PI*(u*.89+.04))*(.8+rand()*.27)
+      seg(b,(.07+u*.88)*len,.008,(u*.87+.08+v*.54)*len,side*v*len,side>0?color:'#317e5b',.033)
+    }
+    seg(b,0,0,len,0,'#bed27b',.014)
+  }
+  dot(b,0,0,.066,'#77aa54')
+  return pic
+}
+export function palm(c,x,y,r,i,detail,lens){
+  if(detail<2){
+    at(c,x,y,i)
+    for(let n=0;n<6;n++){
+      c.rotate(2.39)
+      seg(c,0,0,r*.86,0,n%2?'#70a875':'#619c74',r*.32)
+    }
+    c.restore()
+    return
+  }
+  at(c,x,y,-lens.turn)
+  const rise=(r*1.14+1.6)*lens.slope,d=r*(i%2?.13:-.09)
+  if(rise>.04){
+    const u=d/rise
+    seg(c,0,0,d,-rise,'#86634b',.29)
+    seg(c,-.058,0,d-.058,-rise,'#ac865d',.118)
+    for(let j=.1;j<rise;j+=.18)seg(c,j*u-.127,-j,j*u+.118,-j-.044,'#47342f75',.026)
+  }
+  c.translate(d,-rise)
+  c.rotate(i)
+  const pic=palms[i%5]??=fronds(i%5)
+  c.drawImage(pic,-r,-r,r*2,r*2)
+  c.restore()
 }
