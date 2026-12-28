@@ -14,6 +14,7 @@ import {rover} from './rover.js'
 import {pad} from './street.js'
 import {positions,bodyLength,stopScale,dockAngle} from './couriers.js'
 import {tracks} from './tracks.js'
+import {palette} from './scenery.js'
 import {camera,advanceFlight,project as ground,footprint,fixed} from './projection.js'
 
 const mobile=matchMedia('(pointer:coarse)')
@@ -60,7 +61,7 @@ export function viewport(canvas){
   const observer=new ResizeObserver(reserve)
   for(const el of [...obstacles,...overlays])observer.observe(el)
   const hits=[],fx=[],poses=[],districtMap=districtLayer(),handoff=visits()
-  let bg,pending,points=[],sitesText=[],area=-1,drawnTick=-1
+  let bg,pending,points=[],sitesText=[],area=-1,drawnTick=-1,look='city'
   let w=1,h=1,pixel=1,rot=false,k=1,base,zoom=1,ox=0,oy=0,ceil=0,floor=0,small,tex=0
   let dirty=true,hover=null,px=-500,py=-500,tracking=0,flight=null,last=0,clock=0,leadX=0,leadY=0
   const maxK=()=>clamp(Math.min(w,h)*.36,95,190)
@@ -92,19 +93,19 @@ export function viewport(canvas){
     base=Math.max(.16,Math.min((w-8)/(rot?H:W),(floor-ceil)/(rot?W:H)))
     fit()
   }
-  async function prepare(id,warm=false){
+  async function prepare(id,warm=false,style='city'){
     const res=innerWidth*innerHeight<420000?1.04:devicePixelRatio>1.3||innerWidth>1780?1.66:1.38
     const map=district(id)
-    if(pending&&(pending.map!==map||pending.res<res)){pending.cancel();pending=null}
-    if(points===map.points&&tex>=res)return
-    const job=pending??=render(id,res)
+    if(pending&&(pending.map!==map||pending.res<res||pending.style!==style)){pending.cancel();pending=null}
+    if(points===map.points&&tex>=res&&look===style)return
+    const job=pending??=render(id,res,style)
     if(!warm)job.required=true
     const pic=await job.ready
     if(job!==pending)return
     pending=null
     if(!pic&&!job.required)return
     bg?.close?.()
-    bg=pic||raster(id,res).pic
+    look=style;bg=pic||raster(id,res,style).pic
     points=map.points;sitesText=map.bases;area=id;tex=res
   }
   function scale(ratio,x=w/2,y=(ceil+floor)/2){
@@ -407,7 +408,9 @@ export function viewport(canvas){
     }
   }
   function margins(x,y,w,h,dim){
-    const color='rgb('+Math.round(227-190*dim)+' '+Math.round(231-181*dim)+' '+Math.round(224-152*dim)
+    const rgb=parseInt(palette(look).ground.slice(1),16)
+    const channel=(a,b)=>Math.round(a+(b-a)*dim)
+    const color='rgb('+channel(rgb>>16,37)+' '+channel(rgb>>8&255,50)+' '+channel(rgb&255,72)
     const blend=(a,b,u,v)=>{
       const gradient=c.createLinearGradient(a,b,u,v)
       gradient.addColorStop(0,color+')')
@@ -434,11 +437,11 @@ export function viewport(canvas){
     const rect=footprint(lens,ox,oy,w,h)
     c.setTransform(pixel,0,0,pixel,0,0)
     c.lineCap=c.lineJoin='round'
-    c.fillStyle='#d5d9d2';c.fillRect(0,0,w,h)
+    c.fillStyle=palette(look).ground;c.fillRect(0,0,w,h)
     c.save()
     c.translate(ox,oy);c.scale(k,lens.ky)
     if(rot){c.translate(H,0);c.rotate(Math.PI/2)}
-    districtMap(c,bg,g.area,k,pixel,rect.x,rect.y,rect.w,rect.h,!!flight,lens)
+    districtMap(c,bg,g.area,k,pixel,rect.x,rect.y,rect.w,rect.h,!!flight,lens,look)
     city(c,g,k,rot,frame,poses,rect,!!tracking,masks,lens)
     if(ui.guide||ui.tool){
       c.fillStyle=ui.guide?'#ffffff49':'#1c243742'

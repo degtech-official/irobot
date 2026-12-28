@@ -2,6 +2,7 @@ import {box,at,dot,seg,poly,surface,rng} from './paint.js'
 import {axis,slab,level} from './projection.js'
 import {line} from './layout.js'
 import {district,sites} from '../core/city.js'
+import {garland,star} from './scenery.js'
 import {dockAngle} from './couriers.js'
 
 let leaves
@@ -107,7 +108,7 @@ function landing(c,x,y,angle){
   }
   c.restore()
 }
-export function paving(c,scene,detail){
+export function paving(c,scene,detail,s){
   const p=scene.network,map=district(scene.area),landings=[]
   if(detail>1){
     const {x,y,w,h}=scene.rect
@@ -126,11 +127,15 @@ export function paving(c,scene,detail){
     line(c,p,'#31453625',3.31)
     c.restore()
   }
-  line(c,p,'#a8b5ae',3.24)
+  if(s.snow){
+    line(c,p,'#a6bcd273',3.88)
+    line(c,p,'#fcfdff',3.69)
+  }
+  line(c,p,s.snow?'#b3c5d3':'#a8b5ae',3.24)
   line(c,p,'#fffcf6',3.05)
   if(detail<2)return
   line(c,p,'#b7beba',2.93)
-  line(c,p,'#edece6',2.84)
+  line(c,p,s.walk,2.84)
   c.lineCap='butt'
   for(const e of scene.walks){
     if(e.kind==='cross')continue
@@ -144,6 +149,10 @@ export function paving(c,scene,detail){
     line(c,seams,'#949e9a6b',.013)
   }
   c.lineCap='round'
+  if(s.snow){
+    line(c,p,'#ffffff8f',2.8)
+    line(c,p,'#c9d6e331',1.64)
+  }
   for(const location of landings)landing(c,...location)
 }
 function bench(c,a){
@@ -160,7 +169,7 @@ function bench(c,a){
   c.restore()
   for(let i=0;i<3;i++)slab(c,a,-.932,.24+i*.013,1.864,.064,.013,.539+.119*i,.1,'#a46b46','#d59d70')
 }
-function planter(c,a,seed){
+function planter(c,a,seed,s){
   box(c,-.421,-.182,1.29,.666,.13,'#37563b32')
   slab(c,a,-.602,-.276,1.204,.552,.091,0,.37,'#a79c8f','#e3ddd2','#faf8ea',.024)
   level(c,a,.39)
@@ -169,16 +178,16 @@ function planter(c,a,seed){
   for(let i=0;i<29;i++){
     const x=rand()-.5,y=(rand()-.5)*.381,z=.076+rand()*.223
     const px=x+a.x*z,py=y+a.y*z
-    dot(c,px,py,.084,i%2?'#65916c':'#80a052')
-    dot(c,px-.033,py-.024,.042,'#b1ce7b')
-    if(i>10){
+    dot(c,px,py,.084,s.snow?'#4c7970':i%2?'#65916c':'#80a052')
+    dot(c,px-.033,py-.024,s.snow?.066:.042,s.snow?'#f8fdff':'#b1ce7b')
+    if(i>10&&!s.snow){
       dot(c,px+.014,py+.017,.04,i%4?'#ef8d77':'#f6edd6')
       dot(c,px+.021,py+.011,.019,'#fadb80')
     }
   }
   c.restore()
 }
-function light(c,x,y,angle,lens){
+function light(c,x,y,angle,lens,s){
   const a=axis(angle+lens.turn,lens.slope)
   at(c,x,y,angle)
   const h=4.83,dx=a.x*h,dy=a.y*h
@@ -189,7 +198,13 @@ function light(c,x,y,angle,lens){
   seg(c,0,0,dx,dy,'#829394',.051)
   seg(c,dx,dy,dx,dy-.82,'#42545f',.098)
   box(c,dx-.143,dy-1.26,.286,.653,.128,'#68838b','#e7e5d8',.021)
-  box(c,dx-.084,dy-1.169,.168,.454,.077,'#b8c5c6')
+  box(c,dx-.084,dy-1.169,.168,.454,.077,s.snow?'#fff1c8':'#b8c5c6')
+  if(s.holiday){
+    at(c,.76*dx,.76*dy,-angle-lens.turn)
+    dot(c,0,0,.307,null,'#23705a',.111)
+    for(let i=0;i<8;i++)dot(c,.31*Math.cos(i*.786),.31*Math.sin(i*.786),.046,i%2?'#fff3c0':'#ee3441')
+    star(c,0,0,.139);c.restore()
+  }
   c.restore()
 }
 function shelter(c,a){
@@ -220,7 +235,7 @@ function cover(c,x,y){
   dot(c,x,y,.18,null,'#bac2c0',.024)
   for(const s of [-1,1])dot(c,x+s*.21,y,.021,'#455863')
 }
-export function streetFurniture(c,scene,lens){
+export function streetFurniture(c,scene,lens,s){
   for(const [x,y,a,type] of scene.furniture){
     if(type===1)grate(c,x,y,a)
     else if(type===2)cover(c,x,y)
@@ -229,11 +244,20 @@ export function streetFurniture(c,scene,lens){
       const axes=axis(a+lens.turn,lens.slope)
       if(!type)bench(c,axes)
       else if(type===3)shelter(c,axes)
-      else planter(c,axes,x+y)
+      else planter(c,axes,x+y,s)
+      if(s.snow&&(!type||type===3)){
+        const z=type===3?2.586:.91
+        level(c,axes,z)
+        if(type===3){
+          box(c,-3.18,-.9,6.36,1.787,.14,'#f3f9ffdd')
+          if(s.holiday)garland(c,-3,-.89,6,.29,.72)
+        }else box(c,-.93,.253,1.86,.074,.034,'#fff')
+        c.restore()
+      }
       c.restore()
     }
   }
-  if(lens.k>17)for(const [x,y,a] of scene.lights)light(c,x,y,a,lens)
+  if(lens.k>17)for(const [x,y,a] of scene.lights)light(c,x,y,a,lens,s)
 }
 
 export function pad(c,x,y,a){

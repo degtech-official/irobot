@@ -19,9 +19,9 @@ function prepareStreet(){
   tile.transferToImageBitmap().close()
 }
 
-self.onmessage=({data:{area,res,source,street}})=>{
+self.onmessage=({data:{area,res,style,source,street}})=>{
   if(source)mount(source)
-  const {pic,scene}=raster(area,res)
+  const {pic,scene}=raster(area,res,style)
   const {lights,windows,trees,cars,furniture}=scene,bitmap=pic.transferToImageBitmap()
   self.postMessage({pic:bitmap,lights,windows,trees,cars,furniture},[bitmap])
   try{if(street)prepareStreet()}finally{self.close()}

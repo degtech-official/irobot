@@ -1,4 +1,5 @@
 import {area,contains,Grid} from '../geo/geometry.js'
+import {evergreen,garland} from './scenery.js'
 import {vehicle} from './vehicles.js'
 import {along} from '../core/city.js'
 import {box,seg,dot,at,poly,TAU,surface,rng,gradient} from './paint.js'
@@ -21,11 +22,11 @@ function side(c,h,dy,lights,detail){
     }
   }
 }
-function facade(c,h,lens,lights){
+function facade(c,h,lens,lights,s){
   const floors=h.floors===1?1:2,height=floors*3.12+.18,scale=.24/height+lens.slope
   const dx=lens.rot?-scale:0,dy=lens.rot?0:-scale
   const {ring,id}=h,sign=h.winding??=Math.sign(area(ring))
-  const wall=['#d9d4c9','#cfbfb3','#c1cccb','#c1c8cc'][id%4]
+  const wall=s.snow?['#c4d2de','#aebfd0','#bed1d9','#c8cbd3'][id%4]:['#d9d4c9','#cfbfb3','#c1cccb','#c1c8cc'][id%4]
   for(let i=0;i<ring.length;i++){
     const a=ring[i],b=ring[(i+1)%ring.length],l=Math.hypot(b.x-a.x,b.y-a.y)
     if(l<.2)continue
@@ -54,7 +55,11 @@ function facade(c,h,lens,lights){
             seg(c,x,0,x,2.34,'#51616a',.074)
             seg(c,x-.131,1.118,x-.131,1.59,'#e1e6e5',.045)
             box(c,x-1.08,2.44,2.16,.182,.042,'#414857')
-            box(c,x-1.17,2.609,2.34,.148,.039,'#eaeadd')
+            box(c,x-1.17,2.609,2.34,.148,.039,s.snow?'#ffffff':'#eaeadd')
+            if(s.holiday){
+              dot(c,x,1.81,.236,null,'#285f46',.087)
+              dot(c,x,2.03,.084,'#ec2341')
+            }
             continue
           }
           const y=.948+f*3.12
@@ -75,6 +80,7 @@ function facade(c,h,lens,lights){
         }
       }
     }
+    if(s.holiday&&l>3&&Math.abs(normal)>.32)garland(c,.19,2.97,l-.38,.46)
     c.restore()
   }
   return height*scale
@@ -108,7 +114,7 @@ function roof(c,h){
   }
   c.restore();c.restore()
 }
-export function buildings(c,scene,detail,lens){
+export function buildings(c,scene,detail,lens,s){
   const close=detail>2
   if(close)scene.lit=new Path2D()
   if(!detail)scene.windows.length=0
@@ -125,17 +131,18 @@ export function buildings(c,scene,detail,lens){
   for(const h of scene.houses){
     const {p,kind}=h
     let rise=detail>1?Math.min(h.rise,1.14):h.rise
-    fill(c,p,detail?'#b4bfc1':'#c3cbca')
+    fill(c,p,s.snow?'#9eb1c5':detail?'#b4bfc1':'#c3cbca')
     if(close){
       c.save();c.clip(p,'evenodd')
-      rise=facade(c,h,lens,scene.lit)
+      rise=facade(c,h,lens,scene.lit,s)
     }else side(c,h,rise,scene.windows,detail)
     if(close&&lens.rot)at(c,-rise,0)
     else at(c,0,-rise)
-    const tones=roofs[kind],col=tones[h.id%tones.length]
+    const tones=s.roofs||roofs[kind],col=tones[h.id%tones.length]
     line(c,p,detail?'#909da882':'#adb8c167',detail?.4:1.12)
     fill(c,p,col)
     if(detail>1)roof(c,h)
+    if(s.snow&&detail>1)fill(c,p,'#fcfeff82')
     if(detail){
       c.clip(p,'evenodd')
       line(c,p,'#c2cacda1',.88)
@@ -145,14 +152,14 @@ export function buildings(c,scene,detail,lens){
     if(close)c.restore()
   }
 }
-function field(c,area,playground,detail){
+function field(c,area,playground,detail,s){
   const {p,ring,type}=area
   const rand=rng(area.x0*6+area.y0*14)
   const {x,y,a,w,h}=bounds(ring)
   if(w<1||h<1)return
   const football=type===1&&w>20&&h>16
   const tartan=type===3||type===2
-  const color=playground?'#dfc8b3':tartan?'#d6ac98':football?'#94bcaa':'#c0d0b9'
+  const color=s.snow?(playground?'#d8dfe6':'#b5d7e5'):playground?'#dfc8b3':tartan?'#d6ac98':football?'#94bcaa':'#c0d0b9'
   line(c,p,'#f7f5ea',2.5);fill(c,p,color)
   if(!detail&&!football)return
   c.save();c.clip(p,'evenodd')
@@ -178,9 +185,9 @@ function field(c,area,playground,detail){
   }
   c.restore();c.restore()
 }
-export function courts(c,scene,detail){
-  for(const a of scene.fields)field(c,a,false,detail)
-  for(const a of scene.play)field(c,a,true,detail)
+export function courts(c,scene,detail,s){
+  for(const a of scene.fields)field(c,a,false,detail,s)
+  for(const a of scene.play)field(c,a,true,detail,s)
 }
 const carPaint=['#fcf9f1','#35424b','#eef0ec','#a8abae','#768995','#d0d5d7','#3a4b60','#8c5651','#7e8184']
 function placeCars(scene,m){
@@ -230,8 +237,8 @@ function placeCars(scene,m){
     }
   }
 }
-export function parked(c,scene,detail,lens){
-  for(const [x,y,angle,color] of scene.cars)vehicle(c,{x,y,angle,color,wagon:(x*3+y*7|0)%3===1},false,1,lens.k,lens)
+export function parked(c,scene,detail,lens,s){
+  for(const [x,y,angle,color] of scene.cars)vehicle(c,{x,y,angle,color,snow:s.snow,wagon:(x*3+y*7|0)%3===1},false,1,lens.k,lens)
 }
 function lamps(scene,m){
   const mask=m.getImageData(0,0,tw,th).data,index=new Grid(20)
@@ -309,7 +316,6 @@ function shelters(scene,mask){
     }
   }
 }
-const crowns=['#9cbea2','#a6c59e','#91baa4','#a9c8a9','#a3c098']
 const offsets=Array.from({length:16},(_,i)=>[Math.cos(TAU*i/16),Math.sin(TAU*i/16)])
 export function plant(scene){
   const rand=rng(1825+scene.area)
@@ -357,13 +363,14 @@ function canopy(i){
   p.closePath()
   return p
 }
-export function trees(c,scene,detail,lens){
+export function trees(c,scene,detail,lens,s){
   const list=scene.trees
   c.beginPath()
   for(const [x,y,r] of list){c.moveTo(x+1.32*r,y+.45*r);c.arc(x+r*.32,y+.45*r,r,0,TAU)}
-  c.fillStyle=detail?'#365d4925':'#4673631c';c.fill()
+  c.fillStyle=s.snow?'#4166821a':detail?'#365d4925':'#4673631c';c.fill()
   for(const [x,y,r,i] of list){
-    const color=crowns[i%5]
+    if(s.snow){evergreen(c,x,y,r,i,detail,lens,s.holiday);continue}
+    const color=s.crowns[i%5]
     if(!detail){
       dot(c,x,y,r,color)
       dot(c,x-r*.17,y-r*.21,r*.69,'#e5f7cf28')
@@ -400,6 +407,15 @@ export function trees(c,scene,detail,lens){
       c.scale(.69,.66)
       fill(c,p,gradient(c,-.55,-.7,.5,.75,'#e6fbb94a','#325d3612'))
       c.restore()
+      if(s.bloom&&(i%5===1||i%5===3)){
+        const flowers=rng(i*772+1)
+        for(let j=0;j<68;j++){
+          const a=TAU*flowers(),r=Math.sqrt(flowers())*.87
+          const x=r*Math.cos(a),y=r*Math.sin(a)
+          dot(c,x,y,.048,j%4?'#ffe9e8':'#fff9f3')
+          dot(c,x,y,.017,'#ec9692')
+        }
+      }
     }
     c.restore()
   }

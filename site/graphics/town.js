@@ -3,29 +3,30 @@ import {at,seg,box,dot,gradient,surface} from './paint.js'
 import {left,top,tw,th,layout,line,fill,layer,section} from './layout.js'
 import {buildings,plant,trees,courts,parked} from './blocks.js'
 import {paving,streetFurniture,lawn} from './street.js'
+import {palette,scatter} from './scenery.js'
 
 export {left,top,tw,th}
-function ground(c,scene,detail){
-  c.fillStyle='#e3e7df';c.fillRect(left,top,tw,th)
-  layer(c,scene.school,'#eae6dc')
-  layer(c,scene.grass,'#d3e1ce')
-  layer(c,scene.park,'#c7ddc9')
-  layer(c,scene.wood,'#bcd6c1')
-  if(detail>2)lawn(c,scene)
+function ground(c,scene,detail,s){
+  c.fillStyle=s.ground;c.fillRect(left,top,tw,th)
+  layer(c,scene.school,s.school)
+  layer(c,scene.grass,s.grass)
+  layer(c,scene.park,s.park)
+  layer(c,scene.wood,s.wood)
+  if(detail>2&&!s.snow)lawn(c,scene)
   for(const {p} of scene.water){
     line(c,p,'#f1f5e8',4.2)
-    fill(c,p,gradient(c,0,180,180,612,'#97d1d6','#78b8cf'))
+    fill(c,p,gradient(c,0,180,180,612,...s.water))
     c.save();c.clip(p,'evenodd')
     line(c,p,'#ddf8e73d',14);line(c,p,'#ddf8e741',6)
     if(detail)line(c,p,'#e3f8f2ad',1.2)
     c.restore()
   }
-  layer(c,scene.parking,'#d1d6d6',detail?'#fbfaf6':null,1.18)
-  layer(c,scene.paving,'#edebe5')
+  layer(c,scene.parking,s.parking,detail?'#fbfaf6':null,1.18)
+  layer(c,scene.paving,s.stone)
 }
-function curb(c,scene,detail,lens){
+function curb(c,scene,detail,lens,s){
   const {roads,paths,network}=scene
-  const roadPaint=detail?['#c7cdce','#afb9c0','#a2aeb9']:['#d2d8d6','#b7c1c6','#a5b1bc']
+  const roadPaint=detail?s.close:s.road
   for(let r=0;r<3;r++)for(const road of roads)if(road.rank===r){
     const {path:p,width:w}=road
     if(r)line(c,p,'#f8f8f4',w+2.25)
@@ -63,13 +64,13 @@ function curb(c,scene,detail,lens){
       c.restore()
     }
     c.lineCap='round'
-    parked(c,scene,detail,lens)
+    parked(c,scene,detail,lens,s)
     line(c,paths,'#f8f7f1bc',1.57)
     line(c,scene.crossings,'#efece6',2.8)
-    paving(c,scene,detail)
+    paving(c,scene,detail,s)
   }else{
     line(c,paths,'#fbfbf874',1.35)
-    line(c,network,'#adc0ae75',4.72)
+    line(c,network,s.snow?'#86a3bdab':'#adc0ae75',4.72)
     line(c,network,'#ffffff',3.41)
   }
   for(const [x,y,a,w] of scene.cross){
@@ -84,27 +85,28 @@ function curb(c,scene,detail,lens){
     }
     c.restore()
   }
-  if(detail>1)streetFurniture(c,scene,lens)
+  if(detail>2&&(s.snow||s.fall||s.bloom))scatter(c,scene,s)
+  if(detail>1)streetFurniture(c,scene,lens,s)
 }
-function paint(c,scene,detail,lens){
+function paint(c,scene,detail,lens,s){
   c.lineCap=c.lineJoin='round'
-  ground(c,scene,detail)
-  courts(c,scene,detail)
-  curb(c,scene,detail,lens)
-  trees(c,scene,detail,lens)
-  buildings(c,scene,detail,lens)
+  ground(c,scene,detail,s)
+  courts(c,scene,detail,s)
+  curb(c,scene,detail,lens,s)
+  trees(c,scene,detail,lens,s)
+  buildings(c,scene,detail,lens,s)
 }
-export function town(c,area=0){
+export function town(c,area=0,style='city'){
   const scene=layout(area)
   plant(scene)
-  paint(c,scene,0)
+  paint(c,scene,0,null,palette(style))
   return scene
 }
 
 // Only the area around the camera needs street-level resolution.
 export function districtLayer(){
   let buffer,region=-1,l,t,r,b,res,level=0,tilt,turn
-  return (c,bg,area,k,pixel,x,y,w,h,transition,lens)=>{
+  return (c,bg,area,k,pixel,x,y,w,h,transition,lens,style)=>{
     const moving=transition&&k<55
     const detail=k<1.98?0:k<(moving?9:5.4)?1:k<(moving?22:17)?2:3
     if(!detail||transition&&k<4){
@@ -124,10 +126,10 @@ export function districtLayer(){
       const ctx=buffer.getContext('2d',{alpha:false})
       ctx.setTransform(sx,0,0,sy,-l*sx,-t*sy)
       if(l<left||t<top||r>left+tw||b>top+th){
-        ctx.fillStyle='#e3e7df';ctx.fillRect(l-1,t-1,r-l+2,b-t+2)
+        ctx.fillStyle=palette(style).ground;ctx.fillRect(l-1,t-1,r-l+2,b-t+2)
       }
       const scene=layout(area),part=section(scene,l,t,r-l,b-t)
-      paint(ctx,part,detail,lens)
+      paint(ctx,part,detail,lens,palette(style))
       scene.lit=part.lit
       tilt=lens.slope;turn=lens.rot
       region=bg;res=scale;level=detail
@@ -135,15 +137,15 @@ export function districtLayer(){
     c.drawImage(buffer,l,t,r-l,b-t)
   }
 }
-export function raster(area,res){
+export function raster(area,res,style){
   const pic=surface(Math.round(tw*res),Math.round(th*res))
   const b=pic.getContext('2d',{alpha:false})
   b.scale(res,res);b.translate(-left,-top)
-  const scene=town(b,area)
+  const scene=town(b,area,style)
   return {pic,scene}
 }
 let streetPrepared=false
-export function render(area,res){
+export function render(area,res,style){
   const map=district(area)
   let worker,timeout,finish
   const ready=new Promise(resolve=>{
@@ -154,7 +156,7 @@ export function render(area,res){
       worker.onmessage=e=>{streetPrepared=true;worker=null;resolve(e.data)}
       worker.onerror=e=>{e.preventDefault();resolve(null)}
       timeout=setTimeout(()=>resolve(null),8000)
-      worker.postMessage({area,res,source:map.source,street:!streetPrepared})
+      worker.postMessage({area,res,style,source:map.source,street:!streetPrepared})
     }catch{resolve(null)}
   }).then(data=>{
     worker?.terminate();clearTimeout(timeout)
@@ -165,5 +167,5 @@ export function render(area,res){
     }
     return data?.pic
   })
-  return {map,res,ready,cancel:()=>finish({cancelled:true})}
+  return {map,res,style,ready,cancel:()=>finish({cancelled:true})}
 }

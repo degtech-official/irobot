@@ -84,6 +84,10 @@ function sedan(c,car,a,night,detail){
     poly(c,[front,-.47+dy,1.302,-.23,1.303,.092,front,-.213+dy],'#ebf9ff24')
     seg(c,1.231,-.638,1.245,.637,seal,.052)
   }
+  if(car.snow){
+    box(c,1.37,-.69,.67,1.38,.16,'#eff7ffce')
+    seg(c,1.235,-.59,1.235,.58,'#fcffff',.127)
+  }
   c.translate(dx,dy)
   box(c,rear,-edge,.569-rear,edge*2,.124,color,'#ffffff48',.027)
   box(c,rear+.01,-.67,.549-rear,1.34,.116,gradient(c,rear,-.67,.56,.67,'#ffffff35','#20273e16'))
@@ -91,6 +95,7 @@ function sedan(c,car,a,night,detail){
     for(const s of [-1,1])seg(c,rear+.148,.571*s,.43,.571*s,s<0?'#ffffff76':'#12263230',.027)
     if(car.wagon)box(c,-.477,-.472,.766,.944,.112,glass,seal,.036)
   }
+  if(car.snow)box(c,rear+.047,-.64,.467-rear,1.27,.164,gradient(c,0,-.66,.25,.58,'#fff','#e1eef6'))
   c.restore()
 }
 function bus(c,car,a,night,detail){
@@ -160,7 +165,7 @@ export function vehicle(c,car,night,dir,k,lens){
     }else{
       const rear=car.wagon?-1.4:-1.04
       box(c,-1.7,-.806,3.03,1.612,.22,seal)
-      box(c,rear,-.65,.57-rear,1.3,.16,car.color)
+      box(c,rear,-.65,.57-rear,1.3,.16,car.snow?'#f5faff':car.color)
       if(k>5){
         poly(c,[.57,-.63,1.28,-.73,1.28,.73,.57,.63],'#40566a')
         poly(c,[-1.655,-.727,rear,-.63,rear,.63,-1.655,.727],glass)

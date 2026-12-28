@@ -6,6 +6,7 @@ import {explore} from './explore.js'
 import {saved,summary} from '../io/atlas.js'
 import {load,save,slot,connect,valid} from '../io/session.js'
 import {audio} from '../io/feedback.js'
+import {scenery} from '../graphics/scenery.js'
 import {viewport} from '../graphics/view.js'
 import {bind} from './pointer.js'
 import {chooser,info,money,waveIndex,shopName} from './panels.js'
@@ -68,7 +69,7 @@ function choose(n){
   $('.again').hidden=!run
   clearTimeout(warming)
   const id=n?region(n):profile.area
-  if(district(id))warming=setTimeout(()=>view.prepare(id,true),130)
+  if(district(id))warming=setTimeout(()=>view.prepare(id,true,scenery(n,run?.day??1)),130)
   persist()
 }
 function home(){
@@ -100,7 +101,9 @@ async function launch(n,fresh=false,seed=Date.now()){
       if(!source||source.meta.id!==a)throw Error('missing')
       mount(source)
     }
-    await view.prepare(a)
+    const savedRun=profile.runs[slot(n,a)]
+    const day=!fresh&&savedRun&&valid(savedRun,slot(n,a))?savedRun.game.day:1
+    await view.prepare(a,false,scenery(n,day))
   }catch{
     if(a>=areas.length&&!g)openWorld()
     else toast('Не удалось построить карту. Попробуйте ещё раз.')
@@ -120,7 +123,7 @@ async function launch(n,fresh=false,seed=Date.now()){
   g=game;best=false
   resetTool()
   Object.assign(ui,{speed:run?.speed||1,paused:!!run?.paused,guide:n===2&&!g.time&&(!run||!!run.guide),
-    plan:run?!!run.plan:n===3,coach:run?.coach||'',seen:run?.seen||{}})
+    plan:run?!!run.plan:n===3||n===5,coach:run?.coach||'',seen:run?.seen||{}})
   canvas.setAttribute('aria-label','Карта · '+areaName(city(g))+'. '+(linesAllowed(g)?'Потяните от базы к кухне для быстрой линии. ':'')+'Нажмите на дом для турбо. Нажмите на застрявшего робота, чтобы помочь.')
   lastSave=lastHUD=lastDraw=acc=0
   close()
@@ -318,7 +321,12 @@ async function fullscreen(){
     if(panel==='menu')open('menu')
   }catch{toast('Полноэкранный режим недоступен')}
 }
-function advance(id){
+async function advance(id){
+  if(g.state!=='break'||!g.cards.includes(id))return
+  loading=true
+  try{await view.prepare(g.area,false,scenery(g.mode,g.day+1))}
+  catch{toast('Не удалось подготовить карту. Попробуйте ещё раз.');return}
+  finally{loading=false}
   if(!upgrade(g,id))return
   ui.plan=true;ui.paused=false
   view.fit()
