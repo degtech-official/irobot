@@ -1,7 +1,8 @@
 import {contains} from '../geo/geometry.js'
 import {vehicle,headlights} from './vehicles.js'
-import {city,along,measure} from '../core/city.js'
+import {city,along} from '../core/city.js'
 import {person} from './people.js'
+import {paths,clearances,circuit} from './sidewalk.js'
 import {HZ} from '../core/shifts.js'
 import {layout,bounds,left,top,tw,th} from './layout.js'
 import {at,dot,seg,TAU,clamp,rng,motion} from './paint.js'
@@ -132,70 +133,30 @@ function traffic(c,lanes,g,dt,night,k,near,poses,beams,lens){
     }
   }
 }
-function paths({points,edges}){
-  const used=new Set(),paths=[]
-  const entry=(e,i)=>e.a===i?e.line[0].angle:e.line.at(-1).angle+Math.PI
-  function extend(line,i,prev){
-    let a=entry(prev,i)+Math.PI
-    while(line.length<260){
-      let next=null,best=.17
-      for(const {id} of points[i].links){
-        const e=edges[id]
-        if(e.kind==='cross'||used.has(id))continue
-        const score=Math.cos(entry(e,i)-a)
-        if(score>best){best=score;next=e}
-      }
-      if(!next)return
-      used.add(next.id)
-      if(next.a===i){
-        for(let j=1;j<next.line.length;j++)line.push(next.line[j])
-        i=next.b
-      }else{
-        for(let j=next.line.length-2;j>=0;j--)line.push(next.line[j])
-        i=next.a
-      }
-      a=entry(next,i)+Math.PI
-    }
-  }
-  for(const e of edges){
-    if(used.has(e.id)||e.kind==='cross')continue
-    used.add(e.id)
-    const chain=e.line.slice()
-    extend(chain,e.b,e)
-    chain.reverse()
-    extend(chain,e.a,e)
-    const line=chain.map(({x,y})=>({x,y})),length=measure(line)
-    if(length<13)continue
-    const n=Math.floor((length+e.id*17%37)/42)
-    if(!n)continue
-    const xs=line.map(p=>p.x),ys=line.map(p=>p.y)
-    paths.push({line,length,n,id:e.id,x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)})
-  }
-  return paths
-}
-function walkers(c,g,scene,t,k,near,bounds,lens,poses){
+function walkers(c,g,scene,t,k,near,bounds,lens){
   if(k<1.6)return
   const walks=scene.footpaths??=paths(city(g))
-  const r=.93,turn=Math.PI*r,p={}
-  const {x,y,w,h}=bounds
+  if(walks.rot!==lens.rot){
+    walks.rot=lens.rot
+    walks.blocks=clearances(g,lens)
+    for(const route of walks)route.loop=null
+  }
+  const p={}, {x,y,w,h}=bounds
   for(const route of walks){
     if(route.x0>x+w+4||route.x1<x-4||route.y0>y+h+4||route.y1<y-4)continue
-    const {id,n,length,line}=route,d=length-4,total=2*(d+turn)
+    const {id,n}=route
+    const {line,length}=route.loop??=circuit(route,walks.blocks)
     const speed=1.09+id%7*.078
     for(let i=0;i<n;i++){
       const actor=id*31+i
       if(k<3.6&&actor%3)continue
-      const s=(t*speed+(i+(id*47%61)/61)*total/n)%total
-      const back=s>d+turn,q=back?s-d-turn:s
-      along(line,2+(back?d-Math.min(d,q):Math.min(d,q)),p)
+      const s=(t*speed+(i+(id*47%61)/61)*length/n)%length
+      along(line,s,p)
       if(!near(p.x,p.y,4))continue
-      const a=p.angle+(back?Math.PI:0)+Math.max(0,q-d)/r
-      const px=p.x+Math.sin(a)*r,py=p.y-Math.cos(a)*r
-      if(k>=13&&poses.some(o=>o&&o.parked&&Math.abs(o.x-px)<.82&&Math.abs(o.y-py)<.82))continue
-      at(c,px,py,-lens.turn)
+      at(c,p.x,p.y,-lens.turn)
       c.scale(1/k,1/lens.ky)
       const phase=t*TAU*speed/1.39+actor
-      person(c,0,0,a+lens.turn,actor,phase,g.rain,Math.max(3,k),lens)
+      person(c,0,0,p.angle+lens.turn,actor,phase,g.rain,Math.max(3,k),lens)
       c.restore()
     }
   }
@@ -274,7 +235,7 @@ export function ambience(){
     const dim=clamp((g.tick/HZ-43)/24,0,1)*(g.mode===4?1:.8)
     beams.length=0
     traffic(c,lanes,g,dt,dim>.46,k,near,poses,beams,lens)
-    walkers(c,g,scene,time,k,near,box,lens,poses)
+    if(!watch||k>=8)walkers(c,g,scene,time,k,near,box,lens)
     weather(c,dim,time,g.rain,scene,k,box,near,lens)
     if(beams.length)headlights(c,beams,k,clamp((dim-.46)*2.65,0,1),lens,g.rain)
     typography(c,g,scene,k,rot,dim>.48,near,box,masks)

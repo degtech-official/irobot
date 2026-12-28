@@ -132,7 +132,7 @@ export function person(c,x,y,a,id,phase,rain,k,lens,shop=false,reach=0){
     const knee=point(.175*d+.09*bend,.088*s,.46+.09*bend+bob)
     const foot=point(length*d-.05*bend,.096*s,.066+.129*bend)
     legs.push({hip,knee,foot,s})
-    const q=shade(.112-.264*d+.227*reach,s*.23,.865+reach*.264)
+    const q=shade(.112-.264*d*(1-reach)+.227*reach,s*.23,.865+reach*.264)
     stroke(c,shade(length*d-.05*bend,.096*s,.066+.129*bend),hipShadow,.046,.078)
     stroke(c,shade(.04,width*s,1.39),q,.077,.045)
   }
@@ -146,7 +146,7 @@ export function person(c,x,y,a,id,phase,rain,k,lens,shop=false,reach=0){
   }
   const waist=point(.006,0,.92+bob),chest=point(.04,0,1.402+bob)
   const arm=s=>{
-    const d=-s*gait,hold=rain&&s===1?1:reach
+    const hold=rain&&s===1?1:reach,d=-s*gait*(1-hold)
     const shoulder=point(.031+d*.038,s*(width-.018),1.394+bob)
     const elbow=point(-.025+d*.14+hold*.167,s*(width+.055),1.146+hold*.054+bob)
     const wrist=point(.065+.235*d+.233*hold,s*(width+.067-hold*.04),.962+Math.abs(d)*.064+.204*hold+bob)

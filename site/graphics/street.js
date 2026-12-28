@@ -1,7 +1,8 @@
 import {box,at,dot,seg,poly,surface,rng} from './paint.js'
 import {axis,slab,level} from './projection.js'
 import {line} from './layout.js'
-import {district} from '../core/city.js'
+import {district,sites} from '../core/city.js'
+import {dockAngle} from './couriers.js'
 
 let leaves
 export function lawn(c,scene){
@@ -93,8 +94,33 @@ function joints({line,id},map){
   }
   return {seams,slabs}
 }
+function landing(c,x,y,angle){
+  at(c,x,y,angle)
+  box(c,-2.51,-2.51,5.02,5.02,1.21,'#e7e6e1','#b7beba',.02)
+  c.clip()
+  for(let i=-3;i<=3;i++){
+    const t=i*.72
+    seg(c,t,-2.52,t,2.52,'#909b987a',.017)
+    seg(c,-2.52,t,2.52,t,'#909b987a',.017)
+    seg(c,t+.016,-2.52,t+.016,2.52,'#fffffaae',.017)
+    seg(c,-2.52,t+.016,2.52,t+.016,'#fffffaae',.017)
+  }
+  c.restore()
+}
 export function paving(c,scene,detail){
-  const p=scene.network,map=district(scene.area)
+  const p=scene.network,map=district(scene.area),landings=[]
+  if(detail>1){
+    const {x,y,w,h}=scene.rect
+    for(const node of sites){
+      const p=map.points[node]
+      if(p.x<x-3||p.x>x+w+3||p.y<y-3||p.y>y+h+3)continue
+      const angle=dockAngle(scene,node)
+      landings.push([p.x,p.y,angle])
+      at(c,p.x,p.y,angle)
+      box(c,-2.62,-2.62,5.24,5.24,1.31,'#fffdf7','#a7b3ae',.08)
+      c.restore()
+    }
+  }
   if(detail>2){
     at(c,.066,.094)
     line(c,p,'#31453625',3.31)
@@ -118,6 +144,7 @@ export function paving(c,scene,detail){
     line(c,seams,'#949e9a6b',.013)
   }
   c.lineCap='round'
+  for(const location of landings)landing(c,...location)
 }
 function bench(c,a){
   box(c,-1.13,-.54,2.26,1.08,.12,'#dadcd4','#f2f1e9',.04)

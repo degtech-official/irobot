@@ -5,8 +5,8 @@ import {motion,clamp} from './paint.js'
 export const bodyLength=k=>Math.max(1.02*k,clamp(12.4*k**.19,10.2,15.8))
 export const stopScale=(k,small,density=0)=>clamp(.65*k**.28,small?.54:.58,.9)*(1-density*.26)
 export const dock=i=>[(i%2?1:-1)*.68,(i<2?1:-1)*.54]
-export function dockAngle(g,node){
-  const {points,edges}=city(g),e=edges[points[node].links[0].id]
+export function dockAngle(g,node,i=0){
+  const {points,edges}=city(g),e=edges[points[node].links[i].id]
   return e.a===node?e.line[0].angle:e.line.at(-1).angle+Math.PI
 }
 function bay(g,r,p){

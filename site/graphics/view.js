@@ -9,6 +9,7 @@ import {clamp,at,dot,box,seg,TAU,motion} from './paint.js'
 import {station,home,warning,tag,plus,ink,white,red,gold,violet,green} from './symbols.js'
 import {place,captions,feedback} from './labels.js'
 import {visits} from './visits.js'
+import {signOffset} from './sidewalk.js'
 import {rover} from './rover.js'
 import {pad} from './street.js'
 import {positions,bodyLength,stopScale,dockAngle} from './couriers.js'
@@ -236,15 +237,11 @@ export function viewport(canvas){
   }
   function spot(type,id,node,z,size){
     const p=pin(node),offset=clamp(k-9,0,162)*(type==='base'?1.42:.88)
-    if(!inside(p.x,p.y-offset,80))return null
     const radius=(type==='order'?23:type==='shop'?25:29)*z
     const q={x:p.x,y:p.y-offset}
     const actor=handoff.actors.get(node)
-    if(actor){
-      const dx=p.x-actor.x,space=Math.max(0,.55*k+radius-Math.abs(dx))
-      const side=Math.abs(dx)<k*.16?p.x>w*.5?-1:1:Math.sign(dx)
-      q.x+=space*side
-    }
+    if(actor)q.x+=signOffset(actor,k,radius)
+    if(!inside(q.x,q.y,80))return null
     const mark=place(q,radius,30*z,marks,w,ceil,floor,boxes,branches(node))
     const {x,y}=mark
     if(offset>0){
