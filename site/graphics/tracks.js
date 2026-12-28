@@ -1,4 +1,4 @@
-import {city,along,start,diners} from '../core/city.js'
+import {city,along,start} from '../core/city.js'
 import {routes,other,trace} from '../core/map.js'
 import {clamp,at,dot,box,poly,motion,curve,TAU} from './paint.js'
 import {red,white,ink,green} from './symbols.js'
@@ -146,8 +146,9 @@ function barrier(c,e,q,k,rot){
   at(c,p.x,p.y,rot?-Math.PI/2:0)
   box(c,-9*q,-2.6*q,18*q,5.2*q,1.8*q,white);c.restore()
 }
-const sample=trace({area:0,closed:-1,range:580},start,diners[0])
-function guide(c,map,q,t){
+let sample
+function guide(c,map,q,t,g){
+  sample??=trace(g,start,g.waves[0].from)
   const {edges}=map
   const s=motion.matches?1:clamp((t%2.6-.42)/1.45,0,1)
   const p=linePath(map,sample),length=sample.length
@@ -202,7 +203,7 @@ export function tracks(c,g,ui,focus,k,t,poses,rot){
     express(c,map,g,q,t,k,false,ui.keep?second:red)
     c.globalAlpha=1
   }
-  if(ui.guide&&!drawing)guide(c,map,q,t)
+  if(ui.guide&&!drawing)guide(c,map,q,t,g)
   if(!drawing)return
   anchors(c,points,q)
   for(const id of [ui.source,ui.target]){

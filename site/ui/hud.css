@@ -85,7 +85,25 @@ nav button{background:#f2f3f5;box-shadow:none;width:42px;height:42px}
 .action>span{display:block;white-space:nowrap;text-align:left;font-size:16px;font-weight:780;line-height:1.07;letter-spacing:-.57px}
 .action i{font-style:normal}
 .action b{font-size:13px;display:block;margin-top:6px;color:#565c69;font-weight:660;letter-spacing:-.2px;line-height:1}
-.lane{background:var(--red);color:white}
+.lane,.aid:not(:disabled){background:var(--red);color:white}
+.aid div{background:white;color:var(--red)}
+.aid:disabled{cursor:default}
+.aid:disabled div{color:inherit}
+.aid:not(:disabled) b{color:inherit}
+#tools.lesson .action{flex:1}
+@media(min-width:771px) and (min-height:541px){
+  #tools.lesson{min-width:345px}
+  #tools.lesson .action{justify-content:center}
+}
+@media(max-height:540px) and (orientation:landscape){
+  #tools.lesson{min-width:min(277px,46vw)}
+  #tools.lesson #status small{display:none}
+}
+@media(max-width:770px) and (orientation:portrait){
+  #tools.lesson .action{flex-direction:row;gap:9px;height:53px}
+  #tools.lesson .action>span{text-align:left;font-size:15px}
+  #tools.lesson .action div{width:33px;height:33px}
+}
 .lane div{background:#fff;color:var(--red)}
 .lane b{color:#fff}
 .boost div{color:var(--ink);background:var(--yellow)}
@@ -177,6 +195,7 @@ nav button{background:#f2f3f5;box-shadow:none;width:42px;height:42px}
   #rate{position:absolute;bottom:calc(100% + 6px);right:0;background:var(--panel);padding:3px;gap:2px}
   #rate button{width:39px;height:33px;font-size:14px;border-radius:10px}
   #rate svg{width:17px}
+  #playfield:has(#tools.lesson) #fleet{bottom:calc(var(--low) + 71px)}
   #fleet{padding:0 8px;bottom:calc(var(--low) + 95px);left:max(var(--gut),50% - 255px);font-size:13px}
   #fleet span{display:inline}
   #fleet strong{font-size:13px}
@@ -240,6 +259,7 @@ nav button{background:#f2f3f5;box-shadow:none;width:42px;height:42px}
   #rate{position:static;padding:0;height:35px;box-shadow:none}
   #rate button{width:34px;height:33px;border-radius:10px;font-size:13px}
   #rate svg{width:15px}
+  #playfield:has(#tools.lesson) #fleet{bottom:calc(var(--low) + 8px)}
   #fleet{left:var(--gut);height:35px;bottom:calc(var(--low) + 8px);padding:0 8px}
   #fleet span{display:none}
   #fleet svg{width:18px}
@@ -261,7 +281,7 @@ nav button{background:#f2f3f5;box-shadow:none;width:42px;height:42px}
   .action{min-width:65px;justify-content:center}
   .action div{display:none}
   .action>span{text-align:center}
-  #fleet{bottom:calc(var(--low) + 58px)}
+  #fleet,#playfield:has(#tools.lesson) #fleet{bottom:calc(var(--low) + 58px)}
 }
 
 @media(max-width:770px) and (orientation:portrait){
@@ -289,4 +309,10 @@ nav button{background:#f2f3f5;box-shadow:none;width:42px;height:42px}
 .map-key a{color:inherit;text-decoration:none}
 #ruler{display:flex;align-items:center;gap:6px;white-space:nowrap;font-weight:595}
 #ruler:before{content:'';width:var(--metres);height:4px;border:1.5px solid currentColor;border-top:none}
-@media(max-height:540px) and (orientation:landscape){#ruler{display:none}}
+@media(max-height:540px) and (orientation:landscape){
+  #ruler{display:none}
+  .map-key:has(#omt:not([hidden])){flex-direction:column;align-items:flex-end;gap:2px;right:max(4px,env(safe-area-inset-right));bottom:max(4px,env(safe-area-inset-bottom))}
+}
+@media(max-height:540px) and (orientation:landscape) and (max-width:780px){
+  .map-key{bottom:calc(var(--low) + 58px)!important;gap:2px}
+}

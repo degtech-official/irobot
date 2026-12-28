@@ -1,6 +1,6 @@
-import {city,district,mount,areas,areaName,start,sites,diners} from '../core/city.js'
-import {TIME_SCALE,ticksPerSecond,region,missions} from '../core/shifts.js'
-import {create,live,finished,won,preview,step,help,build,buy,transfer,turbo,turboCount,line,unline,upgrade,limit,canAdd,full,fee,PRICE,COST,num} from '../core/game.js'
+import {city,district,mount,areas,areaName,start,sites} from '../core/city.js'
+import {TIME_SCALE,ticksPerSecond,region,missions,linesAllowed,fleetAllowed} from '../core/shifts.js'
+import {create,live,finished,won,preview,step,help,build,buy,transfer,turbo,turboCount,line,unline,upgrade,limit,canAdd,full,fee,PRICE,COST,lineup,SLOTS} from '../core/game.js'
 import {explore} from './explore.js'
 import {saved,summary} from '../io/atlas.js'
 import {load,save,slot,connect,valid} from '../io/session.js'
@@ -24,8 +24,8 @@ function toast(msg,ms=2100){
 }
 function persist(){
   if(g&&!finished(g)){
-    const {guide,plan,paused,speed,seen}=ui
-    profile.runs[slot(g.mode,g.area)]={game:g,guide,plan,paused,speed,seen}
+    const {guide,plan,coach,paused,speed,seen}=ui
+    profile.runs[slot(g.mode,g.area)]={game:g,guide,plan,coach,paused,speed,seen}
   }
   if(!save(profile)&&!warning){warning=true;toast('Браузер не сохраняет прогресс')}
 }
@@ -112,7 +112,9 @@ async function launch(n,fresh=false,seed=Date.now()){
   view.fit()
   g=game;best=false
   resetTool()
-  Object.assign(ui,{speed:run?.speed||1,paused:!!run?.paused,guide:n===1&&!g.time&&(!run||!!run.guide),plan:!!run?.plan,seen:run?.seen||{}})
+  Object.assign(ui,{speed:run?.speed||1,paused:!!run?.paused,guide:n===2&&!g.time&&(!run||!!run.guide),
+    plan:run?!!run.plan:n===3,coach:run?.coach||'',seen:run?.seen||{}})
+  canvas.setAttribute('aria-label','Карта · '+areaName(city(g))+'. '+(linesAllowed(g)?'Потяните от базы к кухне для быстрой линии. ':'')+'Нажмите на дом для турбо. Нажмите на застрявшего робота, чтобы помочь.')
   lastSave=lastHUD=lastDraw=acc=0
   close()
   $('#toast').hidden=true;$('#start').hidden=true;$('#playfield').inert=false;document.body.className=''
@@ -121,7 +123,7 @@ async function launch(n,fresh=false,seed=Date.now()){
   update();view.draw(g,ui,performance.now(),true)
   g.events.length=0
   if(!live(g))open('upgrade')
-  else if(!run&&n!==1)toast(areaName(city(g))+' · '+shopName(g.waves[0].from))
+  else if(!run&&(!n||n===4))toast(areaName(city(g))+' · '+shopName(g.waves[0].from))
   previous=performance.now()
   persist()
 }
@@ -143,7 +145,17 @@ function events(now){
   view.emit(g,g.events,now)
   for(const e of g.events){
     fx.play(e.kind)
-    if(e.kind==='spawn'&&g.orders.find(o=>o.id===e.value)?.star)fx.play('star')
+    const urgent=e.kind==='spawn'&&g.orders.find(o=>o.id===e.value)?.star
+    if(urgent)fx.play('star')
+    if(g.mode===1){
+      const lesson=e.kind==='stuck'?'help':urgent&&turboCount(g)?'turbo':''
+      if(lesson&&!ui.seen[lesson]){
+        ui.coach=lesson;ui.seen[lesson]=true
+        view.fit();view.intro(g)
+        flash(lesson==='help'?'.aid':'.boost','ready')
+      }
+      if(ui.coach===e.kind)ui.coach=''
+    }
     if(e.kind==='combo'){flash('#combo');toast('Серия '+e.value+'  ·  +100 ₽',1580)}
     if(e.kind==='expiry')toast('Время второй линии истекло')
     if(e.kind==='keep'){flash('#cash');flash('.reserve','ready')}
@@ -151,8 +163,8 @@ function events(now){
     if(e.kind==='charged')flash('.boost','ready')
     if(['paid','hot','express'].includes(e.kind)){
       flash('#cash');flash('#done')
-      if(g.cash>=PRICE&&g.cash-e.value<PRICE&&g.robots.length<g.bases.length*4)flash('.buy','ready')
-      if(g.cash>=COST&&g.cash-e.value<COST)flash('.build','ready')
+      if(fleetAllowed(g)&&g.cash>=PRICE&&g.cash-e.value<PRICE&&g.robots.length<g.bases.length*4)flash('.buy','ready')
+      if(fleetAllowed(g)&&g.cash>=COST&&g.cash-e.value<COST)flash('.build','ready')
     }
     if(e.kind==='late'||e.kind==='refused')flash('#lost')
   }
@@ -196,12 +208,17 @@ function over(node){
   update()
 }
 function drag(source,to){
-  if(!g||!live(g)||dlg.open)return
+  if(!g||!live(g)||!linesAllowed(g)||dlg.open)return
   if(ui.tool!=='line'){resetTool();ui.tool='line'}
   if(ui.source<0)ui.source=source
   over(to)
 }
 function connectLine(a,b){
+  if(!linesAllowed(g))return
+  const to=g.waves[0].from
+  if(ui.guide&&!(a===start&&b===to||a===to&&b===start)){
+    cancel();toast('Соедините базу и «'+shopName(to)+'»');return
+  }
   const path=preview(g,a,b,ui.keep)
   if(!path){if(a!==b)toast('Выберите два участка тротуара');return}
   const moved=line(g,a,b,ui.keep)
@@ -228,8 +245,8 @@ function select(hit,node){
   const type=hit?.type,id=hit?.id
   if(ui.tool==='line'||ui.guide&&!ui.tool){
     if(ui.source<0){
-      if(ui.guide&&!ui.tool&&node!==start&&node!==diners[0]){
-        toast('Начните с фиолетовой базы или булочной')
+      if(ui.guide&&node!==start&&node!==g.waves[0].from){
+        toast('Начните с базы или точки «'+shopName(g.waves[0].from)+'»')
         return
       }
       ui.tool='line';ui.source=node;ui.target=-1;ui.preview=null
@@ -269,17 +286,17 @@ function watch(n){
   close()
 }
 function resume(){
-  ui.plan=ui.guide=ui.paused=false
+  ui.plan=ui.guide=ui.paused=false;ui.coach=''
   cancel()
   previous=performance.now()
 }
 function pause(){
-  if(ui.plan||ui.guide||ui.paused)resume()
+  if(ui.plan||ui.guide||ui.paused||ui.coach)resume()
   else{ui.paused=true;cancel()}
   update();persist()
 }
 function skip(){
-  if(['guide','plan','pause'].includes(ui.hint))resume()
+  if(['guide','plan','pause','coach'].includes(ui.hint))resume()
   else if(ui.hint)ui.seen[ui.hint]=true
   update();persist()
 }
@@ -302,6 +319,10 @@ function advance(id){
 function act(a,v){
   if(loading)return
   const n=Number(v)
+  if(g){
+    if(!linesAllowed(g)&&['line','unline'].includes(a))return
+    if(!fleetAllowed(g)&&['build','buy','purchase','fill','transfer','rehome','pickTransfer','reserve','keep','connect'].includes(a))return
+  }
   if(a==='sound'){
     profile.sound=!profile.sound;fx.unlock();fx.play('click')
     soundButtons(profile.sound);persist()
@@ -330,7 +351,15 @@ function act(a,v){
     case 'boost':quick(n);break
     case 'unline':unline(g);applied();break
     case 'connect':connectLine(Math.floor(n/100),n%100);break
-    case 'purchase':if(buy(g,n))applied();break
+    case 'purchase':case 'fill':{
+      const count=a==='fill'?Math.min(SLOTS-lineup(g,n).length,Math.floor(g.cash/PRICE)):1
+      if(count&&buy(g,n)){
+        for(let i=1;i<count;i++)buy(g,n)
+        applied()
+        if(ui.plan&&canAdd(g,n)&&g.cash>=PRICE)open('fleet',n)
+      }
+      break
+    }
     case 'rehome':if(transfer(g,Math.floor(n/10),n%10))applied();break
     case 'watch':watch(n);break
     case 'assist':case 'rescue':if(help(g,n||g.robots.find(r=>r.wait)?.n))applied();break
@@ -367,7 +396,7 @@ function frame(now){
   previous=now
   if(!g||loading||document.hidden)return
   if(view.tracking!==ui.tracking)update()
-  const run=live(g)&&!ui.paused&&!ui.tool&&!ui.plan&&!ui.guide&&!dlg.open
+  const run=live(g)&&!ui.paused&&!ui.tool&&!ui.plan&&!ui.guide&&!ui.coach&&!dlg.open
   if(run){
     const last=waveIndex(g)
     acc+=elapsed*ticksPerSecond(view.tracking?ui.lens/12:ui.speed)
@@ -389,7 +418,7 @@ bind(canvas,view,{
   select,drag,cancel,over,unlock:fx.unlock,
   filter:()=>ui.tool==='turbo'?'order':ui.tool==='build'?'site':ui.tool==='buy'||ui.tool==='transfer'?'base':false,
   anchor:(hit,node)=>{
-    if(!g||!live(g)||ui.tool&&ui.tool!=='line'||!ui.tool&&view.k>5&&!ui.guide)return -1
+    if(!g||!live(g)||!linesAllowed(g)||ui.tool&&ui.tool!=='line'||!ui.tool&&view.k>5&&!ui.guide)return -1
     if(ui.source>=0)return ui.source
     return hit?.node??(ui.tool==='line'?node:-1)
   },
@@ -404,12 +433,12 @@ function resize(){
   const n=view.tracking
   view.resize()
   if(n)view.focus(g.robots[n-1],n)
-  else if(g.mode===1&&ui.guide)view.intro(g)
+  else if(ui.guide||ui.coach)view.intro(g)
   update()
 }
 function suspend(){
   if(!g)return
-  if(live(g)&&!ui.guide&&!ui.plan&&!dlg.open)ui.paused=true
+  if(live(g)&&!ui.guide&&!ui.coach&&!ui.plan&&!dlg.open)ui.paused=true
   persist();update()
 }
 document.addEventListener('keydown',key)

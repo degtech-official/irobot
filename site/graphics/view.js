@@ -297,6 +297,7 @@ export function viewport(canvas){
       if(ui.tool==='turbo'&&!o.boost||risk||o.star&&!o.boost)ring(c,0,0,26,risk?red:ui.tool==='turbo'?white:gold,t)
       home(c,left/o.ttl,o.star,o.boost,risk,Math.ceil(secondsAt1x(o.left)),!o.bot,mark)
       c.restore()
+      if(risk)marks.push({x,y:y+22*size,r:15*Math.max(.76,size)})
       if(o.star||!o.bot)marks.push({x:x+17*size,y:y-17*size,r:12*Math.max(.54,size)})
       const delta=ui.preview?.shifts[o.id]
       if(delta!=null&&(!density||!small||Math.abs(delta)>1.2)){
@@ -365,12 +366,14 @@ export function viewport(canvas){
     for(const e of events){
       const {kind,node,n,value}=e
       if(k>13)handoff.record(e,now)
+      if(kind==='buy'&&events.some(a=>a.kind===kind&&a.node===node&&a.n>n))continue
       const shape=floating[kind]
       if(!shape)continue
       const {x,y}=node>=0?points[node]:g.robots[n-1]
       const pay=['paid','hot','express'].includes(kind)
       if(pay&&kind!=='express'&&g.robots.length>15&&fx.some(e=>e.pay&&now-e.time<460))continue
-      const msg=pay?(shape[0]?shape[0]+'  ':'')+'+'+value+' ₽':shape[0]
+      const count=kind==='buy'?events.filter(a=>a.kind===kind&&a.node===node).length:0
+      const msg=pay?(shape[0]?shape[0]+'  ':'')+'+'+value+' ₽':count>1?'Курьеры +'+count:shape[0]
       fx.push({x,y,msg,col:shape[1],time:now,pay})
       if(fx.length>16)fx.shift()
     }
