@@ -456,7 +456,7 @@ export function viewport(canvas){
     c.restore()
     marks.length=labels.length=boxes.length=bodies.length=0
     boxes.push(...panels)
-    handoff.people(c,g,poses,k,rot,project,inside,now,lens,boxes)
+    handoff.people(c,g,poses,k,project,inside,now,lens,boxes)
     const density=clamp((g.robots.length-6)/14,0,1)*clamp((1.12-k)/.82,0,1)
     const normal=stopScale(k,small)
     const z=ui.guide?Math.max(small?.71:.82,normal):stopScale(k,small,density)
@@ -474,7 +474,7 @@ export function viewport(canvas){
     bots(g,ui,t,density,light>.46,true)
     marks.push(...bodies)
     captions(c,labels,marks,w,ceil-3,floor,boxes,labelTarget)
-    handoff.parcels(c,poses,k,rot,project,lens)
+    handoff.parcels(c,poses,k,project,lens)
     effects(now)
     over(px,py)
     const style=ui.tool?'crosshair':hover?'pointer':zoom>1?'grab':'auto'
