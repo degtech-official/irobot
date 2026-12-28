@@ -99,7 +99,7 @@ nav button{background:#f2f3f5;box-shadow:none;width:42px;height:42px}
   #tools.lesson{min-width:min(277px,46vw)}
   #tools.lesson #status small{display:none}
 }
-@media(max-width:770px) and (orientation:portrait){
+@media(max-width:770px) and (orientation:portrait),(max-width:770px) and (min-height:541px){
   #tools.lesson .action{flex-direction:row;gap:9px;height:53px}
   #tools.lesson .action>span{text-align:left;font-size:15px}
   #tools.lesson .action div{width:33px;height:33px}
@@ -284,7 +284,7 @@ nav button{background:#f2f3f5;box-shadow:none;width:42px;height:42px}
   #fleet,#playfield:has(#tools.lesson) #fleet{bottom:calc(var(--low) + 58px)}
 }
 
-@media(max-width:770px) and (orientation:portrait){
+@media(max-width:770px) and (orientation:portrait),(max-width:770px) and (min-height:541px){
   #notice:has(#hint.compact:not([hidden])){position:absolute;bottom:calc(100% + 6px);left:118px;right:174px;width:auto;margin:0}
   #notice #hint.compact{padding:0;min-height:39px;background:none;box-shadow:none;width:100%}
   #hint.compact span,#hint.compact svg{display:none}

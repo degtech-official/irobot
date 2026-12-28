@@ -198,7 +198,7 @@ export function info(g,profile){
       return ['День '+g.day+' завершён',sub(place(g))+
         '<div class="summary">'+text(g.done-g.last.done+' / '+g.jobs.length,'доставлено')+
         text('+'+money(g.earned-g.last.earned),'за смену')+text(g.lost-g.last.lost,'жалоб')+'</div>'+
-        notice('Завтра '+tally(f.count)+(f.rain?' и дождь':'')+(f.closed!==-1?' и ремонт тротуара':'')+'. '+(plus?'Откроется «'+menus[f.kitchens-1]+'».':'') )+
+        notice('Завтра '+tally(f.count)+(f.rain?', дождь':'')+(f.closed!==-1?(f.rain?' и ремонт тротуара':', ремонт тротуара'):'')+'. '+(plus?'Откроется «'+menus[f.kitchens-1]+'».':'') )+
         '<h3>Выберите улучшение</h3><div class="picks">'+g.cards.map(k=>{
           const [i,h,body]=perks[k]
           return action('perk',glyph(i,['motor','cell'].includes(k)?'gold':['charge','range'].includes(k)?'purple':'green')+text(h,body)+icon('next'),k,'pick')

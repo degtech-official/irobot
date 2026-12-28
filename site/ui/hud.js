@@ -109,7 +109,9 @@ export function hud(g,ui,view){
   set('#ceiling',' / '+lossLimit(g))
   $('#lost').classList.toggle('warn',g.lost+1>=lossLimit(g))
   $('#level').classList.toggle('endless',!g.mode)
-  set('#level',prefix);set('#place',areaName(city(g)))
+  const map=city(g)
+  const place=g.mode&&innerWidth>=1040?map.city+' · '+map.name:g.mode===4?map.city:areaName(map)
+  set('#level',prefix);set('#place',place)
   html('#weather',(g.rain?icon('rain'):'')+(g.closed>=0?icon('cone'):''))
   const left=Math.ceil(secondsAt1x((w+1)*PERIOD*HZ-g.tick)),next=g.waves[w+1]
   const announce=next&&next.from!==station.from&&left<=6*TIME_SCALE
