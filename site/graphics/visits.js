@@ -12,7 +12,7 @@ export function visits(){
       actions.set(n,{node,n,loading,start:now})
     }
   }
-  function people(c,g,poses,k,rot,project,visible,now,lens){
+  function people(c,g,poses,k,rot,project,visible,now,lens,boxes){
     actors.clear()
     for(const [i,a] of actions){
       a.t=(now-a.start)/1000
@@ -45,6 +45,7 @@ export function visits(){
       if(!a.loading&&a.t<.85)poses[i].happy=true
     }
     for(const [node,o] of actors){
+      boxes.push({x:o.x,y:o.y-k*lens.sin*.84,rx:k*.42,ry:k*(lens.sin*.97+.2)})
       person(c,o.x,o.y,o.a,node,null,false,k,lens,o.shop,o.reach??Number(o.hold))
       if(o.hold){
         at(c,o.x-o.u*.39*k,o.y-o.v*.39*lens.ky-1.18*k*lens.sin)
@@ -70,5 +71,5 @@ export function visits(){
       parcel(c,k>40,0);c.restore()
     }
   }
-  return {record,people,parcels,reset:()=>actions.clear()}
+  return {record,people,parcels,actors,reset:()=>actions.clear()}
 }

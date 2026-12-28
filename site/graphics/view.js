@@ -7,7 +7,7 @@ import {ambience} from './ambient.js'
 import {person} from './people.js'
 import {clamp,at,dot,box,seg,TAU,motion} from './paint.js'
 import {station,home,warning,tag,plus,ink,white,red,gold,violet,green} from './symbols.js'
-import {place,captions} from './labels.js'
+import {place,captions,feedback} from './labels.js'
 import {visits} from './visits.js'
 import {rover} from './rover.js'
 import {pad} from './street.js'
@@ -239,12 +239,18 @@ export function viewport(canvas){
     if(!inside(p.x,p.y-offset,80))return null
     const radius=(type==='order'?23:type==='shop'?25:29)*z
     const q={x:p.x,y:p.y-offset}
-    const mark=place(q,radius,30*z,marks,w,ceil,floor,panels,branches(node))
+    const actor=handoff.actors.get(node)
+    if(actor){
+      const dx=p.x-actor.x,space=Math.max(0,.55*k+radius-Math.abs(dx))
+      const side=Math.abs(dx)<k*.16?p.x>w*.5?-1:1:Math.sign(dx)
+      q.x+=space*side
+    }
+    const mark=place(q,radius,30*z,marks,w,ceil,floor,boxes,branches(node))
     const {x,y}=mark
     if(offset>0){
-      const end=p.y-.73*offset
-      seg(c,q.x,q.y,q.x,end,white,3)
-      seg(c,q.x,q.y,q.x,end,ink,1)
+      const end=p.y-.73*offset,x1=p.x+.73*(q.x-p.x)
+      seg(c,q.x,q.y,x1,end,white,3)
+      seg(c,q.x,q.y,x1,end,ink,1)
     }
     mark.scale=size
     marks.push(mark)
@@ -393,9 +399,12 @@ export function viewport(canvas){
       if(!inside(p.x,p.y,45))continue
       if(!motion.matches&&e.pay&&a<.45)burst(c,p,a/.45,e.col)
       const size=small?12:14
+      const drift=motion.matches?0:16
+      const y=p.y-54-(k>15?Math.min(135,k*.89):0)
+      const note=feedback(c,e,p,y,size,w,ceil-3,floor,boxes,marks,drift,Math.max(22,k*.8))
+      if(!note)continue
       c.globalAlpha=clamp((1-a)*4,0,1)
-      const y=p.y-(motion.matches?44:28+46*(1-(1-a)**3))-(k>15?Math.min(135,k*.89):0)
-      tag(c,clamp(p.x,62,w-62),Math.max(ceil+8,y),e.msg,white,e.col,size)
+      tag(c,note.x,note.y+drift*((1-a)**3-.5),e.msg,white,e.col,size)
       c.globalAlpha=1
     }
   }
@@ -445,12 +454,12 @@ export function viewport(canvas){
       if(x>rect.x-3&&x<rect.x+rect.w+3&&y>rect.y-3&&y<rect.y+rect.h+3)pad(c,x,y,dockAngle(g,node))
     }
     c.restore()
-    handoff.people(c,g,poses,k,rot,project,inside,now,lens)
+    marks.length=labels.length=boxes.length=bodies.length=0
+    boxes.push(...panels)
+    handoff.people(c,g,poses,k,rot,project,inside,now,lens,boxes)
     const density=clamp((g.robots.length-6)/14,0,1)*clamp((1.12-k)/.82,0,1)
     const normal=stopScale(k,small)
     const z=ui.guide?Math.max(small?.71:.82,normal):stopScale(k,small,density)
-    marks.length=labels.length=boxes.length=bodies.length=0
-    boxes.push(...panels)
     const building=ui.tool==='build'
     if(building||['turbo','buy','transfer'].includes(ui.tool))c.globalAlpha=.46
     if(k<13)bots(g,ui,t,density,light>.46)

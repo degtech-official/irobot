@@ -37,6 +37,22 @@ function fit(c,str,width){
   }
   return str.slice(0,l).trimEnd()+suffix
 }
+const shifts=[0,-2.6,.6,.6,-1.7,-1.7,3,3]
+export function feedback(c,e,p,y,size,w,top,bottom,boxes,marks,drift,gap){
+  c.font='770 '+size+'px Golos, sans-serif'
+  const rx=Math.ceil(c.measureText(e.msg).width/2)+size*.72+3,ry=size*.89+3
+  const pad=ry+drift*.5
+  for(let i=e.placement??0;i<shifts.length;i++){
+    const side=i%2?1:-1
+    const x=clamp(p.x+(i<2?0:side*(rx+gap)),rx+2,w-rx-2)
+    const v=y+ry*shifts[i]
+    if(v-pad<top||v+pad>bottom||blocked(boxes,x,v,rx,pad))continue
+    if(marks.some(m=>Math.abs(m.x-x)<m.r+rx&&Math.abs(m.y-v)<m.r+pad))continue
+    e.placement=i
+    boxes.push({x,y:v,rx,ry:pad})
+    return {x,y:v}
+  }
+}
 export function captions(c,labels,marks,w,top,bottom,boxes=[],placed){
   labels.sort((a,b)=>b.priority-a.priority)
   for(const {mark,text,color,size,priority} of labels){
