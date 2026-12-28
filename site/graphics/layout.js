@@ -3,8 +3,9 @@ import primorsky from '../atlas/primorsky.js'
 import kurchatov from '../atlas/kurchatov.js'
 import arbat from '../atlas/arbat.js'
 import vladivostok from '../atlas/vladivostok.js'
+import novosibirsk from '../atlas/novosibirsk.js'
 import {district,measure} from '../core/city.js'
-const cities=[primorsky,kurchatov,arbat,vladivostok]
+const cities=[primorsky,kurchatov,arbat,vladivostok,novosibirsk]
 
 export const left=-430,top=-370,tw=2300,th=1524
 export function chain(data,n=0){

@@ -24,7 +24,7 @@ test('До покупки базы виден путь по тротуару д�
 })
 const run=(g,n)=>{for(let i=0;i<n;i++)step(g)}
 const {points,addresses}=district(0)
-for(const area of [0,1,2,3]){
+for(const area of [0,1,2,3,4]){
   const {name,points,edges,addresses,works}=district(area)
   test(name+' · registered destinations and uninterrupted walking geometry',()=>{
     const keys=[...sites,...diners,...addresses]
