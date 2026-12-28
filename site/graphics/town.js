@@ -105,14 +105,16 @@ export function town(c,area=0){
 export function districtLayer(){
   let buffer,region=-1,l,t,r,b,res,level=0,tilt,turn
   return (c,bg,area,k,pixel,x,y,w,h,transition,lens)=>{
-    const detail=k<1.98?0:k<5.4?1:k<17?2:3
+    const moving=transition&&k<55
+    const detail=k<1.98?0:k<(moving?9:5.4)?1:k<(moving?22:17)?2:3
     if(!detail||transition&&k<4){
       c.drawImage(bg,left,top,tw,th)
       return
     }
-    const scale=Math.min(k*pixel,Math.sqrt(4.6e6/(w*h)))
+    // During the fly-in these pixels are usually shown for just one frame.
+    const scale=moving?Math.min(k,Math.sqrt(8.6e5/(w*h))):Math.min(k*pixel,Math.sqrt(4.6e6/(w*h)))
     if(!buffer||region!==bg||level!==detail||turn!==lens.rot||Math.abs(tilt-lens.slope)>.008||x<l||y<t||x+w>r||y+h>b||scale/res>1.17||scale/res<.76){
-      const pad=detail===1?.06:.16
+      const pad=moving?.032:detail===1?.06:.16
       const width=Math.ceil(w*scale*(1+pad*2)),height=Math.ceil(h*scale*(1+pad*2))
       buffer??=surface(width,height)
       if(buffer.width!==width)buffer.width=width
