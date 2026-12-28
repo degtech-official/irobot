@@ -229,7 +229,7 @@ export function ambience(){
   return (c,g,k,rot,frame,poses,box,watch,masks=[],lens)=>{
     const scene=layout(g.area)
     if(g!==current){current=g;lanes=fleet(scene);prev=frame;time=frame/HZ}
-    const dt=motion.matches?0:clamp((frame-prev)/HZ*(watch?48:2.7),0,.15)
+    const dt=clamp((frame-prev)/HZ*(watch?48:2.7),0,.15)
     prev=frame;time+=dt
     const near=(x,y,r)=>x+r>box.x&&x-r<box.x+box.w&&y+r>box.y&&y-r<box.y+box.h
     const dim=clamp((g.tick/HZ-43)/24,0,1)*(g.mode===4?1:.8)
