@@ -1,4 +1,4 @@
-import {box,at,dot,seg,poly,gradient} from './paint.js'
+import {box,at,dot,seg,poly,gradient,surface} from './paint.js'
 import {axis,slab,level} from './projection.js'
 
 const seal='#202c38',rim='#e5e9e9',glass='#364c60'
@@ -11,6 +11,20 @@ function wheel(c,a,x,y,r){
   dot(c,0,0,r*.64,'#94a0a9','#333940',r*.099)
   dot(c,0,0,r*.44,'#4e5964')
   dot(c,0,0,r*.21,'#c7cfd5')
+  c.restore()
+}
+function lamp(c,a,side,rear,lit){
+  const u=rear?-1:1,x=u*2.18,y=.55*side
+  const body=rear?lit?'#fb3542':'#b6373a':lit?'#fff5a9':'#f6f7ed'
+  const face=rear?lit?'#ff5362':'#e34045':'#fffdea'
+  at(c,x,y)
+  c.scale(u,side)
+  if(u*a.front>.025){
+    const dx=-u*a.x*.176,dy=-side*a.y*.176
+    poly(c,[-.06,-.154,.025,-.154,.025+dx,-.154+dy,dx,.113+dy,-.02,.148,-.08,.145],body)
+  }
+  box(c,-.149,-.155,.162,.302,[.046,.026,.076,.057],body)
+  seg(c,-.031,-.108,-.05,.113,face,.041)
   c.restore()
 }
 function sedan(c,car,a,night,detail){
@@ -37,7 +51,6 @@ function sedan(c,car,a,night,detail){
       box(c,-.68,.28,1.36,.51,.054,'#121d3220')
       if(front)box(c,-.49,.31,.98,.249,.077,seal)
       box(c,-.238,.41,.476,.108,.015,rim)
-      for(const s of [-1,1])box(c,s*.561-.155,.72,.31,.17,.037,front?'#fff8df':night||car.v<5?'#ff4449':'#b83841')
       c.restore()
     }
   }
@@ -46,8 +59,8 @@ function sedan(c,car,a,night,detail){
   seg(c,2.127,-.452,2.127,.452,'#15283d9e',.05)
   for(const d of [-1,1]){
     seg(c,1.31,d*.672,2.017,d*.454,d<0?'#ffffff69':'#14263726',.027)
-    box(c,2.025,d*.562-.162,.167,.324,[.106,.037,.039,.061],night?'#fff7b4':'#fffef2','#43586747',.018)
-    box(c,-2.198,d*.553-.165,.148,.33,.047,night||car.v<5?'#ff4449':'#b83841')
+    lamp(c,a,d,false,night)
+    lamp(c,a,d,true,night||car.v<5)
     box(c,.792,d*.944-.108,.203,.216,.062,seal)
     box(c,.832,d*.957-.091,.17,.182,.062,color)
   }
@@ -57,10 +70,11 @@ function sedan(c,car,a,night,detail){
   const reflection=gradient(c,.76,-.697,1.22,.72,'#527087','#263646')
   reflection.addColorStop(.4,'#385169')
   for(const d of [-1,1]){
+    if(d*dy>.125)continue
     const v=dy+d*edge,h=d*.797
     poly(c,[back,v,front,v,1.28,h,-1.656,h],glass,color,.059)
     seg(c,-.221+dx,v,-.24,h,seal,.066)
-    seg(c,rear+.167+dx,v,-1.213,h,seal,.041)
+    if(car.wagon)seg(c,rear+.336+dx,v,-1.113,h,seal,.041)
     seg(c,-1.031,h,1.093,h,'#ffffff4d',.02)
   }
   poly(c,[-1.661,-.729,back,top,back,bottom,-1.661,.729],glass,color,.056)
@@ -148,20 +162,60 @@ export function vehicle(c,car,night,dir,k,lens){
   }
   c.restore()
 }
-export function headlights(c,cars,k,brightness){
+let cone
+function lightCone(){
+  const pic=surface(360,144),c=pic.getContext('2d')
+  for(let i=0;i<360;i++){
+    const t=i/360,r=8+t*64
+    const light=c.createLinearGradient(0,72-r,0,72+r)
+    light.addColorStop(0,'#ffecb200')
+    light.addColorStop(.31,'#ffecb248')
+    light.addColorStop(.5,'#fff4c4a8')
+    light.addColorStop(.69,'#ffecb248')
+    light.addColorStop(1,'#ffecb200')
+    c.fillStyle=light;c.globalAlpha=(1-t)**1.56
+    c.fillRect(i,0,1,144)
+  }
+  return pic
+}
+function glint(c,x,y,red,wet,a){
+  at(c,x,y,-Math.atan2(a.front,a.side))
+  const glow=c.createRadialGradient(0,0,0,0,0,.49)
+  const hue=red?'#ff3e37':'#fffad1'
+  glow.addColorStop(0,hue+'b4')
+  glow.addColorStop(.35,hue+'46')
+  glow.addColorStop(1,hue+'00')
+  dot(c,0,0,.49,glow)
+  if(wet){
+    c.translate(0,.79)
+    c.scale(.72,2.4)
+    c.globalAlpha*=.47
+    dot(c,0,0,.49,glow)
+  }
+  c.restore()
+}
+export function headlights(c,cars,k,brightness,lens,rain){
   c.save()
   for(const car of cars){
-    const w=car.bus?5.8:2.29,h=car.bus?.96:.65
+    const w=car.bus?5.77:2.135,h=car.bus?.91:.55,z=car.bus?.65:.89
+    const angle=car.angle+(car.dir<0?Math.PI:0)
+    const a=axis(angle+lens.turn,lens.slope)
     c.globalAlpha=car.alpha*brightness
-    at(c,car.x,car.y,car.angle+(car.dir<0?Math.PI:0))
+    at(c,car.x,car.y,angle)
     if(k<1.7)seg(c,w,-.52,w,.52,'#fff8e0',1.72)
     else{
-      const beam=gradient(c,w,0,w+13,0,'#ffebae83','#ffedb000')
+      cone??=lightCone()
       for(const d of [-1,1]){
         const v=d*h
-        poly(c,[w-.21,v-.2,w+13,v-1.6,w+13,v+1.6,w-.21,v+.2],beam)
-        seg(c,w-.19,v-.13,w-.19,v+.13,'#fffad1',.24)
-        seg(c,.15-w,v-.11,.15-w,v+.11,car.v<5?'#ff3335':'#ff6551',.16)
+        const x=w+a.x*z,y=v+a.y*z
+        const reach=car.bus&&a.front<0?w+a.x*3.1:x
+        c.drawImage(cone,reach,y-2.36,13,4.72)
+        if(k>6){
+          if(!car.bus||a.front>0)glint(c,x,y,false,rain&&a.front>.21,a)
+          if(!car.bus||a.front<0)glint(c,x-2*w,y,true,rain&&a.front<-.21,a)
+        }
+        if(!car.bus||a.front>0)seg(c,x,y-.111,x,y+.111,'#fffad1',.106)
+        if(!car.bus||a.front<0)seg(c,x-2*w,y-.111,x-2*w,y+.111,car.v<5?'#ff3335':'#ff6551',.103)
       }
     }
     c.restore()

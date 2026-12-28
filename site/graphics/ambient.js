@@ -205,7 +205,7 @@ function lights(c,scene,k,near,lens){
   for(const [x,y,a] of scene.lights){
     if(near&&!near(x,y,18))continue
     const glow=c.createRadialGradient(x,y,0,x,y,18)
-    glow.addColorStop(0,'#ffe4a8a6');glow.addColorStop(.24,'#ffe49745');glow.addColorStop(1,'#ffd28900')
+    glow.addColorStop(0,'#ffe4a888');glow.addColorStop(.24,'#ffe49745');glow.addColorStop(1,'#ffd28900')
     dot(c,x,y,18,glow)
     const r=clamp(1.05/k,.14,1.05)
     if(k>=17){
@@ -276,7 +276,7 @@ export function ambience(){
     traffic(c,lanes,g,dt,dim>.46,k,near,poses,beams,lens)
     walkers(c,g,scene,time,k,near,box,lens,poses)
     weather(c,dim,time,g.rain,scene,k,box,near,lens)
-    if(beams.length)headlights(c,beams,k,clamp((dim-.46)*2.65,0,1))
+    if(beams.length)headlights(c,beams,k,clamp((dim-.46)*2.65,0,1),lens,g.rain)
     typography(c,g,scene,k,rot,dim>.48,near,box,masks)
   }
 }
