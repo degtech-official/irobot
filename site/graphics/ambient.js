@@ -94,7 +94,7 @@ function fleet(scene){
         const lane=one?Math.floor(rand()*n):Math.floor(rand()*Math.floor(n/2))
         const s=(j+rand()*.63)*length/count
         const bus=width>6&&length>300&&j%13===0&&lane===0
-        cars.push({s,bus,wagon:j%4===2,offset:((n-1)*.5-lane)*width/n*dir,color:bus?'#5ea1ae':colors[Math.floor(rand()*colors.length)],v:18})
+        cars.push({s,travel:s,yaw:0,roll:0,bus,wagon:j%4===2,offset:((n-1)*.5-lane)*width/n*dir,color:bus?'#5ea1ae':colors[Math.floor(rand()*colors.length)],v:18})
       }
       lanes.push({line,length,cars,dir,speed:rank===2?14.5:9.5})
     }
@@ -120,8 +120,17 @@ function traffic(c,lanes,g,dt,night,k,near,poses,beams,lens){
         }
       }
       car.v=Math.min(v,car.v+dt*12)
-      car.s=(car.s+dt*car.v)%length
+      const prev=car.angle,ds=dt*car.v
+      car.s=(car.s+ds)%length
       along(line,dir>0?car.s:length-car.s,car)
+      // Account for the lane offset on bends. A wrap is hidden by the fade at either end.
+      let turn=prev==null||car.s<ds?0:car.angle-prev
+      if(turn>Math.PI)turn-=TAU
+      if(turn< -Math.PI)turn+=TAU
+      car.yaw+=turn
+      const moved=Math.max(0,ds-dir*car.offset*turn)
+      car.travel+=moved
+      car.roll=moved?Math.max(moved,car.roll*Math.exp(-dt*7)):0
       car.x-=car.offset*Math.sin(car.angle);car.y+=car.offset*Math.cos(car.angle)
       if(!near(car.x,car.y,car.bus?(night?22:9):(night?17:4)))continue
       const s=Math.min(car.s,length-car.s)-(car.bus?5.8:2.29)

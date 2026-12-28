@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {create,sample,step,help,line,turbo} from '../site/core/game.js'
 import {city} from '../site/core/city.js'
 import {routes} from '../site/core/map.js'
+import {rotation} from '../site/graphics/vehicles.js'
 import {positions,tyre,bodyLength,spin,axle} from '../site/graphics/couriers.js'
 
 const close=(a,b)=>assert(Math.abs(a-b)<1e-8,a+' ≠ '+b)
@@ -61,5 +62,16 @@ test('Стоящий робот и перемещение камеры над б
   for(let i=0;i<60;i++){
     positions(g,.5,poses,110,.032);step(g)
     close(poses[1].travel,d);close(g.robots[0].metres,d)
+  }
+})
+
+test('У машин и автобусов своя длина оборота и разный путь колёс на повороте',()=>{
+  for(const [r,w] of [[.315,.894],[.5,1.255]]){
+    const parked={v:0}
+    assert.equal(rotation(parked,w,r),0)
+    const car={travel:r*2*Math.PI,yaw:0}
+    close(rotation(car,w,r),2*Math.PI)
+    car.yaw=Math.PI/2
+    close((rotation(car,-w,r)-rotation(car,w,r))*r,w*Math.PI)
   }
 })

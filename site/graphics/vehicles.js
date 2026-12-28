@@ -1,15 +1,33 @@
-import {box,at,dot,seg,poly,gradient,surface} from './paint.js'
+import {box,at,dot,seg,poly,gradient,surface,clamp,TAU} from './paint.js'
 import {axis,slab,level} from './projection.js'
 
 const seal='#202c38',rim='#e5e9e9',glass='#364c60'
-function wheel(c,a,x,y,r){
+export const rotation=(car,y,r)=>((car.travel??0)-y*(car.yaw??0))/r
+function wheel(c,car,a,x,y,r){
   const u=Math.abs(a.y)
   if(u<.045)return
   at(c,x+r*a.x,y+r*a.y)
   c.transform(1,0,-a.x,-a.y,0,0)
-  dot(c,0,0,r*1.058,'#1c2430')
+  dot(c,0,0,r,'#1c2430')
   dot(c,0,0,r*.64,'#94a0a9','#333940',r*.099)
-  dot(c,0,0,r*.44,'#4e5964')
+  dot(c,0,0,r*.48,'#4e5964')
+  const angle=rotation(car,y,r),roll=(car.roll??0)/r
+  const gap=TAU/(car.bus?8:5)
+  if(roll<gap*.5){
+    c.save()
+    c.globalAlpha*=clamp(2-4*roll/gap,0,1)
+    c.rotate(angle)
+    c.beginPath()
+    for(let i=0;i<TAU-.001;i+=gap){
+      c.moveTo(0,0);c.lineTo(r*.53*Math.cos(i),r*.53*Math.sin(i))
+    }
+    c.strokeStyle='#cbd4da';c.lineWidth=r*.11;c.stroke()
+    c.restore()
+  }
+  const arc=clamp(roll*.44,.2,Math.PI)
+  c.beginPath();c.arc(0,0,r*.555,angle-arc/2,angle+arc/2)
+  c.lineWidth=r*.077;c.strokeStyle='#eef4f7'
+  c.save();c.globalAlpha*=Math.min(1,.26/arc);c.stroke();c.restore()
   dot(c,0,0,r*.21,'#c7cfd5')
   c.restore()
 }
@@ -43,7 +61,7 @@ function sedan(c,car,a,night,detail){
       for(const x of [-1.22,-.19,.97])seg(c,x,.42,x,z,'#0a1e3426',.018)
       for(const x of [-1.05,.03])seg(c,x,.786,x+.12,.786,'#384657aa',.032)
       c.restore()
-      wheel(c,a,-1.412,h*d,.315);wheel(c,a,1.407,h*d,.315)
+      wheel(c,car,a,-1.412,h*d,.315);wheel(c,car,a,1.407,h*d,.315)
     }
     if(Math.abs(a.x)>.05){
       const front=a.front>0
@@ -117,7 +135,7 @@ function bus(c,car,a,night,detail){
     }
     seg(c,-5.46,.33,5.334,.33,'#1939466a',.074)
     c.restore()
-    wheel(c,a,-3.228,y,.5);wheel(c,a,3.407,y,.5)
+    wheel(c,car,a,-3.228,y,.5);wheel(c,car,a,3.407,y,.5)
   }
   if(Math.abs(a.x)>.04){
     const front=a.front>0
