@@ -3,7 +3,7 @@ import {routes,other} from '../core/map.js'
 import {canBuild,canAdd,lineup,eta,num} from '../core/game.js'
 import {HZ,PERIOD,TIME_SCALE,secondsAt1x,RESCUE} from '../core/shifts.js'
 import {render,raster,districtLayer,left,top,tw,th} from './town.js'
-import {ambience} from './ambient.js'
+import {ambience,nightfall} from './ambient.js'
 import {person} from './people.js'
 import {clamp,at,dot,box,seg,TAU,motion} from './paint.js'
 import {station,home,warning,tag,plus,ink,white,red,gold,violet,green} from './symbols.js'
@@ -444,7 +444,7 @@ export function viewport(canvas){
       c.fillStyle=ui.guide?'#ffffff49':'#1c243742'
       c.fillRect(left,top,tw,th)
     }
-    const light=clamp((g.tick/HZ-43)/24,0,1)*(g.mode===4?1:.8)
+    const light=nightfall(g)
     margins(rect.x,rect.y,rect.w,rect.h,light)
     tracks(c,g,ui,tracking?{id:tracking,type:'bot'}:hover,k,t,poses,rot)
     if(k>13)for(const node of g.bases){

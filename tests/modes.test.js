@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {create,live,step,buy,build,line,transfer,turbo,turboCount,eta,help,upgrade,finished,won,lossLimit,canBuild,canAdd,preview,PRICE,COST,CASH,LIMIT,SLOTS} from '../site/core/game.js'
+import {create,live,step,buy,build,line,transfer,turbo,turboCount,eta,help,upgrade,finished,won,lossLimit,canBuild,canAdd,preview,PRICE,COST,CASH,SPEED,LIMIT,SLOTS} from '../site/core/game.js'
 import {days,missions,forecast,schedule,HZ,PERIOD,DAY,demand} from '../site/core/shifts.js'
 import {city,sites,start,len} from '../site/core/city.js'
 import {network} from '../site/core/map.js'
@@ -116,7 +116,7 @@ test('В Челябинске учатся помогать и ускорять,
       const net=network(g.area)
       for(const o of g.jobs){
         assert(net.distance(0,o.from)>750)
-        assert(net.distance(0,o.from)+net.distance(o.from,o.to)>o.ttl*54)
+        assert(net.distance(0,o.from)+net.distance(o.from,o.to)>o.ttl*SPEED)
         assert(!preview(g,0,o.from).truncated)
       }
     }

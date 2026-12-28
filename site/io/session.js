@@ -4,6 +4,7 @@ import {missions,region,days,linesAllowed,fleetAllowed,perks,HZ,DAY,PERIOD} from
 import {live,lossLimit,SLOTS} from '../core/game.js'
 const KEY='irobot.v3'
 const uint=n=>Number.isSafeInteger(n)&&n>=0
+const deadline=t=>t>0&&typeof t==='number'&&uint(t*4)
 const ids=(x,legal)=>Array.isArray(x)&&x.length<=legal.length&&x.length===new Set(x).size&&x.every(i=>uint(i)&&legal.includes(i))
 export const slot=(mode,area)=>mode||5+area
 export function valid({game:g,speed},key){
@@ -31,10 +32,10 @@ export function valid({game:g,speed},key){
       (r.edge===-1||uint(r.edge)&&edges[r.edge]&&[edges[r.edge].a,edges[r.edge].b].includes(r.at)&&r.progress>=0&&r.progress<edges[r.edge].length)&&
       [r.x,r.y,r.angle,r.battery,r.progress,r.metres??0].every(Number.isFinite)&&(r.metres??0)>=0&&[r.order,r.done,r.wait,r.snag].every(uint)&&!!r.order===(r.mode==='pickup'||r.mode==='drop')))return false
   if(!linesAllowed(g)&&(g.lane.length||g.lines||g.reserve)||!fleetAllowed(g)&&(g.bases.length!==1||g.bases[0]!==0||g.robots.length!==missions[g.mode].robots))return false
-  if(!Array.isArray(g.orders)||!g.orders.every(o=>uint(o.id)&&o.id&&uint(o.left)&&o.left&&uint(o.ttl)&&o.ttl&&uint(o.snag)&&addresses.includes(o.to)&&g.diners.includes(o.from)&&uint(o.bot)&&(!o.bot||g.robots[o.bot-1]?.order===o.id)))return false
+  if(!Array.isArray(g.orders)||!g.orders.every(o=>uint(o.id)&&o.id&&deadline(o.left)&&deadline(o.ttl)&&o.left<=o.ttl*HZ&&uint(o.snag)&&addresses.includes(o.to)&&g.diners.includes(o.from)&&uint(o.bot)&&(!o.bot||g.robots[o.bot-1]?.order===o.id)))return false
   if(!g.robots.every(r=>!r.order||g.orders.some(o=>o.id===r.order&&o.bot===r.n)))return false
   if(!Array.isArray(g.waves)||g.waves.length!==3||!g.waves.every(w=>g.diners.includes(w.from)&&uint(w.begin)&&uint(w.n)&&uint(w.peak)&&w.peak<=w.n))return false
-  if(!Array.isArray(g.jobs)||!g.jobs.length||g.spawned>g.jobs.length||!g.jobs.every(o=>g.diners.includes(o.from)&&addresses.includes(o.to)&&uint(o.district)&&diners[o.district]===o.from&&uint(o.at)&&uint(o.snag)&&uint(o.ttl)&&o.ttl))return false
+  if(!Array.isArray(g.jobs)||!g.jobs.length||g.spawned>g.jobs.length||!g.jobs.every(o=>g.diners.includes(o.from)&&addresses.includes(o.to)&&uint(o.district)&&diners[o.district]===o.from&&uint(o.at)&&uint(o.snag)&&deadline(o.ttl)))return false
   if(!uint(g.perks?.motor)||!Object.entries(g.perks).every(([k,v])=>Object.hasOwn(perks,k)&&uint(v)))return false
   return Array.isArray(g.cards)&&g.cards.every(k=>typeof k==='string'&&Object.hasOwn(perks,k))&&g.cards.length===(live(g)?0:3)
 }

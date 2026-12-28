@@ -102,7 +102,7 @@ function hint(g,ui){
 }
 export function hud(g,ui,view){
   const seconds=g.tick/HZ,m=missions[g.mode],w=waveIndex(g),station=g.waves[w],prefix=g.mode?'Миссия '+g.mode:'∞'
-  const minutes=480+Math.min(839,Math.floor(seconds*11))
+  const minutes=480+Math.min(839,Math.floor(seconds*840/(g.span||3*PERIOD)))
   set('#time',pad(Math.floor(minutes/60))+':'+pad(minutes%60))
   set('#day',days(g.mode)===1?'Смена':'День '+g.day+(g.mode?' из '+days(g.mode):''))
   set('#cash',money(g.cash));set('#done',g.done)

@@ -3,7 +3,7 @@ import {vehicle,headlights} from './vehicles.js'
 import {city,along} from '../core/city.js'
 import {person} from './people.js'
 import {paths,clearances,circuit} from './sidewalk.js'
-import {HZ} from '../core/shifts.js'
+import {HZ,PERIOD} from '../core/shifts.js'
 import {layout,bounds,left,top,tw,th} from './layout.js'
 import {at,dot,seg,TAU,clamp,rng,motion} from './paint.js'
 
@@ -161,6 +161,7 @@ function walkers(c,g,scene,t,k,near,bounds,lens){
     }
   }
 }
+export const nightfall=g=>clamp((g.tick/HZ-1.87*PERIOD)/PERIOD,0,1)*(g.mode===4?1:.8)
 const blue='#0c2962aa'
 function lights(c,scene,k,near,lens){
   for(const [x,y,a] of scene.lights){
@@ -232,7 +233,7 @@ export function ambience(){
     const dt=clamp((frame-prev)/HZ*(watch?48:2.7),0,.15)
     prev=frame;time+=dt
     const near=(x,y,r)=>x+r>box.x&&x-r<box.x+box.w&&y+r>box.y&&y-r<box.y+box.h
-    const dim=clamp((g.tick/HZ-43)/24,0,1)*(g.mode===4?1:.8)
+    const dim=nightfall(g)
     beams.length=0
     traffic(c,lanes,g,dt,dim>.46,k,near,poses,beams,lens)
     if(!watch||k>=8)walkers(c,g,scene,time,k,near,box,lens)

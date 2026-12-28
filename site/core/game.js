@@ -2,7 +2,7 @@ import {city,district,sites,diners,start} from './city.js'
 import {FAST,trace,network,boosted,routes,other,aim,position,remaining} from './map.js'
 import {HZ,PERIOD,RESCUE,missions,schedule,offers,region,days,linesAllowed,fleetAllowed} from './shifts.js'
 
-export const LIMIT=8,PRICE=1000,COST=1500,PAY=135,SPEED=54,SLOTS=4,CASH=540
+export const LIMIT=8,PRICE=1000,COST=1500,PAY=135,SPEED=40.5,SLOTS=4,CASH=540
 export const lossLimit=g=>g.mode?Math.min(LIMIT,missions[g.mode].total-missions[g.mode].target+1):LIMIT
 export const full=g=>g.robots.length===sites.length*SLOTS
 export const fee=g=>g.jobs.length*100
@@ -118,12 +118,12 @@ function dispatch(g,net){
       }
       if(!bot)return
       // A local courier about to dock can beat an immediate dispatch from across the district.
-      if(best>530&&g.bases.length>1&&g.orders.length<g.robots.length){
+      if(best>480&&g.bases.length>1&&g.orders.length<g.robots.length){
         const speed=pace(g)*weather(g),rate=g.perks.charge?36:12
         if(g.robots.some(r=>{
           if(r.home===bot.home||r.mode!=='return'&&r.mode!=='charge')return false
           const d=remaining(r,net),wait=d/speed+(100-r.battery+d*.031)/rate
-          return wait<5&&net.distance(r.home,o.from)+net.distance(o.to,r.home)*.26+(wait+1.6)*speed*(o.boost?2.1:1)<best
+          return wait<6.25&&net.distance(r.home,o.from)+net.distance(o.to,r.home)*.26+(wait+1.6)*speed*(o.boost?2.1:1)<best
         }))continue
       }
       o.bot=bot.n;bot.order=o.id;bot.boost=o.boost
@@ -271,6 +271,7 @@ function release(g){
 function begin(g){
   g.tick=g.spawned=0;g.state='playing'
   const {jobs,waves,rain,closed,stops}=schedule(g.seed,g.mode,g.day,g.area)
+  g.span=jobs.reduce((end,o)=>Math.max(end,o.at/HZ+o.ttl),3*PERIOD)
   g.jobs=jobs;g.waves=waves;g.rain=rain;g.closed=closed
   g.diners=stops
   g.boost=FAST/weather(g)

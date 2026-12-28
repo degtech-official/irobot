@@ -14,7 +14,7 @@ function prepareStreet(){
     const lens=camera(k)
     c.save();c.scale(k,lens.ky);vehicle(c,car,false,1,k,lens);c.restore()
     person(c,58,14,1.98,15,1.5,false,k,lens)
-    rover(c,{n:1,mode:'pickup'},{travel:1},.826,4.2,k,true,true,false,lens)
+    rover(c,{n:1,mode:'pickup'},{travel:1,yaw:0,roll:.14},.826,4.2,k,true,true,false,lens)
   }
   tile.transferToImageBitmap().close()
 }
