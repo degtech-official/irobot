@@ -5,7 +5,7 @@ import {axis,slab} from './projection.js'
 import {outfit,shoe,beanie,baseball,hood} from './wardrobe.js'
 
 const hair=['#382722','#774326','#c97933','#452d24','#b87240','#251e21','#33231f','#ecbb73','#302521','#dad6ca','#42291f','#73472e']
-const skin=['#e6ab83','#e0a37a','#f0b892','#ba7650','#f4be99','#9d5a39','#e2a077','#e9b08c']
+export const skin=['#e6ab83','#e0a37a','#f0b892','#ba7650','#f4be99','#9d5a39','#e2a077','#e9b08c']
 
 // A tapered, round-ended limb. All contours wind alike so a single fill casts the shadow.
 function stroke(c,a,b,r,t){
@@ -15,7 +15,7 @@ function stroke(c,a,b,r,t){
   c.arc(...b,t,u+Math.PI,u+TAU)
   c.closePath()
 }
-function limb(c,a,b,r,t,color){
+export function limb(c,a,b,r,t,color){
   c.beginPath();stroke(c,a,b,r,t)
   c.fillStyle=color;c.fill()
 }

@@ -4,7 +4,8 @@ import {tw,th,left,top} from '../site/graphics/layout.js'
 import {beachSpots,promenade} from '../site/graphics/shore.js'
 import {trot,follow} from '../site/graphics/companions.js'
 import {camera} from '../site/graphics/projection.js'
-import {circuit,paths,clearances} from '../site/graphics/sidewalk.js'
+import {wheelAngle,pedal} from '../site/graphics/cycling.js'
+import {circuit,paths,clearances,bikeRoutes,ride,travelled} from '../site/graphics/sidewalk.js'
 import {create} from '../site/core/game.js'
 import {areas,city,along} from '../site/core/city.js'
 import {outfit} from '../site/graphics/wardrobe.js'
@@ -62,4 +63,41 @@ test('На разворотах и у препятствий собака не �
     }
     assert.ok(dogs>=32&&hero>=1)
   }
+})
+
+test('Педали противофазны, длины ног постоянны, поворот колёс соответствует пути',()=>{
+  for(let i=0;i<360;i++){
+    const a=i/180*Math.PI
+    const l=pedal(a,-1),r=pedal(a,1)
+    assert.ok(Math.abs(l.x+r.x+.03)<1e-8&&Math.abs(l.z+r.z-.666)<1e-8)
+    for(const p of [l,r]){
+      assert.ok(Math.abs(Math.hypot(p.kx+.14,p.kz-.977)-.438)<1e-8)
+      assert.ok(Math.abs(Math.hypot(p.kx-p.x,p.kz-p.z-.062)-.438)<1e-8)
+    }
+  }
+  assert.equal(wheelAngle(.338*Math.PI*2),-Math.PI*2)
+})
+
+test('Велосипедист сбавляет ход на повороте. На стыке круга пробег непрерывен',()=>{
+  for(const area of areas.keys()){
+    const g=create(71,0,area),walks=paths(city(g))
+    const bikes=bikeRoutes({cycles:[]},walks)
+    const blocks=clearances(g,camera(50))
+    assert.ok(bikes.length>=4)
+    for(const route of bikes){
+      const loop=ride(route,blocks),{duration,length}=loop
+      assert.equal(travelled(loop,0),0)
+      assert.equal(travelled(loop,duration),length)
+      assert.ok(duration>length)
+      let slow=0
+      for(let t=0;t<duration+.4;t+=.28){
+        const d=travelled(loop,t+.28)-travelled(loop,t)
+        assert.ok(d>0&&d<=.2800001)
+        if(d<.19)slow++
+      }
+      assert.ok(slow)
+    }
+  }
+  const route=paths(city(create(71)))[0]
+  assert.ok(bikeRoutes({cycles:[{...route,length:121}]},[]).length===1)
 })

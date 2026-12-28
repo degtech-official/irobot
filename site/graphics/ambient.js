@@ -4,7 +4,8 @@ import {city,along} from '../core/city.js'
 import {trot,follow} from './companions.js'
 import {shore} from './shore.js'
 import {person} from './people.js'
-import {paths,clearances,circuit} from './sidewalk.js'
+import {cyclist} from './cycling.js'
+import {paths,clearances,circuit,bikeRoutes,ride,travelled} from './sidewalk.js'
 import {HZ,PERIOD} from '../core/shifts.js'
 import {calendar} from '../core/seasons.js'
 import {layout,bounds,left,top,tw,th} from './layout.js'
@@ -159,13 +160,34 @@ function walkers(c,g,scene,t,k,near,bounds,lens){
   const cal=calendar(g)
   if(cal?.beach)shore(c,scene.spots,t,k,near,lens)
   const walks=scene.footpaths??=paths(city(g))
+  const bikes=scene.bikePaths??=bikeRoutes(scene,walks)
   if(walks.rot!==lens.rot){
     walks.rot=lens.rot
     walks.blocks=clearances(g,lens)
     for(const route of walks)route.loop=null
+    for(const route of bikes)route.loop=null
   }
   const block=g.driftUntil&&scene.walks[g.closed],drift=block&&along(block.line,block.length*.5)
   const p={}, {x,y,w,h}=bounds
+  for(const route of bikes){
+    if(route.x0>x+w+4||route.x1<x-4||route.y0>y+h+4||route.y1<y-4)continue
+    const {id,n}=route
+    const loop=route.loop??=ride(route,walks.blocks)
+    const speed=(3.91+id%7*.159)*(cal?.snow?.63:g.rain?.78:1)
+    for(let i=0;i<n;i++){
+      const actor=id*31+i
+      if(k<3.6&&actor%3||cal?.snow&&actor%3===1)continue
+      const clock=t*speed+(i+(id*47%61)/61)*loop.duration/n
+      const distance=travelled(loop,clock)
+      along(loop.line,distance%loop.length,p)
+      if(!near(p.x,p.y,4))continue
+      if(drift)stepAround(p,drift)
+      at(c,p.x,p.y,-lens.turn)
+      c.scale(1/k,1/lens.ky)
+      cyclist(c,p.angle+lens.turn,actor,distance,Math.max(3,k),lens,cal)
+      c.restore()
+    }
+  }
   for(const route of walks){
     if(route.x0>x+w+4||route.x1<x-4||route.y0>y+h+4||route.y1<y-4)continue
     const {id,n}=route

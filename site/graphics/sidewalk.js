@@ -115,7 +115,7 @@ export function clearances(g,lens){
 }
 
 // Sample each return walk once, then use distance along it for both gait and motion.
-export function circuit(route,blocks){
+export function circuit(route,blocks,lane=0){
   const {line,length,x0,x1,y0,y1}=route
   const near=blocks.filter(o=>o.x>x0-4&&o.x<x1+4&&o.y>y0-4&&o.y<y1+4)
   const r=.93,turn=Math.PI*r,margin=3.12,d=length-margin*2,total=2*(d+turn)
@@ -126,13 +126,14 @@ export function circuit(route,blocks){
     const a=p.angle+(back?Math.PI:0)+Math.max(0,q-d)/r
     let width=r,step=q>=d?.19:Math.max(.19,Math.min(1.35,d-q))
     let block=null
+    if(lane&&q<d)width=lane+(r-lane)*(1-ease(Math.min(q,d-q)/4))
     for(const o of near){
       if(Math.abs(p.x-o.x)>4||Math.abs(p.y-o.y)>4)continue
       step=.17
       const delta=(p.x-o.x)**2+(p.y-o.y)**2
       if(delta>12)continue
       block=o
-      if(o.r<1&&delta<9)width=.64+.29*Math.max(0,(Math.sqrt(delta)-1.6)/1.4)
+      if(!lane&&o.r<1&&delta<9)width=.64+.29*Math.max(0,(Math.sqrt(delta)-1.6)/1.4)
     }
     const point={x:p.x+Math.sin(a)*width,y:p.y-Math.cos(a)*width}
     if(block)clearance(block,point,loop)
@@ -144,4 +145,42 @@ export function circuit(route,blocks){
   const a=loop[1],b=loop.at(-2)
   loop[0].angle=loop.at(-1).angle=Math.atan2(a.y-b.y,a.x-b.x)
   return {line:loop,length:size}
+}
+
+// Marked cycle paths take priority. On shared walks, keep riders inside the pedestrian stream.
+export function bikeRoutes(scene,walks){
+  const routes=[]
+  for(const path of scene.cycles)if(path.length>=23)routes.push({...path,lane:.56})
+  const step=routes.length?9:3
+  for(const path of walks){
+    if(path.length<72||path.id%step!==0)continue
+    routes.push({...path,lane:.33})
+  }
+  for(const [id,path] of routes.entries()){
+    path.loop=null;path.id=id+731
+    path.n=Math.max(1,Math.round(path.length/(path.lane>.5?84:194)))
+  }
+  return routes
+}
+// Use longer travel times through tight curves, but keep the odometer in metres.
+export function ride(route,blocks){
+  const loop=circuit(route,blocks,route.lane)
+  const {line}=loop,clock=new Float64Array(line.length)
+  for(let i=1;i<line.length;i++){
+    const a=line[i-1],b=line[i],delta=b.angle-a.angle
+    const turn=Math.atan2(Math.sin(delta),Math.cos(delta))
+    clock[i]=clock[i-1]+Math.hypot(b.s-a.s,2.25*turn)
+  }
+  return {...loop,clock,duration:clock.at(-1)}
+}
+export function travelled({line,length,clock,duration},t){
+  const turns=Math.floor(t/duration),q=t-turns*duration
+  let i=0,j=line.length-1
+  while(i+1<j){
+    const m=(i+j)>>1
+    if(clock[m]<=q)i=m
+    else j=m
+  }
+  const f=(q-clock[i])/(clock[j]-clock[i])
+  return turns*length+line[i].s+(line[j].s-line[i].s)*f
 }
