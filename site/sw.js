@@ -6,7 +6,7 @@ const files=[
   './atlas/primorsky.js','./atlas/kurchatov.js','./atlas/walks.js','./atlas/arbat.js','./atlas/vladivostok.js','./atlas/novosibirsk.js','./atlas/campaign.js',
   './geo/tiles.js','./geo/geometry.js','./geo/stitch.js','./geo/land.js','./geo/sidewalks.js','./geo/places.js','./geo/plan.js','./geo/district.js','./geo/worker.js',
   './core/city.js','./core/seasons.js','./core/weather.js','./core/shifts.js','./core/map.js','./core/game.js',
-  './graphics/ambient.js','./graphics/scenery.js','./graphics/blocks.js','./graphics/couriers.js','./graphics/rover.js','./graphics/layout.js','./graphics/labels.js','./graphics/paint.js','./graphics/town.js',
+  './graphics/ambient.js','./graphics/scenery.js','./graphics/hazards.js','./graphics/blocks.js','./graphics/couriers.js','./graphics/rover.js','./graphics/layout.js','./graphics/labels.js','./graphics/paint.js','./graphics/town.js',
   './graphics/sidewalk.js','./graphics/people.js','./graphics/projection.js','./graphics/symbols.js','./graphics/tracks.js','./graphics/street.js','./graphics/vehicles.js','./graphics/visits.js','./graphics/view.js','./graphics/worker.js',
   './io/atlas.js','./io/world.js','./ui/explore.js','./graphics/preview.js',
   './assets/sound/december.mp3','./assets/sound/morning.mp3','./assets/sound/rush.mp3','./assets/sound/harbor.mp3',

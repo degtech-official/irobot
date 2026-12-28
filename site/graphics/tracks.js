@@ -193,7 +193,7 @@ function anchors(c,points,q){
 }
 export function tracks(c,g,ui,focus,k,t,poses,rot){
   const map=city(g),{points,edges}=map,q=clamp(k**.2*.73,.55,1.08)/k
-  if(g.closed>=0)barrier(c,edges[g.closed],q,k,rot)
+  if(g.closed>=0&&!g.driftUntil)barrier(c,edges[g.closed],q,k,rot)
   if(ui.tool==='build'){
     const a=focus?.type==='site'&&ui.approaches[focus.id]
     if(a){

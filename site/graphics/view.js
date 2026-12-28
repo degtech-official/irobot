@@ -3,7 +3,7 @@ import {routes,other} from '../core/map.js'
 import {canBuild,canAdd,lineup,eta,num} from '../core/game.js'
 import {HZ,PERIOD,TIME_SCALE,secondsAt1x,rescueTime} from '../core/shifts.js'
 import {render,raster,districtLayer,left,top,tw,th} from './town.js'
-import {ambience,nightfall} from './ambient.js'
+import {ambience,nightfall,sky} from './ambient.js'
 import {person} from './people.js'
 import {clamp,at,dot,box,seg,TAU,motion} from './paint.js'
 import {station,home,warning,tag,plus,ink,white,red,gold,violet,green} from './symbols.js'
@@ -14,6 +14,8 @@ import {rover} from './rover.js'
 import {pad} from './street.js'
 import {positions,bodyLength,stopScale,dockAngle} from './couriers.js'
 import {tracks} from './tracks.js'
+import {surfaceWeather,snowbank,hazardSign} from './hazards.js'
+import {winter} from '../core/seasons.js'
 import {palette} from './scenery.js'
 import {camera,advanceFlight,project as ground,footprint,fixed} from './projection.js'
 
@@ -260,9 +262,31 @@ export function viewport(canvas){
     labels.push({mark,text,color,priority,size})
   }
   function stops(g,ui,t,z,density=0){
+    const {edges}=district(g.area)
     if(g.closed>=0){
-      const e=district(g.area).edges[g.closed]
-      marks.push({...project(along(e.line,e.length*.5)),r:Math.max(10,12*k**.2)})
+      const e=edges[g.closed],mark={...project(along(e.line,e.length*.5)),r:clamp(12*k**.2,9,16)}
+      if(g.driftUntil){
+        hazardSign(c,mark.x,mark.y,mark.r,'drift')
+        if(k>1.3||!small)caption(mark,'Сугроб · '+Math.ceil(secondsAt1x(g.driftUntil-g.tick))+' с','#285476',2,11)
+      }
+      marks.push(mark)
+    }
+    if(g.slick?.length&&k<18){
+      let mark,length=0
+      for(const id of g.slick){
+        const e=edges[id]
+        if(e.length<=length)continue
+        const p=project(along(e.line,e.length*.5))
+        if(!inside(p.x,p.y,-12)||marks.some(q=>Math.hypot(p.x-q.x,p.y-q.y)<27))continue
+        mark={...p,r:clamp(11*k**.16,8,14)}
+        length=e.length
+      }
+      if(mark){
+        const snow=winter(g)
+        hazardSign(c,mark.x,mark.y,mark.r,snow?'ice':'puddle')
+        marks.push(mark)
+        if(k>1.3||!small)caption(mark,(snow?'Лёд · ':'Лужи · ')+Math.ceil(secondsAt1x(g.slickUntil-g.tick))+' с','#07668d',1,11)
+      }
     }
     const wave=g.waves[Math.min(2,Math.floor(g.tick/(HZ*PERIOD)))].from
     for(const node of g.bases){
@@ -442,6 +466,7 @@ export function viewport(canvas){
     c.translate(ox,oy);c.scale(k,lens.ky)
     if(rot){c.translate(H,0);c.rotate(Math.PI/2)}
     districtMap(c,bg,g.area,k,pixel,rect.x,rect.y,rect.w,rect.h,!!flight,lens,look)
+    if(g.slick?.length||g.driftUntil)surfaceWeather(c,g,k,t,rect)
     city(c,g,k,rot,frame,poses,rect,!!tracking,masks,lens)
     if(ui.guide||ui.tool){
       c.fillStyle=ui.guide?'#ffffff49':'#1c243742'
@@ -450,11 +475,13 @@ export function viewport(canvas){
     const light=nightfall(g)
     margins(rect.x,rect.y,rect.w,rect.h,light)
     tracks(c,g,ui,tracking?{id:tracking,type:'bot'}:hover,k,t,poses,rot)
+    if(g.driftUntil)snowbank(c,g,k,rot)
     if(k>13)for(const node of g.bases){
       const {x,y}=points[node]
       if(x>rect.x-3&&x<rect.x+rect.w+3&&y>rect.y-3&&y<rect.y+rect.h+3)pad(c,x,y,dockAngle(g,node))
     }
     c.restore()
+    sky(c,g,clock,k,w,h)
     marks.length=labels.length=boxes.length=bodies.length=0
     boxes.push(...panels)
     handoff.people(c,g,poses,k,project,inside,now,lens,boxes)

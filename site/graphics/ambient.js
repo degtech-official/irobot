@@ -4,6 +4,7 @@ import {city,along} from '../core/city.js'
 import {person} from './people.js'
 import {paths,clearances,circuit} from './sidewalk.js'
 import {HZ,PERIOD} from '../core/shifts.js'
+import {calendar} from '../core/seasons.js'
 import {layout,bounds,left,top,tw,th} from './layout.js'
 import {at,dot,seg,TAU,clamp,rng,motion} from './paint.js'
 
@@ -133,6 +134,15 @@ function traffic(c,lanes,g,dt,night,k,near,poses,beams,lens){
     }
   }
 }
+function stepAround(p,drift){
+  const u=Math.cos(p.angle),v=Math.sin(p.angle)
+  const dx=drift.x-p.x,dy=drift.y-p.y,d=dx*u+dy*v,b=dx*v-dy*u
+  if(Math.abs(d)>4.4||Math.abs(b)>2.17)return
+  const side=b<0?-1:1,offset=side*(2.17-Math.abs(b)),t=d/4.4
+  const w=offset*(1-t*t)**2
+  p.x-=w*v;p.y+=w*u
+  p.angle+=Math.atan(offset*t*(1-t*t)/1.1)
+}
 function walkers(c,g,scene,t,k,near,bounds,lens){
   if(k<1.6)return
   const walks=scene.footpaths??=paths(city(g))
@@ -141,6 +151,7 @@ function walkers(c,g,scene,t,k,near,bounds,lens){
     walks.blocks=clearances(g,lens)
     for(const route of walks)route.loop=null
   }
+  const block=g.driftUntil&&scene.walks[g.closed],drift=block&&along(block.line,block.length*.5)
   const p={}, {x,y,w,h}=bounds
   for(const route of walks){
     if(route.x0>x+w+4||route.x1<x-4||route.y0>y+h+4||route.y1<y-4)continue
@@ -153,6 +164,7 @@ function walkers(c,g,scene,t,k,near,bounds,lens){
       const s=(t*speed+(i+(id*47%61)/61)*length/n)%length
       along(line,s,p)
       if(!near(p.x,p.y,4))continue
+      if(drift&&Math.abs(drift.x-p.x)<5&&Math.abs(drift.y-p.y)<5)stepAround(p,drift)
       at(c,p.x,p.y,-lens.turn)
       c.scale(1/k,1/lens.ky)
       const phase=t*TAU*speed/1.39+actor
@@ -161,7 +173,11 @@ function walkers(c,g,scene,t,k,near,bounds,lens){
     }
   }
 }
-export const nightfall=g=>clamp((g.tick/HZ-1.87*PERIOD)/PERIOD,0,1)*(g.mode===4?1:.8)
+const sunset={summer:2.08,autumn:1.75,winter:1.5,spring:1.95}
+export function nightfall(g){
+  const season=calendar(g)?.season
+  return clamp((g.tick/HZ-(sunset[season]??1.87)*PERIOD)/PERIOD,0,1)*(g.mode===4||season==='winter'?1:.8)
+}
 const blue='#0c2962aa'
 function lights(c,scene,k,near,lens){
   for(const [x,y,a] of scene.lights){
@@ -196,20 +212,8 @@ function dusk(scene){
   lights(c,scene,1)
   return pic
 }
-function weather(c,dim,t,rain,scene,k,box,near,lens){
-  if(rain){
-    c.fillStyle='#3b57782d';c.fillRect(left,top,tw,th)
-    if(!motion.matches){
-      c.strokeStyle='#e2f5ff7f';c.lineWidth=1.05/k
-      const w=box.w*k+50,h=box.h*k+50
-      c.beginPath()
-      for(let j=1;j<=Math.min(350,Math.ceil(w*h/5140));j++){
-        const x=box.x+((j*754.79+w-t*74%w)%w-25)/k,y=box.y+((j*123.7+(390+j%7*32)*t)%h-25)/k
-        c.moveTo(x,y);c.lineTo(x-1.6/k,y+(8+j%9)/k)
-      }
-      c.stroke()
-    }
-  }
+function weather(c,dim,rain,scene,k,near,lens){
+  if(rain){c.fillStyle='#3b57782d';c.fillRect(left,top,tw,th)}
   if(dim<=0)return
   c.save()
   c.globalAlpha=clamp(1.7*dim*(1-dim),0,.38)
@@ -221,6 +225,43 @@ function weather(c,dim,t,rain,scene,k,box,near,lens){
   }else{
     c.fillStyle=blue;c.fillRect(left,top,tw,th)
     lights(c,scene,k,near,lens)
+  }
+  c.restore()
+}
+// Precipitation stays vertical when the district turns on a phone.
+export function sky(c,g,t,k,w,h){
+  if(motion.matches)return
+  const season=calendar(g)?.season,snow=season==='winter'
+  const leaves=season==='autumn',petals=season==='spring'
+  const wind=clamp(k*.03,0,1)
+  if(g.rain){
+    c.strokeStyle='#e2f5ff88';c.lineWidth=1.05
+    c.beginPath()
+    for(let i=1;i<=Math.min(350,Math.ceil(w*h/5140));i++){
+      const x=(i*754.79+w+40-t*74%(w+40))%(w+40)-20,y=(i*123.7+(390+i%7*32)*t)%(h+40)-20
+      c.moveTo(x,y);c.lineTo(x-1.6,y+8+i%9)
+    }
+    c.stroke()
+  }
+  if(!snow&&(!(leaves||petals)||k<3))return
+  const count=Math.ceil(Math.min(1.9e6,w*h)/(snow?6250:51500)*(1+wind*.66))
+  c.save()
+  const rand=rng(874),size=snow?1.26:leaves?4.6:2.6
+  for(let i=0;i<count;i++){
+    const z=.42+rand(),a=t*(.88+rand())+i
+    const x=(rand()*(w+80)+t*19*z)%(w+80)-40+Math.sin(a)*16
+    const y=(rand()*(h+20)+t*z*(snow?42:36))%(h+20)-10
+    const r=size*(.87+wind*.63)*z
+    if(snow){
+      const high=z>1.16
+      if(high)dot(c,x+.26,y+.52,r*1.41,'#3b719815')
+      dot(c,x,y,r,high?'#fffefff1':'#ffffffae')
+    }else{
+      c.beginPath()
+      c.ellipse(x,y,r,r*(.31+.28*Math.sin(a)),a,0,TAU)
+      c.fillStyle=petals?(i%2?'#fff5fbcc':'#fbacbbcc'):(i%2?'#da7838bb':'#ffb92edb')
+      c.fill()
+    }
   }
   c.restore()
 }
@@ -237,7 +278,7 @@ export function ambience(){
     beams.length=0
     traffic(c,lanes,g,dt,dim>.46,k,near,poses,beams,lens)
     if(!watch||k>=8)walkers(c,g,scene,time,k,near,box,lens)
-    weather(c,dim,time,g.rain,scene,k,box,near,lens)
+    weather(c,dim,g.rain,scene,k,near,lens)
     if(beams.length)headlights(c,beams,k,clamp((dim-.46)*2.65,0,1),lens,g.rain)
     typography(c,g,scene,k,rot,dim>.48,near,box,masks)
   }
