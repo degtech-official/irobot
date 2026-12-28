@@ -89,7 +89,7 @@ function hint(g,ui){
   if(ui.coach==='turbo')return ['coach','Срочный заказ · нужно <b>турбо</b><small>Нажмите на жёлтый дом со звездой</small>']
   if(ui.paused)return ['pause','Пауза<small>'+(fleetAllowed(g)?'Можно менять линию и управлять парком':linesAllowed(g)?'Можно перенести линию или включить турбо':'Можно помочь роботу или включить турбо')+'</small>']
   const sec=g.tick/HZ,w=waveIndex(g)
-  if(g.mode===2&&w&&sec-w*PERIOD<9&&![g.from,g.to].includes(g.waves[w].from))return ['wave'+w,'Новая кухня · '+shopName(g.waves[w].from)+'<small>Перенесите линию от базы к этой кухне</small>']
+  if(g.mode===2&&w&&sec-w*PERIOD<9&&![g.from,g.to].includes(g.waves[w].from))return ['wave'+w,'Новая кухня · '+shopName(g.waves[w].from)+'<small>Нажмите на базу и на новую кухню</small>']
   if(g.mode!==1)return []
   if(!ui.seen.help&&sec<2)return ['go','Курьеры забирают заказы сами<small>Следите за роботами и берегите турбо для звёзд</small>']
   if(!g.turbos&&turboCount(g)&&g.orders.some(o=>o.star&&!o.boost))return ['boost','Дайте турбо заказу <b>со звездой</b><small>Коснитесь жёлтого дома на карте</small>']

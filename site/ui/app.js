@@ -240,10 +240,13 @@ function quick(id){
   if(turbo(g,id)){applied();return}
   open('orders')
 }
-function select(hit,node){
+function select(hit,node,marker){
   if(!g||!live(g)||dlg.open)return
   const type=hit?.type,id=hit?.id
-  if(ui.tool==='line'||ui.guide&&!ui.tool){
+  const guide=g.mode===2&&!view.tracking&&view.k<=5&&(marker?.type==='base'||marker?.type==='shop')&&
+    type!=='order'&&(type!=='bot'||!g.robots[id-1]?.wait&&g.to!==g.waves[waveIndex(g)].from)
+  if(ui.tool==='line'||!ui.tool&&(ui.guide||guide)){
+    if(guide&&!ui.tool)node=marker.node
     if(ui.source<0){
       if(ui.guide&&node!==start&&node!==g.waves[0].from){
         toast('Начните с базы или точки «'+shopName(g.waves[0].from)+'»')
