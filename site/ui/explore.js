@@ -137,13 +137,21 @@ export function explore(profile,play,builtIn){
     try{
       let source=found&&(district(p.id)?.source??await saved(p.id).catch(()=>null))
       let stored=true
-      if(!source){
+      if(!source||!source.raw.beach&&navigator.onLine){
+        const previous=source
         const label=$('#center').textContent
         const name=found?.name||(selected.name===label?label:'')
         const city=found?.city||(name?selected.city:'')
-        source=await assemble({...p,name,city},signal,(n,m)=>{
+        const next=await assemble({...p,name,city},signal,(n,m)=>{
           if(!signal.aborted)text.textContent=n===m?'Строим пути':'Карта '+n+' / '+m
-        })
+        }).catch(e=>{if(!previous)throw e})
+        if(next){
+          // Keep the node and edge IDs used by the saved game.
+          if(previous&&profile.runs[slot(0,p.id)]){
+            const {beach,cycles}=next.raw
+            source={...previous,raw:{...previous.raw,beach,cycles}}
+          }else source=next
+        }
         if(signal.aborted)return
         await regional(source.meta)
         if(signal.aborted)return

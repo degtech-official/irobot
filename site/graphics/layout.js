@@ -47,11 +47,16 @@ export function layout(area){
   const raw=d.source?.raw??cities[area]
   const roads=raw.roads.map(road)
   const scene={area,labels:raw.labels,streets:roads.filter(r=>r.rank&&r.length>48),roads,
+    beach:(raw.beach??[]).map(a=>footprint(a)),cycles:[],
     bus:raw.bus.map(([x,y])=>[x*.5,y*.5]),cross:raw.cross.map(([x,y,a,w])=>[x*.5,y*.5,a*.01,w*.5]),
     houses:raw.houses.map((a,i)=>({...footprint(a,3),floors:a[0],kind:a[1],num:a[2],id:i,rise:Math.min(3.2,.46+a[0]*.2)})),
     fields:raw.field.map(a=>({...footprint(a,1),type:a[0]})),paths:new Path2D(),network:new Path2D(),lights:[],windows:[],walks:[],alleys:[],rails:[],trees:[],cars:[],furniture:[]}
   for(const key of ['park','grass','water','wood','school','parking','paving','play'])
     scene[key]=raw[key].map(item=>footprint(item))
+  for(const a of raw.cycles??[]){
+    const line=chain(a),length=measure(line)
+    if(length>0)scene.cycles.push({...extent(line),line,length,p:curve(line)})
+  }
   for(const a of raw.rails){
     if(a.length<4)continue
     const line=chain(a)
@@ -68,7 +73,7 @@ export function layout(area){
   atlas.set(d,scene)
   return scene
 }
-const parts=['grass','park','water','wood','school','parking','paving','play','fields','houses','roads','walks','alleys','rails']
+const parts=['beach','cycles','grass','park','water','wood','school','parking','paving','play','fields','houses','roads','walks','alleys','rails']
 export function section(scene,x,y,w,h){
   const out={area:scene.area,rect:{x,y,w,h},paths:new Path2D(),network:new Path2D(),crossings:new Path2D()}
   const l=x-18,t=y-18,r=x+w+18,b=y+h+18

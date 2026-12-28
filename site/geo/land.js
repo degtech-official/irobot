@@ -21,6 +21,7 @@ const walk=new Set(['footway','path','pedestrian','living_street'])
 const paved=new Set(['motorway','trunk','primary','secondary','tertiary','minor','service','track'])
 function ground(k,t){
   if(k==='water'||k==='building')return k
+  if(k==='landcover'&&t.subclass==='beach')return 'beach'
   if(k==='landcover')return t.class==='wood'?'wood':t.subclass==='park'?'park':t.class==='grass'?'grass':null
   if(k==='landuse')return ({cemetery:'park',school:'school',hospital:'school',university:'school',college:'school',kindergarten:'school',playground:'play',pitch:'field',parking:'parking'})[t.class]
   if(k==='park'&&['park','garden'].includes(t.class))return 'park'
@@ -58,7 +59,7 @@ function surface(kind,t,rings,crop,land){
   if(!shape.length)return
   const shell=unpack(shape[0]),size=Math.abs(area(shell))
   if(size<(kind==='building'?12:18))return
-  if(t.class==='cemetery'||kind==='play'||kind==='field'){
+  if(t.class==='cemetery'||kind==='play'||kind==='field'||kind==='beach'){
     const [x,y,a,b]=bounds(shell)
     land.excluded.add({rings:[shell,...shape.slice(1).map(unpack)]},{x,y},{x:a,y:b})
   }
@@ -95,7 +96,7 @@ function streets(line,t,kind,land){
     if(walk.has(t.subclass)&&access){
       line.bridge=t.brunnel==='bridge'
       paths.push(line);raw.paths.push(arr)
-    }else if(t.subclass==='cycleway'&&access)raw.paths.push(arr)
+    }else if(t.subclass==='cycleway'&&t.bicycle!=='no'&&t.access!=='no'&&t.access!=='private')raw.cycles.push(arr)
   }else if(paved.has(k)){
     if(t.oneway===-1)line.reverse()
     const width2=Math.round(2*width)
@@ -107,7 +108,7 @@ function streets(line,t,kind,land){
 export function landscape(lat,lon,list){
   const [x,y]=project(lat,lon),length=metres(lat)
   const raw={houses:[],water:[],park:[],wood:[],grass:[],play:[],field:[],parking:[],school:[],paving:[],
-    paths:[],roads:[],cross:[],rails:[],bus:[],labels:[]}
+    beach:[],cycles:[],paths:[],roads:[],cross:[],rails:[],bus:[],labels:[]}
   const land={raw,blocks:new Grid(),excluded:new Grid(),roads:[],paths:[],names:[],numbers:[],places:[],waters:[]}
   const seams=[new Set(),new Set()]
   for(const tile of list){
@@ -146,6 +147,7 @@ export function landscape(lat,lon,list){
     if(h.item&&!h.item[2]&&p.num.length<=8&&contains(h.rings,p)){h.item[2]=p.num;h.number=p}
   }
   raw.water=stitch(raw.water,0,seams)
+  raw.beach=stitch(raw.beach,0,seams)
   raw.houses=stitch(raw.houses,3,seams)
   raw.roads.sort((a,b)=>a[0]-b[0])
   raw.houses.sort((a,b)=>a[0]-b[0])

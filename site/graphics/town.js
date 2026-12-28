@@ -13,6 +13,7 @@ function ground(c,scene,detail,s){
   layer(c,scene.park,s.park)
   layer(c,scene.wood,s.wood)
   if(detail>2&&!s.snow)lawn(c,scene)
+  layer(c,scene.beach,s.snow?'#e1ebf3':'#f6dfae')
   for(const {p} of scene.water){
     line(c,p,'#f1f5e8',4.2)
     fill(c,p,gradient(c,0,180,180,612,...s.water))
@@ -65,10 +66,15 @@ function curb(c,scene,detail,lens,s){
     }
     c.lineCap='round'
     parked(c,scene,detail,lens,s)
+    for(const {p} of scene.cycles){
+      line(c,p,s.snow?'#b4d2de':'#c3d6c6',2.45)
+      line(c,p,'#fff9e6d9',.095,[1.6,2.4])
+    }
     line(c,paths,'#f8f7f1bc',1.57)
     line(c,scene.crossings,'#efece6',2.8)
     paving(c,scene,detail,s)
   }else{
+    for(const {p} of scene.cycles)line(c,p,'#c7dacd',1.9)
     line(c,paths,'#fbfbf874',1.35)
     line(c,network,s.snow?'#86a3bdab':'#adc0ae75',4.72)
     line(c,network,'#ffffff',3.41)

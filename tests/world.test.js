@@ -70,11 +70,11 @@ test('Ссылки, координаты и номера тайлов по об�
   assert(list.some(t=>t.key.startsWith('14/0/')))
   assert(list.some(t=>t.key.startsWith('14/16383/')))
 })
-test('Базы, рестораны и доставки остаются вне площадок и кладбищ',()=>{
+test('Базы, рестораны и доставки остаются вне пляжей, площадок и кладбищ',()=>{
   const tiles=example()
-  for(const kind of ['cemetery','pitch','playground']){
+  for(const kind of ['cemetery','pitch','playground','beach']){
     const tile=tiles[0]
-    const zone=layer('landuse',{class:kind},3,[[[1850,1750],[2200,1750],[2200,2370],[1850,2370]]])
+    const zone=layer(kind==='beach'?'landcover':'landuse',kind==='beach'?{class:'sand',subclass:kind}:{class:kind},3,[[[1850,1750],[2200,1750],[2200,2370],[1850,2370]]])
     const source=compile({lat,lon},[{...tile,buf:Uint8Array.from([...tile.buf,...zone])}])
     const a=mount(source)
     const [ox,oy]=project(lat,lon),m=metres(lat)/16384
@@ -157,4 +157,19 @@ test('Рекорды, смены и выбор мест раздельны, во
     v.runs[key].game.lane[0]=1e6
     assert(!valid(v.runs[key],key))
   }finally{delete globalThis.localStorage}
+})
+
+test('Песок без метки пляжа не подходит для отдыха, велодорожки хранятся отдельно',()=>{
+  const [tile]=example()
+  const poly=[[[1440,2190],[1730,2190],[1730,2350],[1440,2350]]]
+  const lane=[[[1410,2240],[1710,2240]]]
+  const buf=Uint8Array.from([...tile.buf,
+    ...layer('landcover',{class:'sand',subclass:'sand'},3,poly),
+    ...layer('landcover',{class:'sand',subclass:'beach'},3,poly),
+    ...layer('transportation',{class:'path',subclass:'cycleway',foot:'no'},2,lane),
+    ...layer('transportation',{class:'path',subclass:'cycleway',access:'private'},2,lane)])
+  const source=compile({lat,lon},[{...tile,buf}])
+  assert.equal(source.raw.beach.length,1)
+  assert.equal(source.raw.cycles.length,1)
+  assert.equal(source.raw.paths.length,compile({lat,lon},[tile]).raw.paths.length)
 })

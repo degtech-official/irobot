@@ -326,6 +326,8 @@ export function plant(scene){
   placeCars(scene,m)
   m.fillStyle='#565656';m.fillRect(left,top,tw,th)
   for(const k of ['grass','park','wood'])for(const {p} of scene[k])fill(m,p,k==='wood'?'#ffffff':k==='park'?'#e1e1e1':'#999')
+  for(const {p} of scene.beach){fill(m,p,'#111');line(m,p,'#000',2.1)}
+  for(const {p} of scene.cycles)line(m,p,'#000',2.5)
   for(const k of ['fields','play','parking','paving','water','houses'])for(const {p} of scene[k]){fill(m,p,'#000');line(m,p,'#000',.8)}
   for(const {path,width} of scene.roads)line(m,path,'#000',width+.68)
   for(const {p} of scene.rails)line(m,p,'#000',3)
