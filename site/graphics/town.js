@@ -22,7 +22,7 @@ function ground(c,scene,detail){
   layer(c,scene.parking,'#d1d6d6',detail?'#fbfaf6':null,1.18)
   layer(c,scene.paving,'#edebe5')
 }
-function curb(c,scene,detail){
+function curb(c,scene,detail,lens){
   const {roads,paths,network}=scene
   const roadPaint=detail?['#c7cdce','#afb9c0','#a2aeb9']:['#d2d8d6','#b7c1c6','#a5b1bc']
   for(let r=0;r<3;r++)for(const road of roads)if(road.rank===r){
@@ -62,7 +62,7 @@ function curb(c,scene,detail){
       c.restore()
     }
     c.lineCap='round'
-    parked(c,scene,detail)
+    parked(c,scene,detail,lens)
     line(c,paths,'#f8f7f1bc',1.57)
     line(c,scene.crossings,'#efece6',2.8)
     paving(c,scene,detail)
@@ -85,11 +85,11 @@ function curb(c,scene,detail){
   }
   if(detail>1)streetFurniture(c,scene)
 }
-function paint(c,scene,detail){
+function paint(c,scene,detail,lens){
   c.lineCap=c.lineJoin='round'
   ground(c,scene,detail)
   courts(c,scene,detail)
-  curb(c,scene,detail)
+  curb(c,scene,detail,lens)
   trees(c,scene,detail)
   buildings(c,scene,detail)
 }
@@ -102,15 +102,15 @@ export function town(c,area=0){
 
 // Only the area around the camera needs street-level resolution.
 export function districtLayer(){
-  let buffer,region=-1,l,t,r,b,res,level=0
-  return (c,bg,area,k,pixel,x,y,w,h,transition)=>{
+  let buffer,region=-1,l,t,r,b,res,level=0,tilt,turn
+  return (c,bg,area,k,pixel,x,y,w,h,transition,lens)=>{
     const detail=k<1.98?0:k<5.4?1:k<17?2:3
     if(!detail||transition&&k<4){
       c.drawImage(bg,left,top,tw,th)
       return
     }
     const scale=Math.min(k*pixel,Math.sqrt(4.6e6/(w*h)))
-    if(!buffer||region!==bg||level!==detail||x<l||y<t||x+w>r||y+h>b||scale/res>1.17||scale/res<.76){
+    if(!buffer||region!==bg||level!==detail||turn!==lens.rot||Math.abs(tilt-lens.slope)>.008||x<l||y<t||x+w>r||y+h>b||scale/res>1.17||scale/res<.76){
       const pad=detail===1?.06:.16
       const width=Math.ceil(w*scale*(1+pad*2)),height=Math.ceil(h*scale*(1+pad*2))
       buffer??=surface(width,height)
@@ -122,7 +122,8 @@ export function districtLayer(){
       if(l<left||t<top||r>left+tw||b>top+th){
         ctx.fillStyle='#e3e7df';ctx.fillRect(l-1,t-1,r-l+2,b-t+2)
       }
-      paint(ctx,section(layout(area),l,t,r-l,b-t),detail)
+      paint(ctx,section(layout(area),l,t,r-l,b-t),detail,lens)
+      tilt=lens.slope;turn=lens.rot
       region=bg;res=scale;level=detail
     }
     c.drawImage(buffer,l,t,r-l,b-t)

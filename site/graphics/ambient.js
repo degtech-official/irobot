@@ -1,5 +1,5 @@
 import {contains} from '../geo/geometry.js'
-import {vehicle,headlights} from './street.js'
+import {vehicle,headlights} from './vehicles.js'
 import {city,along,measure} from '../core/city.js'
 import {person} from './people.js'
 import {HZ} from '../core/shifts.js'
@@ -92,14 +92,14 @@ function fleet(scene){
         const lane=one?Math.floor(rand()*n):Math.floor(rand()*Math.floor(n/2))
         const s=(j+rand()*.63)*length/count
         const bus=width>6&&length>300&&j%13===0&&lane===0
-        cars.push({s,bus,offset:((n-1)*.5-lane)*width/n*dir,color:bus?'#5ea1ae':colors[Math.floor(rand()*colors.length)],v:18})
+        cars.push({s,bus,wagon:j%4===2,offset:((n-1)*.5-lane)*width/n*dir,color:bus?'#5ea1ae':colors[Math.floor(rand()*colors.length)],v:18})
       }
       lanes.push({line,length,cars,dir,speed:rank===2?14.5:9.5})
     }
   }
   return lanes
 }
-function traffic(c,lanes,g,dt,night,k,near,poses,beams){
+function traffic(c,lanes,g,dt,night,k,near,poses,beams,lens){
   const {edges}=city(g),zebras=[]
   for(const r of g.robots){
     const p=poses[r.n]
@@ -126,7 +126,7 @@ function traffic(c,lanes,g,dt,night,k,near,poses,beams){
       if(s<=0)continue
       car.alpha=Math.min(1,s/11)
       if(car.alpha<1)c.globalAlpha=car.alpha
-      vehicle(c,car,night,dir,k)
+      vehicle(c,car,night,dir,k,lens)
       if(night){car.dir=dir;beams.push(car)}
       if(car.alpha<1)c.globalAlpha=1
     }
@@ -268,7 +268,7 @@ export function ambience(){
     const near=(x,y,r)=>x+r>box.x&&x-r<box.x+box.w&&y+r>box.y&&y-r<box.y+box.h
     const dim=clamp((g.tick/HZ-43)/24,0,1)*(g.mode===4?1:.8)
     beams.length=0
-    traffic(c,lanes,g,dt,dim>.46,k,near,poses,beams)
+    traffic(c,lanes,g,dt,dim>.46,k,near,poses,beams,lens)
     walkers(c,g,scene,time,k,near,box,lens,poses)
     weather(c,dim,time,g.rain,scene,k,box,near)
     if(beams.length)headlights(c,beams,k,clamp((dim-.46)*2.65,0,1))

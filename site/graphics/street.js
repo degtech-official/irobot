@@ -1,4 +1,4 @@
-import {box,at,dot,seg,poly,gradient} from './paint.js'
+import {box,at,dot,seg,poly} from './paint.js'
 import {line} from './layout.js'
 
 function joints({line}){
@@ -86,62 +86,6 @@ export function pad(c,x,y,a){
     box(c,u-.45,v-.33,.9,.66,.075,'#635a8d','#d5d0ff',.015)
     poly(c,[u+.03,v-.2,u-.16,v+.02,u-.02,v+.02,u-.055,v+.21,u+.16,v-.04,u+.02,v-.04],'#d2cdf7')
     box(c,u-.568,v-.2,.032,.4,.01,'#8dffc5')
-  }
-  c.restore()
-}
-
-export function vehicle(c,car,night,dir,k){
-  const {color,bus,x,y,angle}=car
-  at(c,x,y,angle+(dir<0?Math.PI:0))
-  const w=bus?5.8:2.29,h=bus?1.28:.97
-  if(k<1.7){
-    box(c,-w,-h,2*w,2*h,h*.4,night?'#ffebc5':bus?'#5e939e':'#f9faf7c2')
-    c.restore();return
-  }
-  box(c,.39-w,.49-h,2*w,2*h,.45,'#13283d4f')
-  box(c,-w,-h,2*w,2*h,.43,color,k>8?'#26303a48':null,.055)
-  box(c,.77-w,.11-h,2*w-1.6,h*2-.22,.34,'#374655')
-  box(c,1.25-w,.22-h,2*w-2.85,h*2-.44,.17,bus?'#f6f7ee':color)
-  if(k>9&&!bus){
-    box(c,-1.03,-.7,1.8,1.4,.15,gradient(c,0,-.7,.3,.7,'#ffffff2e','#0f2a3514'))
-    poly(c,[.73,-.69,1.33,-.77,1.42,-.49,1.42,.49,1.33,.77,.73,.69],'#34465a')
-    seg(c,1.62,-.54,1.83,-.4,'#ffffff63',.047)
-    seg(c,1.62,.54,1.83,.4,'#10172236',.047)
-    for(const d of [-1,1]){
-      seg(c,-1,d*.71,.69,d*.71,'#ffffff3b',.06)
-      seg(c,.15,d*.79,.15,d*.94,color,.17)
-    }
-    seg(c,1.16,-.58,1.45,.04,'#ffffff23',.18)
-    seg(c,2.14,-.43,2.14,.43,'#2736486a',.09)
-  }
-  if(k>6){
-    for(const d of [-1,1]){
-      box(c,w-.34,d*(h-.32)-.17,.24,.34,.06,'#fffae4','#92a2a442',.012)
-      box(c,.08-w,d*(h-.32)-.17,.17,.34,.05,night||car.v<5?'#ff6957':'#b95349')
-      box(c,w-1.46,d*h-.08,.21,.16,.05,color)
-    }
-    if(bus)for(let i=-1;i<=1;i++)box(c,i*2.7-.58,-.54,1.16,1.08,.12,'#c7cfd2')
-  }
-  c.restore()
-}
-
-export function headlights(c,cars,k,brightness){
-  c.save()
-  for(const car of cars){
-    const w=car.bus?5.8:2.29,h=car.bus?.96:.65
-    c.globalAlpha=car.alpha*brightness
-    at(c,car.x,car.y,car.angle+(car.dir<0?Math.PI:0))
-    if(k<1.7)seg(c,w,-.52,w,.52,'#fff8e0',1.72)
-    else{
-      const beam=gradient(c,w,0,w+13,0,'#ffebae83','#ffedb000')
-      for(const d of [-1,1]){
-        const v=d*h
-        poly(c,[w-.21,v-.2,w+13,v-1.6,w+13,v+1.6,w-.21,v+.2],beam)
-        seg(c,w-.19,v-.13,w-.19,v+.13,'#fffad1',.24)
-        seg(c,.15-w,v-.11,.15-w,v+.11,car.v<5?'#ff3335':'#ff6551',.16)
-      }
-    }
-    c.restore()
   }
   c.restore()
 }

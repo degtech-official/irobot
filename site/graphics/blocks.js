@@ -1,5 +1,5 @@
 import {area,contains,Grid} from '../geo/geometry.js'
-import {vehicle} from './street.js'
+import {vehicle} from './vehicles.js'
 import {along} from '../core/city.js'
 import {box,seg,dot,at,poly,TAU,surface,rng,gradient} from './paint.js'
 import {fill,line,bounds,left,top,tw,th} from './layout.js'
@@ -165,8 +165,8 @@ function placeCars(scene,m){
     }
   }
 }
-export function parked(c,scene,detail){
-  for(const [x,y,angle,color] of scene.cars)vehicle(c,{x,y,angle,color},false,1,detail===1?4:12)
+export function parked(c,scene,detail,lens){
+  for(const [x,y,angle,color] of scene.cars)vehicle(c,{x,y,angle,color,wagon:(x*3+y*7|0)%3===1},false,1,lens.k,lens)
 }
 function lamps(scene,m){
   const mask=m.getImageData(0,0,tw,th).data,index=new Grid(20)
