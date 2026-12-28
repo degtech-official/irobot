@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {normals} from '../site/io/climate.js'
+import {normals,regional} from '../site/io/climate.js'
 
 import {mount} from '../site/core/city.js'
 import campaign from '../site/atlas/campaign.js'
@@ -86,4 +86,22 @@ test('В южном полушарии декабрь летний, июнь з�
   assert.ok(jan.rain&&jan.puddles&&!jan.beach)
   assert.equal(month(0,13,area),summer)
   assert.equal(month(0,1,0).name,'Июнь')
+})
+
+test('При недоступности основной сетки местные температуры остаются доступны из резервной',async t=>{
+  const backup=readFileSync(new URL('../site/atlas/climate-low.bin',import.meta.url))
+  const request=t.mock.method(globalThis,'fetch',async url=>{
+    if(url.pathname.endsWith('/climate-low.bin'))return new Response(backup)
+    throw Error('offline')
+  })
+  const egypt={lat:30.05,lon:31.25}
+  await regional(egypt)
+  assert(egypt.climate.temp.every(v=>v>10))
+  assert.equal(request.mock.callCount(),2)
+  t.mock.property(globalThis,'DecompressionStream',undefined)
+  const murmansk={lat:68.97,lon:33.08}
+  await regional(murmansk)
+  assert(murmansk.climate.temp[0]<0)
+  assert(murmansk.climate.temp[6]<18)
+  assert.equal(request.mock.callCount(),2)
 })

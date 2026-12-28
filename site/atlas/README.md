@@ -17,6 +17,6 @@
 
 ## Климат своего района
 
-`climate.bin` — отдельный слой по [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [ECMWF, Copernicus Climate Data Store](https://cds.climate.copernicus.eu/) · ERA5, обработка [World Bank Climate Change Knowledge Portal](https://climateknowledgeportal.worldbank.org/). World Bank Climate Change Knowledge Portal (CCKP) was accessed on 2026-12-28 from https://registry.opendata.aws/wbg-cckp/.
+`climate.bin` и `climate-low.bin` — отдельный слой по [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [ECMWF, Copernicus Climate Data Store](https://cds.climate.copernicus.eu/) · ERA5, обработка [World Bank Climate Change Knowledge Portal](https://climateknowledgeportal.worldbank.org/). World Bank Climate Change Knowledge Portal (CCKP) was accessed on 2026-12-28 from https://registry.opendata.aws/wbg-cckp/.
 
-[Упаковка](../../scripts/climate.py) среднемесячных норм 1991–2020 на сетке 0,25°. Температура округлена до градуса, осадки разделены на пять групп с границами 12, 35, 85 и 155 мм в месяц. В точке игры применяется билинейная интерполяция. Погода в игре условная.
+[Упаковка](../../scripts/climate.py) среднемесячных норм 1991–2020 на сетке 0,25°. Температура округлена до градуса, осадки разделены на пять групп с границами 12, 35, 85 и 155 мм в месяц. В точке игры применяется билинейная интерполяция. Если браузер не может распаковать основной файл, используется несжатая резервная сетка с шагом 5°. Погода в игре условная.

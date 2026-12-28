@@ -3,7 +3,7 @@ const CACHE='irobot-'+BUILD
 const files=[
   './','./index.html','./style.css','./ui/hud.css','./ui/panels.css','./ui/explore.css',
   './assets/icon.svg','./assets/wordmark.svg','./assets/rover.webp','./assets/GolosText.ttf','./assets/streets.svg','./assets/garland.svg',
-  './atlas/climate.bin','./atlas/primorsky.js','./atlas/kurchatov.js','./atlas/walks.js','./atlas/arbat.js','./atlas/vladivostok.js','./atlas/novosibirsk.js','./atlas/campaign.js',
+  './atlas/climate.bin','./atlas/climate-low.bin','./atlas/primorsky.js','./atlas/kurchatov.js','./atlas/walks.js','./atlas/arbat.js','./atlas/vladivostok.js','./atlas/novosibirsk.js','./atlas/campaign.js',
   './geo/tiles.js','./geo/geometry.js','./geo/stitch.js','./geo/land.js','./geo/sidewalks.js','./geo/places.js','./geo/plan.js','./geo/district.js','./geo/worker.js',
   './core/city.js','./core/seasons.js','./core/weather.js','./core/shifts.js','./core/map.js','./core/game.js',
   './graphics/ambient.js','./graphics/scenery.js','./graphics/hazards.js','./graphics/blocks.js','./graphics/couriers.js','./graphics/rover.js','./graphics/layout.js','./graphics/labels.js','./graphics/paint.js','./graphics/town.js','./graphics/roads.js',
@@ -43,7 +43,7 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
 self.addEventListener('fetch',e=>{
   const req=e.request,u=new URL(req.url)
   if(u.origin!==location.origin||req.method!=='GET'||u.pathname==='/site-version.json'||u.pathname.startsWith('/maps/'))return
-  if(u.pathname.startsWith('/assets/sound/')||u.pathname==='/atlas/climate.bin'){
+  if(u.pathname.startsWith('/assets/sound/')||u.pathname.startsWith('/atlas/climate')){
     e.respondWith(caches.open(CACHE).then(async cache=>await cache.match(req)||fetch(req)))
     return
   }

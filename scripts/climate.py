@@ -29,3 +29,8 @@ offsets = np.cumsum([4 * (len(bands) + 1), *map(len, bands)])
 target = Path(__file__).resolve().parents[1] / 'site/atlas/climate.bin'
 target.write_bytes(pack('<18I', *offsets) + b''.join(bands))
 print(target.name, target.stat().st_size)
+
+# A small uncompressed backup for browsers without the gzip stream API.
+backup = target.with_name('climate-low.bin')
+backup.write_bytes(temp[:, 20:701:20, ::20].tobytes() + wet[:, 20:701:20, ::20].tobytes())
+print(backup.name, backup.stat().st_size)
