@@ -1,6 +1,6 @@
 import {summary} from './atlas.js'
 import {city,sites,diners,areas} from '../core/city.js'
-import {missions,region,perks,HZ,DAY,PERIOD} from '../core/shifts.js'
+import {missions,region,days,linesAllowed,fleetAllowed,perks,HZ,DAY,PERIOD} from '../core/shifts.js'
 import {live,lossLimit,SLOTS} from '../core/game.js'
 const KEY='irobot.v3'
 const uint=n=>Number.isSafeInteger(n)&&n>=0
@@ -10,7 +10,7 @@ export function valid({game:g,speed},key){
   if(![1,2,4].includes(speed)||!g||!uint(g.mode)||g.mode>=missions.length||!uint(g.area)||!city(g))return false
   if(g.mode&&region(g.mode)!==g.area||slot(g.mode,g.area)!==key||!live(g)&&g.state!=='break')return false
   if(![g.time,g.day,g.tick,g.done,g.cash,g.lost,g.earned,g.charge,g.seq,g.combo,g.range,g.longest,g.stars,g.hot,g.seed,g.spawned,g.refused,g.late,g.turbos,g.lines,g.rescues].every(uint))return false
-  if(!g.day||g.day>(g.mode||24)||g.lost>=lossLimit(g)||g.tick>DAY*HZ||!Number.isFinite(g.boost)||!Number.isFinite(g.saved))return false
+  if(!g.day||g.day>(days(g.mode)||24)||g.lost>=lossLimit(g)||g.tick>DAY*HZ||!Number.isFinite(g.boost)||!Number.isFinite(g.saved))return false
   if(!Array.isArray(g.misses)||g.misses.length!==diners.length||!g.misses.every(uint))return false
   if(!g.last||![g.last.done,g.last.lost,g.last.earned,g.last.hot].every(uint))return false
   const {points,edges,addresses,works}=city(g)
@@ -30,15 +30,16 @@ export function valid({game:g,speed},key){
       ['charge','idle','pickup','drop','return'].includes(r.mode)&&uint(r.at)&&points[r.at]&&uint(r.goal)&&points[r.goal]&&
       (r.edge===-1||uint(r.edge)&&edges[r.edge]&&[edges[r.edge].a,edges[r.edge].b].includes(r.at)&&r.progress>=0&&r.progress<edges[r.edge].length)&&
       [r.x,r.y,r.angle,r.battery,r.progress].every(Number.isFinite)&&[r.order,r.done,r.wait,r.snag].every(uint)&&!!r.order===(r.mode==='pickup'||r.mode==='drop')))return false
+  if(!linesAllowed(g)&&(g.lane.length||g.lines||g.reserve)||!fleetAllowed(g)&&(g.bases.length!==1||g.bases[0]!==0||g.robots.length!==missions[g.mode].robots))return false
   if(!Array.isArray(g.orders)||!g.orders.every(o=>uint(o.id)&&o.id&&uint(o.left)&&o.left&&uint(o.ttl)&&o.ttl&&uint(o.snag)&&addresses.includes(o.to)&&g.diners.includes(o.from)&&uint(o.bot)&&(!o.bot||g.robots[o.bot-1]?.order===o.id)))return false
   if(!g.robots.every(r=>!r.order||g.orders.some(o=>o.id===r.order&&o.bot===r.n)))return false
   if(!Array.isArray(g.waves)||g.waves.length!==3||!g.waves.every(w=>g.diners.includes(w.from)&&uint(w.begin)&&uint(w.n)&&uint(w.peak)&&w.peak<=w.n))return false
-  if(!Array.isArray(g.jobs)||!g.jobs.length||g.spawned>g.jobs.length||!g.jobs.every(o=>g.diners.includes(o.from)&&addresses.includes(o.to)&&uint(o.district)&&o.district<g.diners.length&&uint(o.at)&&uint(o.snag)&&uint(o.ttl)&&o.ttl))return false
+  if(!Array.isArray(g.jobs)||!g.jobs.length||g.spawned>g.jobs.length||!g.jobs.every(o=>g.diners.includes(o.from)&&addresses.includes(o.to)&&uint(o.district)&&diners[o.district]===o.from&&uint(o.at)&&uint(o.snag)&&uint(o.ttl)&&o.ttl))return false
   if(!uint(g.perks?.motor)||!Object.entries(g.perks).every(([k,v])=>Object.hasOwn(perks,k)&&uint(v)))return false
   return Array.isArray(g.cards)&&g.cards.every(k=>typeof k==='string'&&Object.hasOwn(perks,k))&&g.cards.length===(live(g)?0:3)
 }
 export function load(){
-  const profile={mode:1,area:0,runs:{},won:{},records:Object.fromEntries(areas.map((a,i)=>[i,0])),places:[],sound:true}
+  const profile={campaign:2,mode:1,area:0,runs:{},won:{},records:Object.fromEntries(areas.map((a,i)=>[i,0])),places:[],sound:true}
   try{
     const p=JSON.parse(localStorage.getItem(KEY))
     if(!p)return profile
@@ -55,9 +56,10 @@ export function load(){
     profile.area=uint(p.area)&&p.area<areas.length||profile.places.some(q=>q.id===p.area)?p.area:0
     profile.sound=p.sound!==false
     for(const a of areas.keys())if(uint(p.records?.[a]))profile.records[a]=p.records[a]
-    for(let i=1;i<missions.length;i++)if(uint(p.won?.[i]))profile.won[i]=p.won[i]
+    if(p.campaign===profile.campaign)for(let i=1;i<missions.length;i++)if(uint(p.won?.[i]))profile.won[i]=p.won[i]
     for(let k=1;k<5+areas.length;k++){
       try{
+        if(k<5&&p.campaign!==profile.campaign)continue
         const r=p.runs?.[k]
         if(!r||!valid(r,k))continue
         r.game.events=[]

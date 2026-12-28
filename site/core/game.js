@@ -1,6 +1,6 @@
 import {city,district,sites,diners,start} from './city.js'
 import {FAST,trace,network,boosted,routes,other,aim,position,remaining} from './map.js'
-import {HZ,PERIOD,RESCUE,missions,schedule,offers,region} from './shifts.js'
+import {HZ,PERIOD,RESCUE,missions,schedule,offers,region,days,linesAllowed,fleetAllowed} from './shifts.js'
 
 export const LIMIT=8,PRICE=1000,COST=1500,PAY=135,SPEED=54,SLOTS=4,CASH=540
 export const lossLimit=g=>g.mode?Math.min(LIMIT,missions[g.mode].total-missions[g.mode].target+1):LIMIT
@@ -14,8 +14,8 @@ export const vacancies=g=>city(g).addresses.length-g.orders.length
 export const limit=g=>g.perks.cell?3:4
 export const turboCount=g=>Math.floor(g.charge/limit(g))
 export const lineup=(g,home)=>g.robots.filter(r=>r.home===home)
-export const canBuild=(g,i)=>sites.includes(i)&&!g.bases.includes(i)
-export const canAdd=(g,home)=>g.bases.includes(home)&&lineup(g,home).length<SLOTS
+export const canBuild=(g,i)=>fleetAllowed(g)&&sites.includes(i)&&!g.bases.includes(i)
+export const canAdd=(g,home)=>fleetAllowed(g)&&g.bases.includes(home)&&lineup(g,home).length<SLOTS
 export const wet=g=>g.rain&&!g.perks.grip
 export const weather=g=>wet(g)?.85:1
 export const pace=g=>SPEED*(1+g.perks.motor*.12)
@@ -86,7 +86,7 @@ function reroute(g){
   for(const r of g.robots)if(r.edge>=0)aim(r,r.goal,net)
 }
 export function line(g,from,to,keep=false){
-  if(!live(g)||keep&&!canKeep(g))return false
+  if(!live(g)||!linesAllowed(g)||keep&&!canKeep(g))return false
   const t=trace(g,from,to)
   if(!t||t.lane.length===g.lane.length&&t.lane.every(e=>g.lane.includes(e)))return false
   if(keep){
@@ -101,7 +101,7 @@ export function line(g,from,to,keep=false){
   return true
 }
 export function unline(g){
-  if(!live(g)||!g.lane.length)return false
+  if(!live(g)||!linesAllowed(g)||!g.lane.length)return false
   g.lane=[];g.from=g.to=-1;reroute(g)
   return true
 }
@@ -190,6 +190,7 @@ export function eta(g,o,net=routes(g),r=g.robots[o.bot-1]){
   return r.wait/HZ+dist/(pace(g)*acceleration(r)*weather(g))
 }
 export function preview(g,from,to,keep=false){
+  if(!linesAllowed(g))return null
   const t=trace(g,from,to)
   if(!t)return null
   const normal=network(g.area,g.closed),fast=boosted(g,t.lane,keep?g.lane:undefined)
@@ -268,9 +269,9 @@ function release(g){
 }
 function begin(g){
   g.tick=g.spawned=0;g.state='playing'
-  const {jobs,waves,rain,closed,kitchens}=schedule(g.seed,g.mode,g.day,g.area)
+  const {jobs,waves,rain,closed,stops}=schedule(g.seed,g.mode,g.day,g.area)
   g.jobs=jobs;g.waves=waves;g.rain=rain;g.closed=closed
-  g.diners=diners.slice(0,kitchens)
+  g.diners=stops
   g.boost=FAST/weather(g)
   if(g.lane.includes(closed)){g.lane=[];g.from=g.to=-1}
   g.last={done:g.done,lost:g.lost,earned:g.earned,hot:g.hot}
@@ -294,14 +295,11 @@ export function upgrade(g,name){
 }
 export function create(seed=Date.now(),mode=0,area=region(mode)){
   if(!Number.isInteger(mode)||mode<0||mode>=missions.length)throw RangeError('mode')
-  if(!district(area)||mode&&area>1)throw RangeError('area')
-  const g={seed:seed>>>0,mode,area,time:0,day:1,done:0,lost:0,late:0,refused:0,cash:CASH,earned:0,seq:0,
-    bases:[start],misses:diners.map(()=>0),orders:[],robots:[1,2,3].map(n=>robot(area,n,start)),events:[],
-    lane:[],reserve:null,rent:0,from:-1,to:-1,range:580,lines:0,saved:0,charge:4,turbos:0,hot:0,combo:0,longest:0,stars:0,rescues:0,perks:{motor:0}}
-  if(mode>=3){
-    g.bases.push(sites[4])
-    for(let n=4;n<=5;n++)g.robots.push(robot(area,n,sites[4]))
-  }
+  if(!district(area)||mode&&area!==region(mode))throw RangeError('area')
+  const m=missions[mode]
+  const g={seed:seed>>>0,mode,area,time:0,day:1,done:0,lost:0,late:0,refused:0,cash:m?.cash??CASH,earned:0,seq:0,
+    bases:[start],misses:diners.map(()=>0),orders:[],robots:Array.from({length:m?.robots??3},(_,i)=>robot(area,i+1,start)),events:[],
+    lane:[],reserve:null,rent:0,from:-1,to:-1,range:m?.range??580,lines:0,saved:0,charge:4,turbos:0,hot:0,combo:0,longest:0,stars:0,rescues:0,perks:{motor:0}}
   begin(g)
   return g
 }
@@ -328,7 +326,7 @@ export function step(g){
   dispatch(g,net)
   if(g.spawned===g.jobs.length&&!g.orders.length){
     g.reserve=null
-    if(g.mode&&g.day===g.mode)g.state=g.done>=missions[g.mode].target?'won':'lost'
+    if(g.mode&&g.day===days(g.mode))g.state=g.done>=missions[g.mode].target?'won':'lost'
     else {g.state='break';g.cards=offers(g)}
   }
 }

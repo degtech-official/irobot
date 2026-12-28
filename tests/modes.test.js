@@ -1,12 +1,34 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {create,live,step,buy,build,line,transfer,turbo,turboCount,eta,help,upgrade,finished,won,lossLimit,PRICE,COST,CASH,LIMIT,SLOTS} from '../site/core/game.js'
-import {missions,forecast,schedule,HZ,PERIOD,DAY,demand} from '../site/core/shifts.js'
+import {create,live,step,buy,build,line,transfer,turbo,turboCount,eta,help,upgrade,finished,won,lossLimit,canBuild,canAdd,preview,PRICE,COST,CASH,LIMIT,SLOTS} from '../site/core/game.js'
+import {days,missions,forecast,schedule,HZ,PERIOD,DAY,demand} from '../site/core/shifts.js'
 import {city,sites,start,len} from '../site/core/city.js'
 import {network} from '../site/core/map.js'
 import {valid,slot} from '../site/io/session.js'
 
-function active(g){
+function active(g,skip=''){
+  if(g.mode){
+    const count=b=>g.robots.filter(r=>r.home===b).length
+    const site=[1,2,3,4,5,6,7].find(i=>!g.bases.includes(i))
+    if(g.mode===3&&!g.tick){
+      if(skip!=='build')for(const b of [1,2,3])build(g,b)
+      if(skip!=='buy')for(let i=1;i<=4;i++)for(const b of g.bases)if(count(b)<i)buy(g,b)
+    }else if(g.mode===4&&g.day===1&&!g.tick){
+      build(g,1);buy(g,1)
+    }
+    const home=g.bases.slice().sort((a,b)=>count(a)-count(b))[0]
+    if(g.mode===4&&g.bases.length<=g.day&&count(home)>=2)build(g,site)
+    else if(canAdd(g,home)){if(skip!=='buy')buy(g,home)}
+    else if(skip!=='build')build(g,site)
+    if(skip!=='help')for(const r of g.robots)if(r.wait)help(g,r.n)
+    if(skip!=='line'&&g.tick<g.waves.length*HZ*PERIOD&&g.tick%(HZ*PERIOD)===0&&(skip!=='move'||!g.tick)){
+      const from=g.waves[g.tick/(HZ*PERIOD)].from
+      const d=b=>network(g.area,g.closed).distance(b,from)
+      line(g,g.bases.reduce((a,b)=>d(a)<d(b)?a:b),from)
+    }
+    if(skip!=='turbo')for(const o of g.orders)if(!o.boost&&o.bot&&(o.star||g.mode>2&&eta(g,o)>o.left/HZ-.5))turbo(g,o.id)
+    return
+  }
   const pool=[4,2,5,6,1,3,7]
   const count=b=>g.robots.filter(r=>r.home===b).length
   if(g.bases.length*SLOTS===g.robots.length){
@@ -23,8 +45,8 @@ function active(g){
     if(o)turbo(g,o.id)
   }
 }
-function sim(g,act,inspect=false){
- const {points,addresses}=city(g),n=g.mode>=3?5:3,b=n>3?2:1
+function sim(g,act,inspect=false,skip=''){
+ const {points,addresses}=city(g),n=missions[g.mode]?.robots??3,b=1
  for(let t=0;t<HZ*DAY*16&&!finished(g);t++){
    if(g.state==='break'){
      if(!act)break
@@ -36,7 +58,7 @@ function sim(g,act,inspect=false){
      const card=['motor','grip','charge','cell','bank','range','crew'].find(x=>g.cards.includes(x))
      assert(upgrade(g,card));assert(!upgrade(g,card))
    }
-   if(act&&g.tick%HZ===0)active(g)
+   if(act&&g.tick%HZ===0)active(g,skip)
    const prev=inspect?g.robots.map(({x,y})=>({x,y})):null
    step(g)
    if(!inspect)continue
@@ -44,7 +66,7 @@ function sim(g,act,inspect=false){
      if(!finished(g))assert(valid({game:g,speed:2},slot(g.mode,g.area)))
      assert.equal(g.seq,g.done+g.late+g.orders.length)
      assert.equal(g.misses.reduce((a,b)=>a+b),g.late+g.refused)
-     assert.equal(g.cash,CASH+g.earned+(g.perks.bank||0)*1200-(g.robots.length-n)*PRICE-(g.bases.length-b)*COST-g.rent)
+     assert.equal(g.cash,(missions[g.mode]?.cash??CASH)+g.earned+(g.perks.bank||0)*1200-(g.robots.length-n)*PRICE-(g.bases.length-b)*COST-g.rent)
      assert.equal(new Set(g.orders.map(o=>o.to)).size,g.orders.length)
      for(const o of g.orders){
        assert(addresses.includes(o.to)&&o.left>0)
@@ -57,7 +79,7 @@ function sim(g,act,inspect=false){
  return g
 }
 test('waves are deterministic, ordered, disjoint from bases, and every deadline can resolve',()=>{
- for(let m=0;m<missions.length;m++)for(let d=1;d<=(m||16);d++){
+ for(let m=0;m<missions.length;m++)for(let d=1;d<=(days(m)||16);d++){
    const a=schedule(123,m,d),{addresses}=city(create(123,m))
    assert.deepEqual(a,schedule(123,m,d))
    assert.equal(a.jobs.length,forecast(m,d).count)
@@ -76,6 +98,53 @@ test('waves are deterministic, ordered, disjoint from bases, and every deadline 
  }
  assert.equal(demand(8),57);assert.equal(demand(9),77)
 })
+test('В Челябинске учатся помогать и ускорять, в Петербурге переносят линию',()=>{
+  for(const mode of [1,2]){
+    const g=create(3,mode)
+    assert.equal(city(g).city,mode===1?'Челябинск':'Санкт-Петербург')
+    assert.equal(days(mode),1)
+    g.cash=1e6
+    const snapshot=structuredClone(g)
+    for(const i of sites){
+      assert(!canBuild(g,i));assert(!canAdd(g,i))
+      assert(!build(g,i));assert(!buy(g,i));assert(!transfer(g,1,i))
+    }
+    if(mode===1){
+      assert(!line(g,0,8));assert(!preview(g,0,8))
+      assert(g.jobs.filter(o=>o.snag).length>=5)
+    }else{
+      const net=network(g.area)
+      for(const o of g.jobs){
+        assert(net.distance(0,o.from)>750)
+        assert(net.distance(0,o.from)+net.distance(o.from,o.to)>o.ttl*54)
+        assert(!preview(g,0,o.from).truncated)
+      }
+    }
+    assert.deepEqual(g,snapshot)
+    for(const skip of ['help','turbo',...(mode===2?['line','move']:[])]){
+      assert.equal(sim(create(5,mode),true,false,skip).state,'lost',mode+' '+skip)
+    }
+    const best=sim(create(6,mode),true,true)
+    assert.equal(best.done,missions[mode].total)
+    assert(best.rescues>=4&&best.turbos>=2)
+    assert.equal(best.lines,mode===1?0:3)
+  }
+})
+test('Арбат требует расширения парка, в порту четыре нарастающие смены',()=>{
+  const g=create(4,3)
+  assert.equal(city(g).city,'Москва')
+  assert(g.cash>PRICE*8+COST*2&&g.diners.length===6&&!g.orders.length)
+  assert.equal(days(3),1)
+  for(const skip of ['build','buy'])for(const seed of [1,90,456])assert(!won(sim(create(seed,3),true,false,skip)))
+  assert.equal(city(create(4,4)).city,'Владивосток')
+  assert.equal(days(4),4)
+  for(let i=2;i<=4;i++){
+    const a=forecast(4,i-1),b=forecast(4,i)
+    assert(b.count>a.count&&b.kitchens>a.kitchens)
+    assert(b.regular<=a.regular&&b.express<=a.express)
+  }
+  assert(forecast(4,4).rain&&forecast(4,4).closed>=0)
+})
 test('an unattended shift fails, active play can win every mission',()=>{
  for(let m=1;m<=4;m++){
    let wins=0
@@ -86,7 +155,7 @@ test('an unattended shift fails, active play can win every mission',()=>{
      assert(finished(g))
      if(won(g))wins++
    }
-   assert(wins>=(m===1?18:1),'mission '+m+' wins '+wins)
+   assert(wins>=(m<=2?20:m===3?14:7),'mission '+m+' wins '+wins)
  }
 })
 test('every job matters, including the last tick, and a finished state is immutable',()=>{
@@ -103,6 +172,7 @@ test('every job matters, including the last tick, and a finished state is immuta
    const g=create(3,i)
    const {target,total}=missions[i]
    assert.equal(lossLimit(g),total-target+1)
+   while(!g.orders.length)step(g)
    g.lost=total-target
    g.orders[0].left=1
    step(g)
@@ -136,10 +206,10 @@ test('endless mode has a finite horizon for an active dispatcher, money and orde
 
 test('saves resume independently in every district and reject broken paths or assignments',()=>{
  const keys=new Set()
- for(const [mode,area] of [[1],[2],[3],[4],[0,0],[0,1]]){
+ for(const [mode,area] of [[1],[2],[3],[4],[0,0],[0,1],[0,2],[0,3]]){
    const g=create(2,mode,area),k=slot(mode,area)
-   assert(line(g,start,g.diners[0]))
-   for(let i=0;i<32;i++)step(g)
+   assert.equal(line(g,start,g.diners[0]),mode!==1)
+   for(let i=0;i<65;i++)step(g)
    const run={game:g,speed:4}
    assert(valid(run,k))
    const lastRelease=structuredClone(run)
@@ -148,11 +218,11 @@ test('saves resume independently in every district and reject broken paths or as
    assert(!valid(run,0))
    keys.add(k)
    for(const edit of [r=>r.speed=9,r=>r.game.robots[0].order=99,r=>r.game.lane[0]=9999,
-     r=>r.game.from=5000,r=>r.game.orders[0].to=0,r=>r.game.perks={},r=>r.game.bases.push(0)]){
+     r=>r.game.robots[0].goal=50000,r=>r.game.orders[0].to=0,r=>r.game.perks={},r=>r.game.bases.push(0)]){
      const copy=structuredClone(run)
      edit(copy)
      assert(!valid(copy,k))
    }
  }
- assert.equal(keys.size,6)
+ assert.equal(keys.size,8)
 })

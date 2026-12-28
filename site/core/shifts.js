@@ -6,21 +6,30 @@ export const TIME_SCALE=4
 export const ticksPerSecond=speed=>HZ*speed/TIME_SCALE
 export const secondsAt1x=ticks=>ticks*TIME_SCALE/HZ
 export const missions=[null,
-  {title:'Первая смена',area:0,target:12,orders:[14],tip:'Начните с линии от базы до булочной. Когда пойдут заказы из пиццерии, перенесите линию туда.'},
-  {title:'Час пик',area:1,target:26,orders:[14,17],tip:'На второй день появится лапшичная. Постройте базу в Западном дворе и переведите туда часть парка.'},
-  {title:'После дождя',area:0,target:60,orders:[17,22,25],tip:'Дождь замедляет роботов вне линии. На третий день дорожку у Ольховой закроют на ремонт.'},
-  {title:'Ночной тариф',area:1,target:94,orders:[18,22,27,32],tip:'Следите за прогнозом. Сокращайте пробег до ресторанов и стройте базы рядом с новыми кухнями.'}
+  {title:'Первая помощь',area:1,target:9,orders:[10],robots:4,
+    tip:'Помогайте застрявшим курьерам. Сохраните турбо для домов со звездой, туда вовремя доедет только ускоренный робот.'},
+  {title:'Дальняя линия',area:0,target:8,orders:[9],robots:4,range:1100,
+    tip:'Соединяйте базу с кухней, откуда идут заказы. Переносите линию при смене спроса. На срочных адресах используйте турбо.'},
+  {title:'Час пик',area:2,target:35,orders:[39],cash:13500,
+    tip:'Откройте базы у дальних кухонь и купите на каждой по несколько роботов. Пустая база заказы не забирает.'},
+  {title:'Две бухты',area:3,target:115,orders:[16,22,32,52],cash:3540,
+    deadlines:[[19,12],[19,12],[17,11],[13,9]],
+    tip:'Каждый день заказов больше. Открывайте базы ближе к новым кухням и выбирайте улучшения с учётом завтрашней погоды.'}
 ]
 for(const m of missions.slice(1))m.total=m.orders.reduce((a,b)=>a+b,0)
+export const days=mode=>missions[mode]?.orders.length
+export const linesAllowed=g=>g.mode!==1
+export const fleetAllowed=g=>g.mode!==1&&g.mode!==2
 export const region=mode=>missions[mode]?.area??0
 export const demand=day=>[14,17,20,24,29,35,42][day-1]??Math.round(42*1.35**(day-7))
 export function forecast(mode,day,area=region(mode)){
   const count=missions[mode]?.orders[day-1]??demand(day)
-  const kitchens=Math.min(6,day+[1,1,1,2,2][mode])
-  const rain=mode===3?day<=2:mode===4?day===2||day===4:!mode&&day%3===0
-  const roadworks=mode>=3&&day===3||!mode&&day>=4&&day%2===0
-  const closed=roadworks?district(area).works[day%4===2||mode===4?1:0]:-1
-  return {count,kitchens,rain,closed}
+  const kitchens=mode===3?6:Math.min(6,day+(mode===2||mode===4?2:1))
+  const rain=mode===4?day===4:!mode&&day%3===0
+  const roadworks=mode===4&&day>=3||!mode&&day>=4&&day%2===0
+  const closed=roadworks?district(area).works[mode===4?day-3:day%4===2?1:0]:-1
+  const [regular,express]=missions[mode]?.deadlines?.[day-1]??[19,RUSH]
+  return {count,kitchens,rain,closed,regular,express}
 }
 export const perks={
   range:['route','Длинная линия','Ещё 220 м для быстрой линии.'],
@@ -49,20 +58,44 @@ export function offers(g){
   return [pick(),pick(),pick()]
 }
 const feeds=[[0,1,0],[1,2,2],[3,2,0],[4,1,3],[5,2,0]]
-const openers=[feeds[0],feeds[0],[1,0,1],[1,2,0],[0,2,1]]
+// Local time, address in the restaurant's group, deadline, snag time, express.
+const lessons=[null,[
+  [8,[[0,0,13,2],[6,1,16],[13,2,9,0,true]]],
+  [9,[[0,0,14,2],[5,1,16,3],[12,2,17]]],
+  [8,[[0,3,10,0,true],[5,0,13,2],[10,1,16,4],[16,5,9,0,true]]]
+],[
+  [10,[[0,0,15],[4,1,17,3],[9,2,10,0,true]]],
+  [11,[[0,0,16,3],[4,3,15],[10,1,16,4]]],
+  [12,[[0,0,14],[4,1,9,0,true],[10,2,17,3]]]
+]]
+function lesson(mode,area){
+  const {districts}=district(area),jobs=[],waves=[],stops=[]
+  for(const [w,[from,orders]] of lessons[mode].entries()){
+    const begin=w*PERIOD,index=diners.indexOf(from)
+    if(!stops.includes(from))stops.push(from)
+    waves.push({from,begin,n:orders.length,peak:orders.length})
+    for(const [at,j,ttl,snag=0,star=false] of orders){
+      jobs.push({at:(begin+at)*HZ,from,to:districts[index][j],star,snag:snag*HZ,district:index,ttl})
+    }
+  }
+  return {jobs,waves,stops,kitchens:stops.length,rain:false,closed:-1}
+}
+const port=[[0,1,2],[1,2,3],[3,4,0],[5,2,4]]
 export function schedule(seed,mode,day,area=region(mode)){
-  const {count,kitchens,rain,closed}=forecast(mode,day,area)
+  if(lessons[mode])return lesson(mode,area)
+  const {count,kitchens,rain,closed,regular,express}=forecast(mode,day,area)
   const roll=random(seed+Math.imul(day,982451653))
   const net=network(area,closed),{districts}=district(area)
   const jobs=[],waves=[],taken=new Set()
   for(let w=0;w<3;w++){
-    const main=(day===1?openers[mode]:feeds[(day-1)%feeds.length])[w]%kitchens
+    const main=(mode===4?port[day-1]:mode===3?[2,3,4]:feeds[(day-1)%feeds.length])[w]%kitchens
     const n=Math.floor((w+1)*count/3)-jobs.length
     const begin=w*PERIOD
     const counts=new Uint16Array(kitchens)
     for(let i=0;i<n;i++){
-      const intro=day===1&&w===0&&mode<2
-      const index=intro&&i===1?1:i===0||kitchens===2&&w!==2||roll(100)<(day<=2?69:52)?main:roll(kitchens)
+      const intro=!mode&&day===1&&w===0
+      const index=mode===3&&i<6?(main+i)%kitchens:
+        intro&&i===1?1:i===0||kitchens===2&&w!==2||roll(100)<(mode===3?52:day<=2?69:52)?main:roll(kitchens)
       counts[index]++
       const from=diners[index],district=index
       const pool=districts[index]
@@ -73,10 +106,11 @@ export function schedule(seed,mode,day,area=region(mode)){
       const at=intro?[0,1.8,6,14][i]:begin+(i<2?i*Math.min(1.6,9/(n-2)):(i-1)*18/(n-2))
       const star=i===n-1||n>=7&&i===2
       const snag=!intro&&!star&&roll(100)<13?(2+roll(5))*HZ:0
-      jobs.push({at:Math.round(at*HZ),from,to,star,snag,district,ttl:star?RUSH:19})
+      jobs.push({at:Math.round(at*HZ),from,to,star,snag,district,ttl:star?express:regular})
     }
     const peak=Math.max(...counts)
     waves.push({from:diners[counts[main]===peak?main:counts.indexOf(peak)],n,peak,begin})
   }
-  return {jobs,waves,rain,closed,kitchens}
+  if(mode===3)for(const job of jobs)if(job.at<PERIOD*HZ)job.at+=2*HZ
+  return {jobs,waves,rain,closed,kitchens,stops:diners.slice(0,kitchens)}
 }

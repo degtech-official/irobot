@@ -49,7 +49,7 @@ for(const area of [0,1,2,3]){
   })
 }
 test('rerouting in flight changes ETA without moving the robot, preview respects budget',()=>{
-  const g=create(3,1),r=g.robots[0],o=g.orders[0]
+  const g=create(3),r=g.robots[0],o=g.orders[0]
   run(g,30)
   const {x,y}=r,before=eta(g,o)
   assert.equal(trace(g,start,start),null)
@@ -70,7 +70,7 @@ test('rerouting in flight changes ETA without moving the robot, preview respects
   assert(routes(g).distance(start,o.from)>240)
 })
 test('turbo is bound to the address, consumes exactly one charge, recharges in play',()=>{
-  const g=create(2,1),o=g.orders[0],before=eta(g,o)
+  const g=create(2),o=g.orders[0],before=eta(g,o)
   assert(!turbo(g,-1))
   assert.equal(turboCount(g),1)
   assert(turbo(g,o.id));assert(!turbo(g,o.id))
