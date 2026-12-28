@@ -122,7 +122,7 @@ function traffic(c,lanes,g,dt,night,k,near,poses,beams,lens){
       car.s=(car.s+dt*car.v)%length
       along(line,dir>0?car.s:length-car.s,car)
       car.x-=car.offset*Math.sin(car.angle);car.y+=car.offset*Math.cos(car.angle)
-      if(!near(car.x,car.y,18))continue
+      if(!near(car.x,car.y,car.bus?(night?22:9):(night?17:4)))continue
       const s=Math.min(car.s,length-car.s)-(car.bus?5.8:2.29)
       if(s<=0)continue
       car.alpha=Math.min(1,s/11)

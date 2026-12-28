@@ -147,16 +147,34 @@ export function vehicle(c,car,night,dir,k,lens){
   const w=car.bus?5.8:2.22,h=car.bus?1.27:.897
   if(k<1.7){
     box(c,-w,-h,2*w,2*h,h*.4,night?'#ffebc5':car.bus?'#5e939e':'#f9faf7c2')
-  }else if(k<7){
-    box(c,.29-w,.421-h,2*w,2*h,.358,'#13283d48')
+    c.restore();return
+  }
+  const a=axis(angle+lens.turn,lens.slope),s=car.bus?1.08:.52
+  box(c,-w+s*(.7*a.side+a.front),-h+s*(a.side-.7*a.front),2*w,2*h,.34,'#13283d33')
+  if(k<15){
     box(c,-w,-h,2*w,2*h,.316,car.color)
-    box(c,.63-w,.11-h,2*w-1.52,h*2-.22,.257,seal)
-    box(c,1.142-w,.22-h,2*w-2.67,h*2-.44,.17,car.bus?'#f4f4ec':car.color)
-    if(car.bus)for(const x of [-3,0,3])box(c,x-.65,-.587,1.3,1.15,.137,'#adb9bd')
+    if(car.bus){
+      box(c,-5.62,-1.15,11.24,2.3,.17,'#e8eded')
+      for(const x of [-4.25,3.63])box(c,x-.55,-.61,1.1,1.22,.11,'#adb9bd')
+      box(c,-1.94,-.81,3.96,1.57,.14,'#fdfbef')
+    }else{
+      const rear=car.wagon?-1.4:-1.04
+      box(c,-1.7,-.806,3.03,1.612,.22,seal)
+      box(c,rear,-.65,.57-rear,1.3,.16,car.color)
+      if(k>5){
+        poly(c,[.57,-.63,1.28,-.73,1.28,.73,.57,.63],'#40566a')
+        poly(c,[-1.655,-.727,rear,-.63,rear,.63,-1.655,.727],glass)
+        box(c,rear+.047,-.64,.44-rear,.084,.032,'#ffffff58')
+        box(c,.941,-.71,.067,1.42,.03,'#ffffff27')
+        for(const y of [-.54,.54]){
+          box(c,2.035,y-.171,.135,.342,.04,night?'#fff5b4':'#fafafa')
+          box(c,-2.163,y-.171,.135,.342,.04,night||car.v<5?'#ff3e36':'#ac3633')
+        }
+        if(car.wagon)box(c,-1.119,-.485,.697,.97,.094,glass)
+      }
+    }
   }else{
-    const a=axis(angle+lens.turn,lens.slope),s=car.bus?1.08:.52
     box(c,-w-.02,-h,2*w+.07,h*2+.06,.31,'#13283d38')
-    box(c,-w+s*(.7*a.side+a.front),-h+s*(a.side-.7*a.front),2*w,2*h,.34,'#13283d33')
     if(car.bus)bus(c,car,a,night,k>16)
     else sedan(c,car,a,night,k>16)
   }

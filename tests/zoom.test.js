@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {create,buy,line,step} from '../site/core/game.js'
 import {len,city,along} from '../site/core/city.js'
 import {positions,bodyLength,stopScale} from '../site/graphics/couriers.js'
+import {camera} from '../site/graphics/projection.js'
+import {vehicle} from '../site/graphics/vehicles.js'
 import {savedTime} from '../site/ui/panels.js'
 
 test('На общем плане знак курьера меньше адреса, вблизи корпус длиной 1,02 м',()=>{
@@ -59,4 +61,35 @@ test('Длительность и экономия в интерфейсе сч�
   assert.equal(savedTime({saved:1.75}),'7 с')
   assert.equal(savedTime({saved:61.5}),'4 мин 6 с')
   assert.equal(savedTime({saved:990.5}),'1 ч 6 мин 2 с')
+})
+test('До крупного плана у машин сохраняются габариты без расчёта бликов на стекле',()=>{
+  let body,gloss=0,depth=0
+  const noop=()=>{}
+  const c={save(){depth++},restore(){depth--},translate:noop,rotate:noop,scale:noop,
+    beginPath:noop,closePath:noop,lineTo:noop,fill:noop,stroke:noop,moveTo:noop,arc:noop,transform:noop,
+    roundRect(x,y,w,h){if(!body||w*h>body[0]*body[1])body=[w,h]},
+    createLinearGradient(){gloss++;return {addColorStop:noop}}}
+  for(const bus of [false,true])for(const k of [1,3,7,10,14.9,15,24,90]){
+    body=null;gloss=0
+    vehicle(c,{x:0,y:0,angle:.76,bus,wagon:true,v:8,color:'#bbc2c8'},true,-1,k,camera(k))
+    const [w,h]=body
+    assert(Math.abs(w-(bus?11.6:4.44))<.12)
+    assert(Math.abs(h-(bus?2.54:1.79))<.12)
+    if(k<15)assert.equal(gloss,0)
+    assert.equal(depth,0)
+  }
+})
+test('Тени встречных машин направлены к одной стороне улицы',()=>{
+  const noop=()=>{}
+  for(const rotated of [false,true])for(const dir of [1,-1]){
+    let shadow
+    const lens=camera(10,rotated)
+    const car={x:0,y:0,angle:-.05,v:10,color:'#f8f6f1'}
+    const c={save:noop,restore:noop,translate:noop,rotate:noop,beginPath:noop,
+      closePath:noop,lineTo:noop,fill:noop,roundRect(x,y,w,h){shadow??=[x+w/2,y+h/2]}}
+    vehicle(c,car,false,dir,10,lens)
+    const [x,y]=shadow,a=car.angle+lens.turn+(dir<0?Math.PI:0)
+    assert(Math.abs(x*Math.cos(a)-y*Math.sin(a)-.364)<1e-8)
+    assert(Math.abs(x*Math.sin(a)+y*Math.cos(a)-.52)<1e-8)
+  }
 })
