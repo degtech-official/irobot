@@ -1,51 +1,150 @@
-import {box,at,dot,seg,poly} from './paint.js'
+import {box,at,dot,seg,poly,surface,rng} from './paint.js'
+import {axis,slab,level} from './projection.js'
 import {line} from './layout.js'
 
-function joints({line}){
-  const seams=new Path2D(),slabs=new Path2D()
+let leaves
+export function lawn(c,scene){
+  if(!leaves){
+    const pic=surface(975,975),q=pic.getContext('2d'),rand=rng(399)
+    q.scale(2.5,2.5);q.lineCap='round'
+    for(let i=0;i<320;i++){
+      const x=rand()*390,y=rand()*390
+      if(i<70){
+        const color=i%3?'#5c954952':'#f3ffe887'
+        for(let j=0;j<4;j++){
+          const a=x+rand()*9,b=y+rand()*5
+          seg(q,a,b,a-2.7+j*1.6,b-rand()*3-1.6,color,.65+rand()*.84)
+        }
+        if(i%9===0)for(let j=0;j<4;j++){
+          const a=x+rand()*14,b=y+rand()*6
+          dot(q,a,b,1.15,'#fffef1ca')
+          dot(q,a,b,.56,'#ecbd42')
+        }
+      }else seg(q,x,y,x+1+rand()*3,y-.68,i%3?'#3c612927':'#fffefaa3',1)
+    }
+    leaves=c.createPattern(pic,'repeat')
+    leaves.setTransform(new DOMMatrix().scale(.0096))
+  }
+  c.save()
+  const {x,y,w,h}=scene.rect
+  c.fillStyle=leaves
+  c.fillRect(x-1,y-1,w+2,h+2)
+  c.restore()
+}
+function joints({line,id}){
+  const seams=new Path2D(),slabs=new Path2D(),rand=rng(id+451)
   for(let i=1;i<line.length;i++){
     const a=line[i-1],b=line[i],d=b.s-a.s
-    if(d<3.6)continue
+    if(d<1.33)continue
     const u=(b.x-a.x)/d,v=(b.y-a.y)/d
-    const n=Math.max(2,Math.round((d-2)/1.44))
-    const dx=u*(d-2)/n,dy=v*(d-2)/n
-    seams.moveTo(a.x+u,a.y+v);seams.lineTo(b.x-u,b.y-v)
-    for(let j=1;j<n;j++){
-      const x=a.x+u+j*dx,y=a.y+v+j*dy
-      seams.moveTo(x-v*1.39,y+u*1.39)
-      seams.lineTo(x+v*1.39,y-u*1.39)
-      if((j+3*i)%7)continue
-      const w=j%2?1.39:-1.39
-      slabs.moveTo(x,y);slabs.lineTo(x-v*w,y+u*w)
-      slabs.lineTo(x-v*w+dx,y+u*w+dy)
-      slabs.lineTo(x+dx,y+dy);slabs.closePath()
+    const lead=i===1?1.14:.06,end=d-(i===line.length-1?1.14:.06)
+    const n=Math.max(1,Math.round((end-lead)/.719))
+    if(end<=lead)continue
+    const step=(end-lead)/n,dx=u*step,dy=v*step
+    for(const side of [-.7,0,.7]){
+      seams.moveTo(a.x+u*lead-v*side,a.y+v*lead+u*side)
+      seams.lineTo(a.x+u*end-v*side,a.y+v*end+u*side)
+    }
+    for(let j=0;j<=n;j++){
+      const x=a.x+u*lead+j*dx,y=a.y+v*lead+j*dy
+      seams.moveTo(x-v*1.397,y+u*1.397)
+      seams.lineTo(x+v*1.397,y-u*1.397)
+      if(j===n||rand()>.42)continue
+      const w=(Math.floor(rand()*4)-2)*.7
+      slabs.moveTo(x-v*w,y+u*w)
+      slabs.lineTo(x-v*(w+.7),y+u*(w+.7))
+      slabs.lineTo(x-v*(w+.7)+dx,y+u*(w+.7)+dy)
+      slabs.lineTo(x-v*w+dx,y+u*w+dy);slabs.closePath()
     }
   }
   return {seams,slabs}
 }
 export function paving(c,scene,detail){
   const p=scene.network
+  if(detail>2){
+    at(c,.066,.094)
+    line(c,p,'#31453625',3.31)
+    c.restore()
+  }
   line(c,p,'#a8b5ae',3.24)
   line(c,p,'#fffcf6',3.05)
   if(detail<2)return
-  line(c,p,'#c7ccc7',2.93)
-  line(c,p,'#f1f0eb',2.84)
+  line(c,p,'#b7beba',2.93)
+  line(c,p,'#edece6',2.84)
   c.lineCap='butt'
   for(const e of scene.walks){
     if(e.kind==='cross')continue
     const {seams,slabs}=e.joints??=joints(e)
-    c.fillStyle='#fffcf767';c.fill(slabs)
-    line(c,seams,'#9da9a560',.019)
+    c.fillStyle='#fffcf790';c.fill(slabs)
+    if(detail>2){
+      at(c,.009,.012)
+      line(c,seams,'#fffefa',.022)
+      c.restore()
+    }
+    line(c,seams,'#949e9a6b',.013)
   }
   c.lineCap='round'
 }
-function bench(c,x,y,angle){
-  at(c,x,y,angle)
+function bench(c,a){
   box(c,-1.13,-.54,2.26,1.08,.12,'#dadcd4','#f2f1e9',.04)
-  box(c,-.79,-.26,1.92,.75,.12,'#273b4442')
-  box(c,-.9,-.35,1.8,.7,.055,'#3b4c52')
-  for(let i=0;i<4;i++)box(c,-.94,i*.164-.34,1.88,.145,.028,i%2?'#c28b61':'#d69c69')
-  for(const s of [-1,1])box(c,s*.7-.032,-.36,.064,.7,.024,'#4e5860')
+  box(c,-.78,-.19,1.92,.75,.115,'#273b4442')
+  for(const s of [-1,1]){
+    for(const d of [-1,1])seg(c,s*.711,d*.18,s*.711+a.x*.446,d*.18+a.y*.446,'#42555b',.064)
+    seg(c,s*.71,.26,s*.71+a.x*.88,.26+a.y*.88,'#31474e',.058)
+  }
+  slab(c,a,-.91,-.271,1.82,.552,.043,.375,.072,'#815e49','#534741')
+  level(c,a,.455)
+  for(let i=0;i<5;i++)box(c,-.924,i*.112-.271,1.848,.1,.016,i%2?'#c28b61':'#d69c69')
+  for(const s of [-1,1])box(c,s*.71-.022,-.273,.044,.54,.017,'#4e5860')
+  c.restore()
+  for(let i=0;i<3;i++)slab(c,a,-.932,.24+i*.013,1.864,.064,.013,.539+.119*i,.1,'#a46b46','#d59d70')
+}
+function planter(c,a,seed){
+  box(c,-.421,-.182,1.29,.666,.13,'#37563b32')
+  slab(c,a,-.602,-.276,1.204,.552,.091,0,.37,'#a79c8f','#e3ddd2','#faf8ea',.024)
+  level(c,a,.39)
+  box(c,-.539,-.212,1.078,.424,.054,'#725445')
+  const rand=rng(seed*63)
+  for(let i=0;i<29;i++){
+    const x=rand()-.5,y=(rand()-.5)*.381,z=.076+rand()*.223
+    const px=x+a.x*z,py=y+a.y*z
+    dot(c,px,py,.084,i%2?'#65916c':'#80a052')
+    dot(c,px-.033,py-.024,.042,'#b1ce7b')
+    if(i>10){
+      dot(c,px+.014,py+.017,.04,i%4?'#ef8d77':'#f6edd6')
+      dot(c,px+.021,py+.011,.019,'#fadb80')
+    }
+  }
+  c.restore()
+}
+function light(c,x,y,angle,lens){
+  const a=axis(angle+lens.turn,lens.slope)
+  at(c,x,y,angle)
+  const h=4.83,dx=a.x*h,dy=a.y*h
+  const u=h*(.22*a.side+.31*a.front),v=h*(.31*a.side-.22*a.front)
+  seg(c,0,0,u,v,'#2c3b4e29',.11)
+  dot(c,0,0,.2,'#859798','#babfba',.04)
+  seg(c,0,0,dx,dy,'#3b5058',.096)
+  seg(c,0,0,dx,dy,'#829394',.051)
+  seg(c,dx,dy,dx,dy-.82,'#42545f',.098)
+  box(c,dx-.143,dy-1.26,.286,.653,.128,'#68838b','#e7e5d8',.021)
+  box(c,dx-.084,dy-1.169,.168,.454,.077,'#b8c5c6')
+  c.restore()
+}
+function shelter(c,a){
+  box(c,-2.671,-.32,6.6,1.9,.18,'#35465842')
+  for(const s of [-1,1]){
+    const x=3.039*s
+    poly(c,[x,-.69,x,.775,x+a.x*2.47,.775+a.y*2.47,x+a.x*2.47,-.69+a.y*2.47],'#92b9c15c','#58949a89',.052)
+    for(const y of [-.64,.77])seg(c,x,y,x+a.x*2.49,y+a.y*2.49,'#536675',.101)
+  }
+  slab(c,a,-3.2,-.91,6.4,1.82,.14,2.45,.13,'#6e8893','#adc9ce','#82959e',.071)
+  level(c,a,2.58)
+  box(c,-3.16,-.872,6.32,.224,.06,'#fbfff7')
+  for(let j=-2;j<3;j++)seg(c,1.04*j,-.58,1.04*j,.805,'#efffff',.055)
+  box(c,-3.04,-.366,.64,.84,.042,'#5478a1')
+  box(c,-2.947,-.265,.454,.635,.066,'#f7f6f1')
+  box(c,-2.89,-.167,.34,.395,.039,'#5478a1')
   c.restore()
 }
 function grate(c,x,y,a){
@@ -60,21 +159,20 @@ function cover(c,x,y){
   dot(c,x,y,.18,null,'#bac2c0',.024)
   for(const s of [-1,1])dot(c,x+s*.21,y,.021,'#455863')
 }
-export function streetFurniture(c,scene){
+export function streetFurniture(c,scene,lens){
   for(const [x,y,a,type] of scene.furniture){
-    if(type===0)bench(c,x,y,a)
-    else if(type===1)grate(c,x,y,a)
+    if(type===1)grate(c,x,y,a)
     else if(type===2)cover(c,x,y)
     else{
       at(c,x,y,a)
-      box(c,-3.04,-.43,6.6,1.9,.18,'#35465842')
-      box(c,-3.2,-.91,6.4,1.82,.14,'#adc9ce','#82959e',.11)
-      box(c,-3.18,-.9,6.36,.33,.06,'#fbfff7')
-      for(let j=-2;j<3;j++)seg(c,1.04*j,-.58,1.04*j,.9,'#efffff',.075)
-      box(c,-3.1,-.28,.6,.85,.04,'#5478a1')
+      const axes=axis(a+lens.turn,lens.slope)
+      if(!type)bench(c,axes)
+      else if(type===3)shelter(c,axes)
+      else planter(c,axes,x+y)
       c.restore()
     }
   }
+  if(lens.k>17)for(const [x,y,a] of scene.lights)light(c,x,y,a,lens)
 }
 
 export function pad(c,x,y,a){

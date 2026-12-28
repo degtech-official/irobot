@@ -69,14 +69,14 @@ export function layout(area){
 }
 const parts=['grass','park','water','wood','school','parking','paving','play','fields','houses','roads','walks','alleys','rails']
 export function section(scene,x,y,w,h){
-  const out={area:scene.area,paths:new Path2D(),network:new Path2D(),crossings:new Path2D()}
+  const out={area:scene.area,rect:{x,y,w,h},paths:new Path2D(),network:new Path2D(),crossings:new Path2D()}
   const l=x-18,t=y-18,r=x+w+18,b=y+h+18
   const intersects=q=>q.x1>=l&&q.x0<=r&&q.y1>=t&&q.y0<=b
   const near=([x,y])=>x>l&&x<r&&y>t&&y<b
   for(const key of parts)out[key]=scene[key].filter(intersects)
   for(const {p} of out.alleys)out.paths.addPath(p)
   for(const {p,kind} of out.walks)(kind==='cross'?out.crossings:out.network).addPath(p)
-  for(const key of ['trees','cross','furniture','cars'])out[key]=scene[key].filter(near)
+  for(const key of ['trees','cross','furniture','cars','lights'])out[key]=scene[key].filter(near)
   return out
 }
 export function line(c,p,col,width,dash=null){

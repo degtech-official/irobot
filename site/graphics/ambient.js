@@ -201,19 +201,24 @@ function walkers(c,g,scene,t,k,near,bounds,lens,poses){
   }
 }
 const blue='#0c2962aa'
-function lights(c,scene,k,near){
-  for(const [x,y] of scene.lights){
+function lights(c,scene,k,near,lens){
+  for(const [x,y,a] of scene.lights){
     if(near&&!near(x,y,18))continue
     const glow=c.createRadialGradient(x,y,0,x,y,18)
     glow.addColorStop(0,'#ffe4a8a6');glow.addColorStop(.24,'#ffe49745');glow.addColorStop(1,'#ffd28900')
     dot(c,x,y,18,glow)
     const r=clamp(1.05/k,.14,1.05)
+    if(k>=17){
+      const x1=x+Math.sin(a)-(lens.rot?4.83*lens.slope:0),y1=y-Math.cos(a)-(lens.rot?0:4.83*lens.slope)
+      dot(c,x1,y1,.166,'#fff5cd');continue
+    }
     if(k>8){
       dot(c,x,y,.245,'#3b434f')
       dot(c,x,y,.18,'#ffb96a')
     }
     dot(c,x,y,r,'#fff6ca')
   }
+  if(k>=17&&scene.lit){c.fillStyle='#ffe0a6df';c.fill(scene.lit);return}
   for(const [x,y,u,v,rise] of scene.windows){
     if(near&&!near(x,y,4))continue
     const h=k<5.4?rise:Math.min(rise,k<17?1.14:.36),p=y-h*.54
@@ -229,7 +234,7 @@ function dusk(scene){
   lights(c,scene,1)
   return pic
 }
-function weather(c,dim,t,rain,scene,k,box,near){
+function weather(c,dim,t,rain,scene,k,box,near,lens){
   if(rain){
     c.fillStyle='#3b57782d';c.fillRect(left,top,tw,th)
     if(!motion.matches){
@@ -253,7 +258,7 @@ function weather(c,dim,t,rain,scene,k,box,near){
     c.drawImage(scene.dusk,left,top)
   }else{
     c.fillStyle=blue;c.fillRect(left,top,tw,th)
-    lights(c,scene,k,near)
+    lights(c,scene,k,near,lens)
   }
   c.restore()
 }
@@ -270,7 +275,7 @@ export function ambience(){
     beams.length=0
     traffic(c,lanes,g,dt,dim>.46,k,near,poses,beams,lens)
     walkers(c,g,scene,time,k,near,box,lens,poses)
-    weather(c,dim,time,g.rain,scene,k,box,near)
+    weather(c,dim,time,g.rain,scene,k,box,near,lens)
     if(beams.length)headlights(c,beams,k,clamp((dim-.46)*2.65,0,1))
     typography(c,g,scene,k,rot,dim>.48,near,box,masks)
   }

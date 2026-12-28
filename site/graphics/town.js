@@ -2,7 +2,7 @@ import {along,district} from '../core/city.js'
 import {at,seg,box,dot,gradient,surface} from './paint.js'
 import {left,top,tw,th,layout,line,fill,layer,section} from './layout.js'
 import {buildings,plant,trees,courts,parked} from './blocks.js'
-import {paving,streetFurniture} from './street.js'
+import {paving,streetFurniture,lawn} from './street.js'
 
 export {left,top,tw,th}
 function ground(c,scene,detail){
@@ -11,6 +11,7 @@ function ground(c,scene,detail){
   layer(c,scene.grass,'#d3e1ce')
   layer(c,scene.park,'#c7ddc9')
   layer(c,scene.wood,'#bcd6c1')
+  if(detail>2)lawn(c,scene)
   for(const {p} of scene.water){
     line(c,p,'#f1f5e8',4.2)
     fill(c,p,gradient(c,0,180,180,612,'#97d1d6','#78b8cf'))
@@ -83,15 +84,15 @@ function curb(c,scene,detail,lens){
     }
     c.restore()
   }
-  if(detail>1)streetFurniture(c,scene)
+  if(detail>1)streetFurniture(c,scene,lens)
 }
 function paint(c,scene,detail,lens){
   c.lineCap=c.lineJoin='round'
   ground(c,scene,detail)
   courts(c,scene,detail)
   curb(c,scene,detail,lens)
-  trees(c,scene,detail)
-  buildings(c,scene,detail)
+  trees(c,scene,detail,lens)
+  buildings(c,scene,detail,lens)
 }
 export function town(c,area=0){
   const scene=layout(area)
@@ -122,7 +123,9 @@ export function districtLayer(){
       if(l<left||t<top||r>left+tw||b>top+th){
         ctx.fillStyle='#e3e7df';ctx.fillRect(l-1,t-1,r-l+2,b-t+2)
       }
-      paint(ctx,section(layout(area),l,t,r-l,b-t),detail,lens)
+      const scene=layout(area),part=section(scene,l,t,r-l,b-t)
+      paint(ctx,part,detail,lens)
+      scene.lit=part.lit
       tilt=lens.slope;turn=lens.rot
       region=bg;res=scale;level=detail
     }

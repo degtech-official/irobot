@@ -21,6 +21,64 @@ function side(c,h,dy,lights,detail){
     }
   }
 }
+function facade(c,h,lens,lights){
+  const floors=h.floors===1?1:2,height=floors*3.12+.18,scale=.24/height+lens.slope
+  const dx=lens.rot?-scale:0,dy=lens.rot?0:-scale
+  const {ring,id}=h,sign=h.winding??=Math.sign(area(ring))
+  const wall=['#d9d4c9','#cfbfb3','#c1cccb','#c1c8cc'][id%4]
+  for(let i=0;i<ring.length;i++){
+    const a=ring[i],b=ring[(i+1)%ring.length],l=Math.hypot(b.x-a.x,b.y-a.y)
+    if(l<.2)continue
+    const u=(b.x-a.x)/l,v=(b.y-a.y)/l,normal=lens.rot?-v:u
+    if(normal*sign>-.027)continue
+    c.save()
+    c.transform(u,v,dx,dy,a.x,a.y)
+    c.fillStyle=wall;c.fillRect(-.01,0,l+.02,height)
+    c.fillStyle=gradient(c,0,0,0,height,'#28374618',u*v>0?'#ffffff2e':'#4154641c')
+    c.fillRect(0,0,l,height)
+    c.fillStyle='#809091aa';c.fillRect(0,0,l,.366)
+    c.fillStyle='#f8f6ea';c.fillRect(0,.366,l,.072)
+    for(let j=1;j<=floors;j++){
+      c.fillStyle='#2d3f461f';c.fillRect(0,j*3.12-.094,l,.108)
+      c.fillStyle='#ffffffad';c.fillRect(0,j*3.12,l,.065)
+    }
+    const n=Math.floor(l/3.39)
+    if(n&&Math.abs(normal)>.12&&scale>.12){
+      const door=l>=9&&(id+i)%2===0?Math.floor(n/2):-1
+      for(let j=0;j<n;j++){
+        const x=(j+.5)*l/n
+        for(let f=0;f<floors;f++){
+          if(!f&&j===door){
+            box(c,x-.73,0,1.46,2.45,.025,'#526575','#efebe0',.092)
+            box(c,x-.591,.371,1.181,1.889,.018,'#819aad')
+            seg(c,x,0,x,2.34,'#51616a',.074)
+            seg(c,x-.131,1.118,x-.131,1.59,'#e1e6e5',.045)
+            box(c,x-1.08,2.44,2.16,.182,.042,'#414857')
+            box(c,x-1.17,2.609,2.34,.148,.039,'#eaeadd')
+            continue
+          }
+          const y=.948+f*3.12
+          c.fillStyle='#20313929';c.fillRect(x-.734,y-.066,1.58,1.672)
+          c.fillStyle='#f7f6ec';c.fillRect(x-.796,y,1.592,1.598)
+          c.fillStyle=(j+i)%2?'#8aa5b5':'#829bab';c.fillRect(x-.708,y+.077,1.416,1.44)
+          c.fillStyle='#34455430';c.fillRect(x-.708,y+1.184,1.416,.33)
+          seg(c,x-.157,y+.084,x-.157,y+1.509,'#f9f8ee',.067)
+          seg(c,x-.873,y,x+.873,y,'#faf9f4',.119)
+          if((id+i+j*7+f)%5<2){
+            const px=a.x+u*x,py=a.y+v*x
+            if(!contains(h.rings,{x:px+dx*(y+.8),y:py+dy*(y+.8)})||
+              contains(h.rings,{x:px+dx*(y+.8-height),y:py+dy*(y+.8-height)}))continue
+            const window=new Path2D()
+            window.rect(x-.698,y+.124,.489,1.329);window.rect(x-.107,y+.124,.786,1.329)
+            lights.addPath(window,new DOMMatrix([u,v,dx,dy,a.x,a.y]))
+          }
+        }
+      }
+    }
+    c.restore()
+  }
+  return height*scale
+}
 function roof(c,h){
   const {p,ring,rings,floors,kind}=h
   const {x,y,w,h:depth,a}=h.bounds??=bounds(ring)
@@ -50,7 +108,9 @@ function roof(c,h){
   }
   c.restore();c.restore()
 }
-export function buildings(c,scene,detail){
+export function buildings(c,scene,detail,lens){
+  const close=detail>2
+  if(close)scene.lit=new Path2D()
   if(!detail)scene.windows.length=0
   for(const h of scene.houses){
     const sun=Math.min(11,h.floors*.65+1)
@@ -60,14 +120,18 @@ export function buildings(c,scene,detail){
         h.shade.addPath(h.p,new DOMMatrix().translate(i*sun*.62/n,i*sun*.74/n))
     }
     c.fillStyle=detail?'#45566724':'#45566719';c.fill(h.shade)
-    if(detail){at(c,.55,.55);line(c,h.p,'#37445b14',1.65);c.restore()}
+    if(detail){at(c,.26,.26);line(c,h.p,'#37445b14',.74);c.restore()}
   }
   for(const h of scene.houses){
     const {p,kind}=h
-    const rise=detail>1?Math.min(h.rise,detail===2?1.14:.36):h.rise
+    let rise=detail>1?Math.min(h.rise,1.14):h.rise
     fill(c,p,detail?'#b4bfc1':'#c3cbca')
-    side(c,h,rise,scene.windows,detail)
-    at(c,0,-rise)
+    if(close){
+      c.save();c.clip(p,'evenodd')
+      rise=facade(c,h,lens,scene.lit)
+    }else side(c,h,rise,scene.windows,detail)
+    if(close&&lens.rot)at(c,-rise,0)
+    else at(c,0,-rise)
     const tones=roofs[kind],col=tones[h.id%tones.length]
     line(c,p,detail?'#909da882':'#adb8c167',detail?.4:1.12)
     fill(c,p,col)
@@ -78,6 +142,7 @@ export function buildings(c,scene,detail){
       line(c,p,'#fffffc',.54)
     }else line(c,p,'#ffffffaa',.68)
     c.restore()
+    if(close)c.restore()
   }
 }
 function field(c,area,playground,detail){
@@ -182,7 +247,7 @@ function lamps(scene,m){
         const a={x,y}
         if(index.near(a,a,16).some(b=>(x-b.x)**2+(y-b.y)**2<256))break
         index.add(a,a)
-        scene.lights.push([x,y])
+        scene.lights.push([x,y,p.angle+(sign===1?0:Math.PI)])
         break
       }
     }
@@ -229,15 +294,15 @@ function shelters(scene,mask){
     if(kind==='cross'||length<13)continue
     for(let d=5+id%13,j=0;d<length-5;d+=22,j++){
       const i=(j+id)%6
-      if(!i||i===5)continue
+      if(i===5)continue
       const p=along(line,d),q=along(line,d-1.6),b=along(line,d+1.6)
       const dx=b.x-q.x,dy=b.y-q.y,l=Math.hypot(dx,dy)
       if(l<3.19)continue
       const a=Math.atan2(dy,dx),u=dx/l,v=dy/l
-      if(i===1){
+      if(i<=1){
         const side=id%2?1:-1
         for(const z of [side,-side]){
-          if(put(p.x-v*2.52*z,p.y+u*2.52*z,z===1?a:a+Math.PI,1.21,.6,0))break
+          if(put(p.x-v*2.49*z,p.y+u*2.49*z,z===1?a:a+Math.PI,i?1.21:.73,i?.6:.42,i?0:4))break
         }
       }else if(i===3)scene.furniture.push([p.x+.66*v,p.y-.66*u,a,2])
       else scene.furniture.push([p.x,p.y,a,1])
@@ -292,7 +357,7 @@ function canopy(i){
   p.closePath()
   return p
 }
-export function trees(c,scene,detail){
+export function trees(c,scene,detail,lens){
   const list=scene.trees
   c.beginPath()
   for(const [x,y,r] of list){c.moveTo(x+1.32*r,y+.45*r);c.arc(x+r*.32,y+.45*r,r,0,TAU)}
@@ -304,8 +369,19 @@ export function trees(c,scene,detail){
       dot(c,x-r*.17,y-r*.21,r*.69,'#e5f7cf28')
       continue
     }
-    at(c,x,y)
-    c.scale(r,r)
+    if(detail>2){
+      const size=r*.83,height=r*1.04+1.23,dy=height*lens.slope
+      at(c,x,y,-lens.turn)
+      dot(c,.025,.02,.264,'#5d655336')
+      seg(c,0,0,0,-dy,'#6e5948',.214)
+      seg(c,-.044,0,-.044,-dy,'#96715d',.079)
+      for(const d of [-1,1])seg(c,0,-dy*.45,r*.36*d,-dy*.9,'#765c48',.102)
+      c.translate(0,-dy)
+      c.scale(size,size/lens.cos)
+    }else{
+      at(c,x,y)
+      c.scale(r,r)
+    }
     const p=silhouettes[i]??=canopy(i)
     fill(c,p,color)
     fill(c,p,gradient(c,-.58,-.8,.57,.72,'#eaf9ba66','#1a5d492f'))
