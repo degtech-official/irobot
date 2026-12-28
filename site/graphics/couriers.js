@@ -2,7 +2,10 @@ import {city,along,len} from '../core/city.js'
 import {sample} from '../core/game.js'
 import {motion,clamp} from './paint.js'
 
-export const bodyLength=k=>Math.max(1.02*k,clamp(12.4*k**.19,10.2,15.8))
+const body=1.02
+export const tyre=14.1,axle=32
+export const spin=(travel,turn,side)=>(side*axle*turn-travel*100/body)/tyre
+export const bodyLength=k=>Math.max(body*k,clamp(12.4*k**.19,10.2,15.8))
 export const stopScale=(k,small,density=0)=>clamp(.65*k**.28,small?.54:.58,.9)*(1-density*.26)
 export const dock=i=>[(i%2?1:-1)*.68,(i<2?1:-1)*.54]
 export function dockAngle(g,node,i=0){
@@ -48,7 +51,7 @@ function passing(poses,k){
 export function positions(g,phase,poses,k,dt){
   const {edges}=city(g)
   for(const r of g.robots){
-    const p=poses[r.n]??={},x=p.lastX,y=p.lastY,prev=p.direction
+    const p=poses[r.n]??={},prev=p.direction,metres=p.metres
     sample(g,r,phase,p)
     p.happy=p.loading=p.parked=false
     p.lane=0
@@ -56,8 +59,12 @@ export function positions(g,phase,poses,k,dt){
     if(k>13)bay(g,r,p)
     const a=prev??p.angle,d=p.angle-a
     p.direction=motion?.matches||dt>.28||!dt?p.angle:a+Math.atan2(Math.sin(d),Math.cos(d))*(1-Math.exp(-dt*(k<14?17:10)))
-    p.travel=x==null?0:(p.travel+Math.hypot(x-p.x,y-p.y))%100
-    p.lastX=p.x;p.lastY=p.y
+    p.travel=p.metres
+    const ds=metres==null?0:p.metres-metres
+    const da=p.direction-a,turn=ds?Math.atan2(Math.sin(da),Math.cos(da)):0
+    p.yaw=(p.yaw??0)+turn
+    const roll=Math.abs(spin(ds,0,1))+Math.abs(turn)*axle/tyre
+    p.roll=ds?Math.max(roll,(p.roll??0)*Math.exp(-dt*9)):0
   }
   poses.length=g.robots.length+1
   if(k>13)passing(poses,k)

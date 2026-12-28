@@ -29,7 +29,7 @@ export function valid({game:g,speed},key){
   if(!Array.isArray(g.robots)||!g.robots.length||g.robots.length>g.bases.length*SLOTS||!g.robots.every((r,i)=>r.n===i+1&&g.bases.includes(r.home)&&
       ['charge','idle','pickup','drop','return'].includes(r.mode)&&uint(r.at)&&points[r.at]&&uint(r.goal)&&points[r.goal]&&
       (r.edge===-1||uint(r.edge)&&edges[r.edge]&&[edges[r.edge].a,edges[r.edge].b].includes(r.at)&&r.progress>=0&&r.progress<edges[r.edge].length)&&
-      [r.x,r.y,r.angle,r.battery,r.progress].every(Number.isFinite)&&[r.order,r.done,r.wait,r.snag].every(uint)&&!!r.order===(r.mode==='pickup'||r.mode==='drop')))return false
+      [r.x,r.y,r.angle,r.battery,r.progress,r.metres??0].every(Number.isFinite)&&(r.metres??0)>=0&&[r.order,r.done,r.wait,r.snag].every(uint)&&!!r.order===(r.mode==='pickup'||r.mode==='drop')))return false
   if(!linesAllowed(g)&&(g.lane.length||g.lines||g.reserve)||!fleetAllowed(g)&&(g.bases.length!==1||g.bases[0]!==0||g.robots.length!==missions[g.mode].robots))return false
   if(!Array.isArray(g.orders)||!g.orders.every(o=>uint(o.id)&&o.id&&uint(o.left)&&o.left&&uint(o.ttl)&&o.ttl&&uint(o.snag)&&addresses.includes(o.to)&&g.diners.includes(o.from)&&uint(o.bot)&&(!o.bot||g.robots[o.bot-1]?.order===o.id)))return false
   if(!g.robots.every(r=>!r.order||g.orders.some(o=>o.id===r.order&&o.bot===r.n)))return false

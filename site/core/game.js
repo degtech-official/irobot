@@ -23,7 +23,7 @@ export const live=g=>g.state==='playing'
 
 function robot(area,n,home){
   const {x,y}=district(area).points[home]
-  return {n,home,x,y,angle:0,at:home,edge:-1,progress:0,goal:home,mode:'idle',battery:100,wait:0,order:0,snag:0,boost:false,done:0}
+  return {n,home,x,y,angle:0,metres:0,at:home,edge:-1,progress:0,goal:home,mode:'idle',battery:100,wait:0,order:0,snag:0,boost:false,done:0}
 }
 function notice(g,kind,node=-1,n=0,value=0){
   if(g.events.length===22)g.events.shift()
@@ -239,6 +239,7 @@ function travel(r,net,dt,speed,ledger){
     }
     const e=net.edges[r.edge],rate=net.rates[r.edge],v=speed*rate,left=e.length-r.progress
     const d=Math.min(left,dt*v)
+    r.metres=(r.metres??0)+d
     if(ledger){
       if(rate>1)ledger.saved+=d*(1-1/ledger.boost)/(speed*(e.kind==='cross'?.8:1))
       r.battery=Math.max(0,r.battery-d*.031)
@@ -256,7 +257,7 @@ function travel(r,net,dt,speed,ledger){
 // Sub-tick positions use the same turns and edge speeds as the simulation, without settling a stop.
 export function sample(g,r,fraction,out={}){
   out.at=r.at;out.edge=r.edge;out.progress=r.progress;out.goal=r.goal
-  out.x=r.x;out.y=r.y;out.angle=r.angle
+  out.x=r.x;out.y=r.y;out.angle=r.angle;out.metres=r.metres??0
   if(!fraction||r.wait||r.mode==='idle'||r.mode==='charge')return out
   const net=routes(g)
   if(r.snag===1&&(r.edge<0||net.edges[r.edge].kind!=='cross'))return out

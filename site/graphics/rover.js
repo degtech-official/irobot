@@ -1,4 +1,5 @@
-import {box,dot,poly,seg,gradient,at} from './paint.js'
+import {tyre,axle,spin} from './couriers.js'
+import {box,dot,poly,seg,gradient,at,clamp} from './paint.js'
 import {axis,slab,level} from './projection.js'
 import {ink,red,white} from './symbols.js'
 
@@ -19,8 +20,8 @@ function marker(c,r,angle,L,fast,active){
 }
 
 // Wheels project as a rubber cylinder with a circular hub on the visible end.
-function wheel(c,a,x,y,spin,detail){
-  const r=14.1,z=r+.12,dx=x+a.x*z,dy=y+a.y*z
+function wheel(c,a,x,y,angle,detail,roll){
+  const r=tyre,z=r+.12,dx=x+a.x*z,dy=y+a.y*z
   const side=Math.sign(a.side),edge=Math.atan2(1,-a.x)-Math.PI/2
   at(c,dx,dy)
   const rim=(u,h)=>{
@@ -33,13 +34,15 @@ function wheel(c,a,x,y,spin,detail){
   c.closePath()
   c.fillStyle=gradient(c,-14,0,14,0,'#2e3138','#101118')
   c.fill()
-  if(detail){
+  // Fade the repeating pattern before the turn per frame exceeds half a tread.
+  const step=Math.PI/6
+  if(detail&&roll<step/2){
     c.save()
+    c.globalAlpha*=clamp(3-6*roll/step,0,1)
     c.clip()
     c.strokeStyle='#4b4d55';c.lineWidth=1.36
     c.beginPath()
-    const step=Math.PI/9
-    for(let i=edge+((spin-edge)%step+step)%step;i<edge+Math.PI;i+=step){
+    for(let i=edge+((angle-edge)%step+step)%step;i<edge+Math.PI;i+=step){
       const k=r*Math.sin(i)
       c.moveTo(r*Math.cos(i)+a.x*k,-6.3+a.y*k)
       rim(i-.1,0);rim(i,6.3)
@@ -53,9 +56,19 @@ function wheel(c,a,x,y,spin,detail){
     dot(c,0,0,11.3,'#222630','#3f4149',.64)
     dot(c,0,0,8.35,'#0e1117',red,1.08)
     dot(c,0,0,3.54,'#2f3440','#424957',.63)
-    if(detail)for(let i=0;i<3;i++){
-      const b=2*Math.PI*i/3-spin
-      dot(c,5.7*Math.cos(b),5.7*Math.sin(b),.75,'#626775')
+    if(detail){
+      if(roll<Math.PI/3){
+        c.save();c.globalAlpha*=clamp((Math.PI/3-roll)*3,0,1)
+        for(let i=0;i<3;i++){
+          const b=2*Math.PI*i/3-angle
+          dot(c,5.7*Math.cos(b),5.7*Math.sin(b),.85,'#858893')
+        }
+        c.restore()
+      }
+      const arc=clamp(roll*.42,.33,2*Math.PI)
+      c.beginPath();c.arc(0,0,9.85,-angle-arc/2,-angle+arc/2)
+      c.strokeStyle='#e3e7ed';c.lineWidth=1.42
+      c.globalAlpha*=Math.min(1,.43/arc);c.stroke()
     }
   }
   c.restore()
@@ -175,7 +188,7 @@ function shell(c,r,p,a,angle,detail,blink,night){
 }
 export function rover(c,r,p,angle,t,L,fast,active,night,lens){
   if(L<17){marker(c,r,angle,L,fast,active);return}
-  const detail=L>=41,spin=-p.travel/.144,blink=t>0&&(t+r.n*.68)%3.4<.094
+  const detail=L>=41,blink=t>0&&(t+r.n*.68)%3.4<.094
   const a=axis(angle,lens.slope),near=a.side>0?1:-1
   c.save();c.scale(L/100,L/100)
   c.save();c.scale(1,lens.cos);c.rotate(angle)
@@ -183,7 +196,10 @@ export function rover(c,r,p,angle,t,L,fast,active,night,lens){
   box(c,-52+sx,-37+sy,106,74,21,'#26334625')
   box(c,-50,-36,101,72,18,'#111f2a40')
   lamps(c,night,r,fast,t)
-  const row=s=>{for(const x of [-30,0,30])wheel(c,a,x,32*s,spin,detail)}
+  const row=s=>{
+    const angle=spin(p.travel,p.yaw,s)
+    for(const x of [-30,0,30])wheel(c,a,x,axle*s,angle,detail,p.roll)
+  }
   row(-near)
   slab(c,a,-47,-30,95,60,14,12,15,'#151921','#303642')
   row(near)
