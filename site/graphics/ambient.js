@@ -1,9 +1,10 @@
 import {contains} from '../geo/geometry.js'
 import {vehicle,headlights} from './street.js'
-import {city,along} from '../core/city.js'
+import {city,along,measure} from '../core/city.js'
+import {person} from './people.js'
 import {HZ} from '../core/shifts.js'
 import {layout,bounds,left,top,tw,th} from './layout.js'
-import {at,dot,poly,box,seg,TAU,clamp,rng,motion} from './paint.js'
+import {at,dot,seg,TAU,clamp,rng,motion} from './paint.js'
 
 const colors=['#f9f8f2','#222c38','#666e74','#f1b645','#daddde','#b85549','#788a92','#b7b2ac','#fcf8f1']
 const names=[
@@ -131,38 +132,72 @@ function traffic(c,lanes,g,dt,night,k,near,poses,beams){
     }
   }
 }
-export function person(c,x,y,a,n,t,rain,size=.23){
-  at(c,x,y,a);c.scale(size,size)
-  const gait=Math.sin(t*8+n),coat=colors[n%colors.length]
-  seg(c,.8,.7,1.98,2.1,'#293a482e',1.72)
-  for(const d of [-1,1]){
-    seg(c,-.28,d*.48,d*gait,d*.52,'#364654',.56)
-    seg(c,d*gait,d*.52,d*gait+.45,d*.52,'#2b2e31',.39)
-    seg(c,0,d*.71,-d*gait*.85,d*1.04,coat,.48)
-    dot(c,-d*gait*.85,d*1.04,.21,'#e5af85')
-  }
-  box(c,-.72,-1.03,1.51,2.06,.7,coat,'#1f375827',.09)
-  dot(c,.23,0,.68,'#f1bf99')
-  dot(c,.04,0,.65,n%3?'#675247':'#b18558')
-  dot(c,-.07,-.19,.39,'#ffffff14')
-  if(rain){
-    dot(c,0,0,2.1,colors[(n+1)%colors.length])
-    for(let i=0;i<8;i+=2){
-      const theta=i*TAU/8
-      poly(c,[0,0,Math.cos(theta)*2,Math.sin(theta)*2,Math.cos(theta+.78)*2,Math.sin(theta+.78)*2],'#ffffff30')
+function paths({points,edges}){
+  const used=new Set(),paths=[]
+  const entry=(e,i)=>e.a===i?e.line[0].angle:e.line.at(-1).angle+Math.PI
+  function extend(line,i,prev){
+    let a=entry(prev,i)+Math.PI
+    while(line.length<260){
+      let next=null,best=.17
+      for(const {id} of points[i].links){
+        const e=edges[id]
+        if(e.kind==='cross'||used.has(id))continue
+        const score=Math.cos(entry(e,i)-a)
+        if(score>best){best=score;next=e}
+      }
+      if(!next)return
+      used.add(next.id)
+      if(next.a===i){
+        for(let j=1;j<next.line.length;j++)line.push(next.line[j])
+        i=next.b
+      }else{
+        for(let j=next.line.length-2;j>=0;j--)line.push(next.line[j])
+        i=next.a
+      }
+      a=entry(next,i)+Math.PI
     }
-    dot(c,0,0,.17,'#485365')
   }
-  c.restore()
+  for(const e of edges){
+    if(used.has(e.id)||e.kind==='cross')continue
+    used.add(e.id)
+    const chain=e.line.slice()
+    extend(chain,e.b,e)
+    chain.reverse()
+    extend(chain,e.a,e)
+    const line=chain.map(({x,y})=>({x,y})),length=measure(line)
+    if(length<13)continue
+    const n=Math.floor((length+e.id*17%37)/42)
+    if(!n)continue
+    const xs=line.map(p=>p.x),ys=line.map(p=>p.y)
+    paths.push({line,length,n,id:e.id,x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)})
+  }
+  return paths
 }
-function walkers(c,g,t,k,near){
-  if(k<1.28)return
-  for(const e of city(g).edges){
-    if(e.kind==='cross'||e.id%3||e.length<32)continue
-    const n=(t*(1.15+e.id%4*.12)+e.id*12)%(e.length*2),go=n<e.length
-    const p=along(e.line,go?n:e.length*2-n),d=e.id%2===0?1.12:-1.12
-    if(!near(p.x,p.y,2))continue
-    person(c,p.x-Math.sin(p.angle)*d,p.y+Math.cos(p.angle)*d,p.angle+(go?0:Math.PI),e.id,t,g.rain,clamp(.65/k,.23,.44))
+function walkers(c,g,scene,t,k,near,bounds,lens,poses){
+  if(k<1.6)return
+  const walks=scene.footpaths??=paths(city(g))
+  const r=.93,turn=Math.PI*r,p={}
+  const {x,y,w,h}=bounds
+  for(const route of walks){
+    if(route.x0>x+w+4||route.x1<x-4||route.y0>y+h+4||route.y1<y-4)continue
+    const {id,n,length,line}=route,d=length-4,total=2*(d+turn)
+    const speed=1.09+id%7*.078
+    for(let i=0;i<n;i++){
+      const actor=id*31+i
+      if(k<3.6&&actor%3)continue
+      const s=(t*speed+(i+(id*47%61)/61)*total/n)%total
+      const back=s>d+turn,q=back?s-d-turn:s
+      along(line,2+(back?d-Math.min(d,q):Math.min(d,q)),p)
+      if(!near(p.x,p.y,4))continue
+      const a=p.angle+(back?Math.PI:0)+Math.max(0,q-d)/r
+      const px=p.x+Math.sin(a)*r,py=p.y-Math.cos(a)*r
+      if(k>=13&&poses.some(o=>o&&o.parked&&Math.abs(o.x-px)<.82&&Math.abs(o.y-py)<.82))continue
+      at(c,px,py,-lens.turn)
+      c.scale(1/k,1/lens.ky)
+      const phase=t*TAU*speed/1.39+actor
+      person(c,0,0,a+lens.turn,actor,phase,g.rain,Math.max(3,k),lens)
+      c.restore()
+    }
   }
 }
 const blue='#0c2962aa'
@@ -225,7 +260,7 @@ function weather(c,dim,t,rain,scene,k,box,near){
 export function ambience(){
   const beams=[]
   let current,lanes,prev,time
-  return (c,g,k,rot,frame,poses,box,watch,masks=[])=>{
+  return (c,g,k,rot,frame,poses,box,watch,masks=[],lens)=>{
     const scene=layout(g.area)
     if(g!==current){current=g;lanes=fleet(scene);prev=frame;time=frame/HZ}
     const dt=motion.matches?0:clamp((frame-prev)/HZ*(watch?48:2.7),0,.15)
@@ -234,7 +269,7 @@ export function ambience(){
     const dim=clamp((g.tick/HZ-43)/24,0,1)*(g.mode===4?1:.8)
     beams.length=0
     traffic(c,lanes,g,dt,dim>.46,k,near,poses,beams)
-    walkers(c,g,time,k,near)
+    walkers(c,g,scene,time,k,near,box,lens,poses)
     weather(c,dim,time,g.rain,scene,k,box,near)
     if(beams.length)headlights(c,beams,k,clamp((dim-.46)*2.65,0,1))
     typography(c,g,scene,k,rot,dim>.48,near,box,masks)

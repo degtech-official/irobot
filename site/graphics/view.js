@@ -3,7 +3,8 @@ import {routes,other} from '../core/map.js'
 import {canBuild,canAdd,lineup,eta,num} from '../core/game.js'
 import {HZ,PERIOD,TIME_SCALE,secondsAt1x,RESCUE} from '../core/shifts.js'
 import {render,raster,districtLayer,left,top,tw,th} from './town.js'
-import {ambience,person} from './ambient.js'
+import {ambience} from './ambient.js'
+import {person} from './people.js'
 import {clamp,at,dot,box,seg,TAU,motion} from './paint.js'
 import {station,home,warning,tag,plus,ink,white,red,gold,violet,green} from './symbols.js'
 import {place,captions} from './labels.js'
@@ -12,6 +13,7 @@ import {rover} from './rover.js'
 import {pad} from './street.js'
 import {positions,bodyLength,stopScale,dockAngle} from './couriers.js'
 import {tracks} from './tracks.js'
+import {camera,project as ground,footprint,fixed} from './projection.js'
 
 const mobile=matchMedia('(pointer:coarse)')
 const floating={
@@ -62,18 +64,19 @@ export function viewport(canvas){
   let dirty=true,hover=null,px=-500,py=-500,tracking=0,flight=null,last=0,clock=0,leadX=0,leadY=0
   const maxK=()=>clamp(Math.min(w,h)*.36,95,190)
   const inside=(x,y,r)=>x>-r&&x<w+r&&y>-r&&y<h+r
-  const project=({x,y})=>rot?{x:ox+(H-y)*k,y:oy+x*k}:{x:ox+x*k,y:oy+y*k}
+  let lens=camera(1)
+  const project=(point,z=0)=>ground(lens,ox,oy,point,z)
   const pin=i=>project(points[i])
   function bound(){
-    const a=rot?H:W,b=rot?W:H,cx=(w-a*k)/2,cy=(ceil+floor-b*k)/2
+    const a=rot?H:W,b=rot?W:H,cx=(w-a*k)/2,cy=(ceil+floor-b*lens.ky)/2
     ox=clamp(ox,Math.min(cx,w-38-a*k),Math.max(cx,38))
-    oy=clamp(oy,Math.min(cy,floor-24-b*k),Math.max(cy,ceil+24))
+    oy=clamp(oy,Math.min(cy,floor-24-b*lens.ky),Math.max(cy,ceil+24))
     dirty=true
   }
   function fit(){
-    zoom=1;k=base;tracking=0;flight=null
+    zoom=1;k=base;lens=camera(k,rot);tracking=0;flight=null
     ox=(w-(rot?H:W)*k)/2
-    oy=(ceil+floor-(rot?W:H)*k)/2
+    oy=(ceil+floor-(rot?W:H)*lens.ky)/2
     bound()
   }
   function resize(){
@@ -108,8 +111,10 @@ export function viewport(canvas){
     const z=clamp(zoom*ratio,1,maxK()/base)
     if(tracking&&base*z<5)tracking=0
     if(z===1){fit();return}
-    ox=x+(ox-x)*z/zoom;oy=y+(oy-y)*z/zoom
-    zoom=z;k=base*z;bound()
+    zoom=z;k=base*z
+    const next=camera(k,rot)
+    ;[ox,oy]=fixed(lens,next,ox,oy,x,y)
+    lens=next;bound()
   }
   function pan(dx,dy){
     tracking=0;flight=null
@@ -129,25 +134,25 @@ export function viewport(canvas){
   function focus(p,follow=0){
     if(!follow)return fit()
     tracking=follow;leadX=leadY=0;hover=null;px=py=-500;dirty=true
-    const goal=clamp(Math.min(w,h)*.205,68,124)
+    const goal=clamp(Math.min(w,h)*.156,64,96)
     const origin=project(poses[follow]||p)
     if(motion.matches||k>goal*.7){
-      flight=null;k=Math.max(k,goal);zoom=k/base;center(p)
+      flight=null;k=Math.max(k,goal);lens=camera(k,rot);zoom=k/base;center(p,0,-k*lens.sin*.4)
     }else flight={start:performance.now(),k,goal,origin}
   }
   function follow(now,g,dt){
     const p=poses[tracking],r=g.robots[tracking-1]
     const ahead=motion.matches||r.wait||p.edge<0?0:Math.min(k*.7,w*.12,(floor-ceil)*.12)
-    const a0=p.direction+(rot?Math.PI/2:0)
+    const a0=p.direction+lens.turn
     const f0=1-Math.exp(-dt*4.8)
     leadX+=(Math.cos(a0)*ahead-leadX)*f0
-    leadY+=(Math.sin(a0)*ahead-leadY)*f0
-    if(!flight)return center(p,leadX,leadY)
+    leadY+=(Math.sin(a0)*ahead*lens.cos-leadY)*f0
+    if(!flight)return center(p,leadX,leadY-k*lens.sin*.4)
     const a=clamp((now-flight.start)/590,0,1)
     const t=a*a*(3-2*a)
-    k=flight.k*(flight.goal/flight.k)**t;zoom=k/base
+    k=flight.k*(flight.goal/flight.k)**t;zoom=k/base;lens=camera(k,rot)
     const q=project(p),f=flight.origin
-    ox+=f.x+(w/2-f.x-leadX)*t-q.x;oy+=f.y+((ceil+floor)/2-f.y-leadY)*t-q.y
+    ox+=f.x+(w/2-f.x-leadX)*t-q.x;oy+=f.y+((ceil+floor)/2-f.y-leadY+k*lens.sin*.4)*t-q.y
     bound()
     if(a===1)flight=null
   }
@@ -333,18 +338,19 @@ export function viewport(canvas){
       const fast=r.boost||g.lane.includes(p.edge)||g.reserve?.lane.includes(p.edge)
       if(r.wait){
         const pct=r.wait/(RESCUE*HZ)
-        const a=p.direction+(rot?Math.PI/2:0),d=Math.max(16,k*(.77+pct*3.1)),v=Math.max(2,k*.46)
-        person(c,x+Math.cos(a)*d-Math.sin(a)*v,y+Math.sin(a)*d+Math.cos(a)*v,a+Math.PI,4,t,g.rain,Math.max(1.7,.23*k))
+        const a=p.direction+lens.turn,d=Math.max(16,k*(.82+pct*3.1)),v=Math.max(2,k*.48)
+        person(c,x+Math.cos(a)*d-Math.sin(a)*v,y+(Math.sin(a)*d+Math.cos(a)*v)*lens.cos,a+Math.PI,4+r.n,t*5,g.rain,Math.max(6,k),lens)
         ring(c,x,y,Math.max(11,l*.64),red,t)
       }
       at(c,x,y)
-      rover(c,r,p,p.direction+(rot?Math.PI/2:0),t,l,fast,chosen,night)
+      rover(c,r,p,p.direction+lens.turn,t,l,fast,chosen,night,lens)
       c.restore()
-      const body={x,y,r:Math.max(.66*l,8)}
+      const mid=y-l*lens.sin*.4
+      const body={x,y:mid,r:Math.max(.66*l,8)}
       bodies.push(body)
-      body.hit=register('bot',r.n,-1,x,y,.57*l,r.wait?-.8:(k<13?.26:.03)+density*.12)
+      body.hit=register('bot',r.n,-1,x,mid,.57*l,r.wait?-.8:(k<13?.26:.03)+density*.12)
       if(r.wait){
-        const u=Math.max(0,.64*l-9)
+        const u=Math.max(0,.64*l-9)+l*lens.sin*.44
         at(c,x,y-u+7);c.scale(.79,.79);warning(c,t);c.restore()
         register('bot',r.n,-1,x,y-u-21,16,-.65)
         const alert={x,y:y-u-21,r:14,hit:body.hit}
@@ -417,16 +423,16 @@ export function viewport(canvas){
     rulerSize()
     drawnTick=frame;dirty=false
     hits.length=0
-    const t=motion.matches?0:(ui.guide||ui.tool?now/1000:clock)
-    const rect=rot?{x:-oy/k,y:H+(ox-w)/k,w:h/k,h:w/k}:{x:-ox/k,y:-oy/k,w:w/k,h:h/k}
+    const t=motion.matches?0:(ui.guide||ui.tool||ui.coach?now/1000:clock)
+    const rect=footprint(lens,ox,oy,w,h)
     c.setTransform(pixel,0,0,pixel,0,0)
     c.lineCap=c.lineJoin='round'
     c.fillStyle='#d5d9d2';c.fillRect(0,0,w,h)
     c.save()
-    c.translate(ox,oy);c.scale(k,k)
+    c.translate(ox,oy);c.scale(k,lens.ky)
     if(rot){c.translate(H,0);c.rotate(Math.PI/2)}
-    districtMap(c,bg,g.area,k,pixel,rect.x,rect.y,rect.w,rect.h,!!flight)
-    city(c,g,k,rot,frame,poses,rect,!!tracking,masks)
+    districtMap(c,bg,g.area,k,pixel,rect.x,rect.y,rect.w,rect.h,!!flight,lens)
+    city(c,g,k,rot,frame,poses,rect,!!tracking,masks,lens)
     if(ui.guide||ui.tool){
       c.fillStyle=ui.guide?'#ffffff49':'#1c243742'
       c.fillRect(left,top,tw,th)
@@ -439,7 +445,7 @@ export function viewport(canvas){
       if(x>rect.x-3&&x<rect.x+rect.w+3&&y>rect.y-3&&y<rect.y+rect.h+3)pad(c,x,y,dockAngle(g,node))
     }
     c.restore()
-    handoff.people(c,g,poses,k,rot,project,inside,now)
+    handoff.people(c,g,poses,k,rot,project,inside,now,lens)
     const density=clamp((g.robots.length-6)/14,0,1)*clamp((1.12-k)/.82,0,1)
     const normal=stopScale(k,small)
     const z=ui.guide?Math.max(small?.71:.82,normal):stopScale(k,small,density)
@@ -459,7 +465,7 @@ export function viewport(canvas){
     bots(g,ui,t,density,light>.46,true)
     marks.push(...bodies)
     captions(c,labels,marks,w,ceil-3,floor,boxes,labelTarget)
-    handoff.parcels(c,poses,k,rot,project)
+    handoff.parcels(c,poses,k,rot,project,lens)
     effects(now)
     over(px,py)
     const style=ui.tool?'crosshair':hover?'pointer':zoom>1?'grab':'auto'

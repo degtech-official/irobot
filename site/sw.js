@@ -7,7 +7,7 @@ const files=[
   './geo/tiles.js','./geo/geometry.js','./geo/stitch.js','./geo/land.js','./geo/sidewalks.js','./geo/places.js','./geo/plan.js','./geo/district.js','./geo/worker.js',
   './core/city.js','./core/shifts.js','./core/map.js','./core/game.js',
   './graphics/ambient.js','./graphics/blocks.js','./graphics/couriers.js','./graphics/rover.js','./graphics/layout.js','./graphics/labels.js','./graphics/paint.js','./graphics/town.js',
-  './graphics/symbols.js','./graphics/tracks.js','./graphics/street.js','./graphics/visits.js','./graphics/view.js','./graphics/worker.js',
+  './graphics/people.js','./graphics/projection.js','./graphics/symbols.js','./graphics/tracks.js','./graphics/street.js','./graphics/visits.js','./graphics/view.js','./graphics/worker.js',
   './io/atlas.js','./io/world.js','./ui/explore.js','./graphics/preview.js',
   './io/feedback.js','./io/session.js','./ui/app.js','./ui/pointer.js','./ui/hud.js','./ui/panels.js'
 ]

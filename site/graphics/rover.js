@@ -1,4 +1,5 @@
 import {box,dot,poly,seg,gradient,at} from './paint.js'
+import {axis,slab,level} from './projection.js'
 import {ink,red,white} from './symbols.js'
 
 function marker(c,r,angle,L,fast,active){
@@ -16,47 +17,72 @@ function marker(c,r,angle,L,fast,active){
   seg(c,3.94,-1.09,3.94,1.09,r.boost?'#1affc8':white,1.4)
   c.restore()
 }
-function tyre(c,x,y,spin,detail,side){
-  at(c,x,y)
-  box(c,-13.6,-7.2,27.2,14.4,4.1,'#0e1119')
-  box(c,-12.1,-6.3,24.2,12.6,3.5,gradient(c,-13,0,13,0,'#262d36','#101116'))
+
+// Wheels project as a rubber cylinder with a circular hub on the visible end.
+function wheel(c,a,x,y,spin,detail){
+  const r=14.1,z=r+.12,dx=x+a.x*z,dy=y+a.y*z
+  const side=Math.sign(a.side),edge=Math.atan2(1,-a.x)-Math.PI/2
+  at(c,dx,dy)
+  const rim=(u,h)=>{
+    const t=Math.sin(u)*r
+    c.lineTo(Math.cos(u)*r+a.x*t,h+a.y*t)
+  }
+  c.beginPath()
+  for(let i=0;i<=12;i++)rim(edge+i*Math.PI/12,-6.2)
+  for(let i=12;i>=0;i--)rim(edge+i*Math.PI/12,6.2)
+  c.closePath()
+  c.fillStyle=gradient(c,-14,0,14,0,'#2e3138','#101118')
+  c.fill()
   if(detail){
     c.save()
-    c.beginPath();c.roundRect(-12.4,-6.25,24.8,12.5,3.4);c.clip()
-    for(let i=-16+spin;i<15;i+=5){
-      poly(c,[i,-7,i+2.3,-7,i+4,0,i+2.3,7,i,7,i+1.6,0],'#40454c')
+    c.clip()
+    c.strokeStyle='#4b4d55';c.lineWidth=1.36
+    c.beginPath()
+    const step=Math.PI/9
+    for(let i=edge+((spin-edge)%step+step)%step;i<edge+Math.PI;i+=step){
+      const k=r*Math.sin(i)
+      c.moveTo(r*Math.cos(i)+a.x*k,-6.3+a.y*k)
+      rim(i-.1,0);rim(i,6.3)
     }
+    c.stroke()
     c.restore()
-    at(c,0,side*5.8);c.scale(1,.34)
-    dot(c,0,0,10,'#16171c','#070a0e',1)
-    dot(c,0,0,7,'#2c303a',red,1.4)
-    dot(c,Math.cos(spin)*3,Math.sin(spin)*3,1.3,'#656875')
-    c.restore()
+  }
+  if(Math.abs(a.y)>.026){
+    c.transform(1,0,-a.x,-a.y,0,side*6.2)
+    dot(c,0,0,r,'#101218')
+    dot(c,0,0,11.3,'#222630','#3f4149',.64)
+    dot(c,0,0,8.35,'#0e1117',red,1.08)
+    dot(c,0,0,3.54,'#2f3440','#424957',.63)
+    if(detail)for(let i=0;i<3;i++){
+      const b=2*Math.PI*i/3-spin
+      dot(c,5.7*Math.cos(b),5.7*Math.sin(b),.75,'#626775')
+    }
   }
   c.restore()
 }
 function visor(c,r,blink,detail,happy){
-  const a=r.wait?'#ff3e59':r.boost||happy?'#49ffd0':'#f8fcff'
-  box(c,15,-26.6,34.4,53.2,[8,17,17,8],'#6b717b')
-  box(c,15,-26,34,52,[8,17,17,8],gradient(c,10,-18,42,18,'#2d323d','#0b0c12'))
+  const color=r.wait?'#ff3651':r.boost||happy?'#54ffca':'#f7fbff'
+  const glass=gradient(c,16,-24,36,25,'#363e4b','#080a10')
+  glass.addColorStop(.58,'#181c24')
+  box(c,15,-26.7,34,53.4,[7,15,15,7],glass,'#0b0d13',1.22)
   if(detail){
-    box(c,16,-24,31.5,48,[6,15,15,6],null,'#464853',.72)
-    poly(c,[19,-23,34,-23,22,10,17,14,17,-16],'#ffffff0d')
-    seg(c,19,-18,20,-7,'#f3f5ff64',1.18)
-    seg(c,43,9,44,4,'#e1e8fa39',.92)
+    box(c,16.3,-25.5,31.6,51,[6.3,14,14,6.3],null,'#ffffff25',.63)
+    box(c,18,-22.3,5.3,44.6,2.64,'#ffffff08')
+    seg(c,18.3,-18,18.3,-8,'#f3f5ff69',.91)
+    seg(c,18.3,8,18.3,18,'#f3f5ff69',.91)
   }
   for(const d of [-1,1]){
-    at(c,33,d*10,-.23)
+    at(c,32.4,d*10.6)
     if(happy){
-      seg(c,1,-5,-5,0,a,4.7);seg(c,-5,0,1,5,a,4.7)
-      c.restore();continue
+      seg(c,1,-5,-4,0,color,4.35);seg(c,-4,0,1,5,color,4.35)
+    }else{
+      const w=blink?2.45:15.2
+      if(detail){
+        box(c,-w/2-2.2,-5.7,w+4.4,11.4,5.7,color+'12')
+        box(c,-w/2-1,-4.45,w+2,8.9,4.45,color+'2f')
+      }
+      box(c,-w/2,-3.18,w,6.36,3.18,color)
     }
-    const w=blink?2.5:15
-    if(detail){
-      box(c,-w/2-2,-5.7,w+4,11.4,5,a+'14')
-      box(c,-w/2-1,-4.5,w+2,9,4.5,a+'35')
-    }
-    box(c,-w/2,-3.55,w,7.1,3.55,a)
     c.restore()
   }
 }
@@ -74,18 +100,20 @@ export function parcel(c,detail,lift){
   }
   c.restore()
 }
-function pennant(c,r,a,t,fast){
-  const u=Math.cos(a),v=Math.sin(a)
-  const x=-34*u+21*v,y=-34*v-21*u-9
-  const dx=-u*14+v*13,dy=-21-6*v-8*u+Math.sin(t*7+r.n)*.75
-  const wave=Math.sin(t*(fast?16:10)+r.n)*(fast?3:1.55)
-  dot(c,x,y,3.4,ink)
-  seg(c,x,y,x+dx,y+dy,white,3)
-  seg(c,x,y,x+dx,y+dy,ink,1.82)
-  at(c,x+dx,y+dy,a-.24+wave*.018)
-  poly(c,[0,0,-12,-1+wave*.35,-26,5+wave,-11,11+wave*.34,1,13],red,'#fff',1.64)
-  poly(c,[0,0,-12,-1+wave*.35,-26,5+wave,-11,11+wave*.34,1,13],gradient(c,-20,-1,0,11,'#ff3348','#d30324'))
-  seg(c,-2,2,-10,1+wave*.3,'#ffffff65',1.08)
+function flag(c,r,a,lens,t,fast){
+  const x=-41*a.side+16*a.front,y=(-41*a.front-16*a.side)*lens.cos-61*lens.sin
+  const flutter=Math.sin(t*(fast?16:9)+r.n)
+  const h=38*lens.sin+1.6,dx=-25*a.side-6*Math.abs(a.front),dy=-25*a.front*lens.cos+3*flutter
+  dot(c,x,y,3.16,ink,'#f6f7fa',.92)
+  seg(c,x,y,x,y-h,'#ffffffa6',3.3)
+  seg(c,x,y,x,y-h,ink,1.92)
+  at(c,x,y-h,Math.atan2(dy,dx))
+  const sway=flutter*1.35
+  const edge=[0,-6.5,10,-6.2+sway,26,2*sway,10,6.2+sway,0,6.5]
+  poly(c,edge,gradient(c,0,-6,0,6,'#fa2642','#d00020'),white,1.17)
+  seg(c,1,-5,9,-4.7+sway,'#ffffff6b',.92)
+  seg(c,0,-5.7,0,5.7,'#c4051b',1.8)
+  dot(c,0,0,1.34,ink)
   c.restore()
 }
 function lamps(c,night,r,fast,t){
@@ -101,47 +129,66 @@ function lamps(c,night,r,fast,t){
     seg(c,x-12,d*19,x-20,d*19,white,1.35)
   }
 }
-export function rover(c,r,p,angle,t,L,fast,active,night){
-  if(L<17){marker(c,r,angle,L,fast,active);return}
-  const detail=L>=41,spin=(p.travel*100)%5,blink=t>0&&(t+r.n*.68)%3.4<.094
-  c.save();c.scale(L/100,L/100)
-  if(r.wait)c.rotate(Math.sin(t*9)*.055)
-  at(c,6,9,angle)
-  box(c,-52,-36,108,76,21,'#26334625')
-  box(c,-49,-34,102,72,21,'#18242840')
-  c.restore()
-  at(c,0,0,angle)
-  lamps(c,night,r,fast,t)
-  box(c,-48,-30,98,61,17,'#171922')
-  for(const x of [-30,0,30])for(const d of [-1,1])tyre(c,x,32*d,spin,detail,d)
-  c.restore()
-  const bob=r.mode==='idle'||r.mode==='charge'?0:Math.sin(p.travel*9)*.6
-  at(c,0,-3+bob,angle)
-  box(c,-49,-29,99,58,14,'#262b34','#101219',1.7)
-  c.restore()
-  at(c,0,-8+bob,angle)
-  box(c,-49,-29,99,58,14,'#c7cbd4',ink,1.68)
-  box(c,-48,-28,97,54,13,gradient(c,-38,-30,43,32,white,'#e3e6ee'))
-  if(detail)box(c,-46.5,-26.5,93.5,51,12,null,'#fff',1.2)
-  poly(c,[-37,-27,-25,-28,-18,27,-30,28],gradient(c,-37,-21,-22,27,'#f71031','#cb001a'))
-  box(c,-42,-23,58,46,8,null,'#14192850',1)
-  if(detail)seg(c,-38,-21,6,-21,'#ffffffca',1.44)
-  if(r.mode==='drop'&&!p.loading)parcel(c,detail,1.3+bob)
+function shell(c,r,p,a,angle,detail,blink,night){
+  const z=60
+  const side=gradient(c,-42+a.x*z,-29+a.y*z,42+a.x*z,30+a.y*z,'#f3f5fa','#a8b1bf')
+  const lacquer=gradient(c,-42+a.x*z,-29+a.y*z,42+a.x*z,30+a.y*z,white,'#e1e5ed')
+  lacquer.addColorStop(.54,'#fbfcff')
+  slab(c,a,-48.5,-29.4,97,58.8,13,26,10,'#20232c','#686d76')
+  slab(c,a,-49,-29,98,58,14,35,25,side,lacquer,'#b7bfc9',.71)
+  if(a.y){
+    const x=-29,y=Math.sign(a.side)*29
+    poly(c,[x+a.x*z,y+a.y*z,x+9+a.x*z,y+a.y*z,x+9+a.x*35,y+a.y*35,x+a.x*35,y+a.y*35],'#d30823')
+  }
+  if(detail){
+    if(a.front<0){
+      level(c,a,42)
+      for(const d of [-1,1])box(c,-50,d*14-3.1,2.4,6.2,1.1,r.wait||night?'#ff3a52':'#a8001e')
+      c.restore()
+    }
+  }
+  slab(c,a,13.8,-27.1,36,54.2,13,37,22.4,'#191d27','#2d333d')
+  level(c,a,z)
+  box(c,-48,-28.3,96,56.6,13.2,lacquer,'#e4e6ed',.66)
+  box(c,-29,-29,9,58,1.9,gradient(c,0,-29,0,29,'#ea0d2f','#c80019'))
+  if(detail){
+    box(c,-46.8,-27.2,93.6,54.4,12.3,null,'#ffffffcd',1.17)
+    box(c,-38.5,-23.6,50.2,47.2,8,null,'#14192852',.8)
+    seg(c,-30,-22.3,3,-22.3,'#ffffffc0',1.14)
+  }
+  if(r.mode==='drop'&&!p.loading)parcel(c,detail,0)
   else{
     if(detail){
-      at(c,-4,0,-angle)
-      c.font='850 13px Golos, sans-serif';c.fillStyle='#777f8d';c.textAlign='center';c.textBaseline='middle'
+      at(c,-5,0,-angle)
+      c.scale(1,Math.hypot(a.x,a.y,1))
+      c.font='850 12px Golos, sans-serif';c.fillStyle='#748092';c.textAlign='center';c.textBaseline='middle'
       c.fillText(String(r.n).padStart(3,'0'),0,0)
       c.restore()
     }
     if(r.mode==='charge'){
-      box(c,-19,-17,4,34,2,'#90a097')
-      box(c,-19,17-34*r.battery/100,4,34*r.battery/100,2,'#04c98a')
+      box(c,-17,-15,3.8,30,1.9,'#90a097')
+      box(c,-17,15-30*r.battery/100,3.8,30*r.battery/100,1.9,'#04c98a')
     }
   }
   visor(c,r,blink,detail,p.happy)
-  for(const d of [-1,1])box(c,-49,d*15-4,2.8,8,1.1,r.wait||night?'#ff3a52':'#a8001e')
   c.restore()
-  pennant(c,r,angle,t,fast)
+}
+export function rover(c,r,p,angle,t,L,fast,active,night,lens){
+  if(L<17){marker(c,r,angle,L,fast,active);return}
+  const detail=L>=41,spin=-p.travel/.144,blink=t>0&&(t+r.n*.68)%3.4<.094
+  const a=axis(angle,lens.slope),near=a.side>0?1:-1
+  c.save();c.scale(L/100,L/100)
+  c.save();c.scale(1,lens.cos);c.rotate(angle)
+  const sx=9*a.side+13*a.front,sy=-9*a.front+13*a.side
+  box(c,-52+sx,-37+sy,106,74,21,'#26334625')
+  box(c,-50,-36,101,72,18,'#111f2a40')
+  lamps(c,night,r,fast,t)
+  const row=s=>{for(const x of [-30,0,30])wheel(c,a,x,32*s,spin,detail)}
+  row(-near)
+  slab(c,a,-47,-30,95,60,14,12,15,'#151921','#303642')
+  row(near)
+  shell(c,r,p,a,angle,detail,blink,night)
+  c.restore()
+  flag(c,r,a,lens,t,fast)
   c.restore()
 }
