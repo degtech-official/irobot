@@ -10,10 +10,12 @@ export const wheelAngle=distance=>-distance/radius
 
 function wheel(c,point,x,spin,k){
   if(k>=19){
+    c.beginPath()
     for(let i=0;i<6;i++){
       const a=i*TAU/12+spin,u=.316*Math.cos(a),v=.316*Math.sin(a)
-      seg(c,...point(x+u,0,radius+v),...point(x-u,0,radius-v),'#60707b86',.008)
+      c.moveTo(...point(x+u,0,radius+v));c.lineTo(...point(x-u,0,radius-v))
     }
+    c.lineWidth=.008;c.strokeStyle='#60707b86';c.stroke()
   }
   c.beginPath()
   const n=k>=36?32:14
@@ -69,41 +71,44 @@ export function cyclist(c,a,id,distance,k,lens,cal){
     c.restore();return
   }
   const shade=(s,d,z)=>[s*u-d*v+.235*z,(s*v+d*u+.32*z)*cos]
-  const shadeColor='#23333c31'
+  const feet=[pedal(phase,-1),pedal(phase,1)]
+  c.beginPath()
   if(k>22){
-    c.beginPath()
-    for(const side of [-1,1]){
-      const axle=.524*side
-      for(let j=0;j<=18;j++){
-        const angle=j*TAU/18
-        const b=shade(axle+radius*Math.cos(angle),0,radius+radius*Math.sin(angle))
-        if(!j)c.moveTo(...b)
-        else c.lineTo(...b)
+    for(const s of [-1,1]){
+      const axle=.524*s
+      let prev=shade(axle,0,0)
+      for(let j=1;j<=16;j++){
+        const a=j*TAU/16
+        const b=shade(axle+radius*Math.sin(a),0,radius-radius*Math.cos(a))
+        segment(c,prev,b,.021);prev=b
       }
-      c.moveTo(...shade(axle,0,radius));c.lineTo(...shade(.12*side,0,1.05))
-      const q=pedal(phase,side)
-      c.moveTo(...shade(q.x,side*.121,q.z));c.lineTo(...shade(-.14,side*.084,.977))
+      segment(c,shade(axle,0,radius),shade(s<0?-.156:.473,0,.976),.03)
+      const q=feet[s<0?0:1],knee=shade(q.kx,.123*s,q.kz)
+      segment(c,shade(q.x,s*.121,q.z),knee,.054,.06)
+      segment(c,knee,shade(-.14,s*.084,.977),.061,.082)
+      segment(c,shade(.147,.172*s,1.342),shade(.476,.217*s,.999),.073,.046)
     }
-    c.moveTo(...shade(-.14,0,.977));c.lineTo(...shade(.476,0,.999))
-    c.lineWidth=.043;c.strokeStyle='#23333c45';c.stroke()
-  }else seg(c,...shade(-.8,0,.32),...shade(.8,0,.32),shadeColor,.142)
-  seg(c,...shade(-.16,0,.94),...shade(.298,0,1.44),shadeColor,.319)
+    segment(c,shade(-.524,0,radius),shade(.524,0,radius),.026)
+    segment(c,shade(-.14,0,.977),shade(.476,0,.999),.034)
+  }else segment(c,shade(-.8,0,.32),shade(.8,0,.32),.072)
+  segment(c,shade(-.16,0,.94),shade(.153,0,1.34),.141,.186)
+  segment(c,shade(.153,0,1.34),shade(.283,0,1.521),.136,.129)
+  c.fillStyle='#23333c36';c.fill()
   const leg=s=>{
-    const {x,z,kx,kz}=pedal(phase,s)
+    const {x,z,kx,kz}=feet[s<0?0:1]
     const hip=p(-.14,s*.084,.977),knee=p(kx,s*.123,kz)
     const ankle=p(x,s*.121,z+.062),foot=p(x,s*.121,z)
     seg(c,...p(0,0,.333),...foot,'#384a52',.034)
     seg(c,...foot,...p(x,s*.161,z),'#27313e',.047)
-    limb(c,knee,ankle,.062,.047,shorts?tone:pants)
-    limb(c,hip,knee,.089,.065,shorts?tone:pants)
-    if(shorts)limb(c,hip,hip.map((x,i)=>x*.31+knee[i]*.69),.096,.076,pants)
     seg(c,...p(x-.075,s*.122,z+.046),...p(x+.123,s*.122,z+.033),'#202b39',.104)
     seg(c,...p(x+.01,s*.122,z+.067),...p(x+.119,s*.122,z+.054),'#f4f3e8',.065)
+    pair(c,ankle,knee,hip,.048,.065,.09,shorts?tone:pants)
+    if(shorts)limb(c,hip,hip.map((u,i)=>u*.31+knee[i]*.69),.096,.076,pants)
   }
   const arm=s=>{
     const shoulder=p(.147,.172*s,1.342),elbow=p(.259,.24*s,1.146),hand=p(.476,.217*s,.999)
-    limb(c,elbow,hand,.066,.044,short?tone:coat)
-    limb(c,shoulder,elbow,.087,.067,coat)
+    pair(c,hand,elbow,shoulder,.044,.067,.088,short?tone:coat)
+    if(short)limb(c,shoulder,elbow,.087,.067,coat)
     dot(c,...hand,.056,cold?tire:tone)
   }
   leg(-near)

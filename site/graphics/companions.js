@@ -1,3 +1,4 @@
+import {pair,segment} from './joints.js'
 import {along} from '../core/city.js'
 import {at,dot,poly,seg,TAU} from './paint.js'
 
@@ -50,25 +51,34 @@ export function dog(c,pet,k,lens,scale,holiday){
   }
   const short=id%4===3,corgi=id%4===0
   const shadow=(s,d,h)=>[x+(s*u-d*v)*size+.235*h,y+((s*v+d*u)*size+.32*h)*cos]
-  seg(c,...shadow(-.197,0,height),...shadow(.313,0,height+.092),'#1c344035',.218*size)
+  const paws=[]
   const wag=pet.joy?Math.sin(pet.joy*54)*.146:0
   const tail=Math.sin(phase*.84+id)*.195+wag
   const tailX=corgi?-.387:-.557,tailZ=z+(short?.063:.136)+lift*.04
   const end=point(tailX,tail,tailZ)
   const half=point(-.348,tail*.31,z+.029)
-  seg(c,...shadow(-.197,0,height),...shadow(tailX,tail,tailZ),'#1c344029',short?.035:.057)
-  seg(c,...back,...half,coat,short?.035:.078)
-  seg(c,...half,...end,coat,short?.023:.063)
-  if(!short)dot(c,...end,.032*size,bib)
+  const nod=.029*gait+Math.abs(wag)*.58,h=z+.129+nod
+  c.beginPath()
+  segment(c,shadow(-.164,0,z),shadow(.171,0,z),.104*size)
+  segment(c,shadow(.171,0,z),shadow(.276,0,h),.097*size,.117*size)
+  segment(c,shadow(.276,0,h),shadow(.445,0,h-.031),.067*size,.042*size)
+  segment(c,shadow(-.164,0,z),shadow(-.348,tail*.31,z+.029),short?.017:.038)
+  segment(c,shadow(-.348,tail*.31,z+.029),shadow(tailX,tail,tailZ),short?.016:.034)
   for(const d of [-1,1])for(const f of [-1,1]){
     const beat=d*f,step=gait*beat,up=Math.max(0,beat*lift)
-    const hip=point(.157*f,.067*d,z)
-    const knee=point(.165*f+step*.059-f*.035,.079*d,height*.57+.043*up)
-    const foot=point(.176*f+step*(short?.094:.139)+.028,.078*d,.038+.066*up)
-    seg(c,...shadow(.157*f,.067*d,z),...foot,'#1c344028',.048*size)
-    seg(c,...hip,...knee,coat,.077*size)
-    seg(c,...knee,...foot,short?bib:coat,.049*size)
+    const hip=[.157*f,.067*d,z]
+    const knee=[.165*f+step*.059-f*.035,.079*d,height*.57+.043*up]
+    const foot=[.176*f+step*(short?.094:.139)+.028,.078*d,.031+.066*up]
+    segment(c,shadow(...hip),shadow(...knee),.039*size)
+    segment(c,shadow(...knee),shadow(...foot),.028*size,.036*size)
+    paws.push([point(...hip),point(...knee),point(...foot)])
+  }
+  c.fillStyle='#1c344036';c.fill()
+  pair(c,back,half,end,short?.018:.039,short?.016:.035,short?.011:.031,coat)
+  if(!short)dot(c,...end,.032*size,bib)
+  for(const [hip,knee,foot] of paws){
     dot(c,...foot,.036*size,bib)
+    pair(c,foot,knee,hip,.024*size,.029*size,.048*size,coat)
   }
   seg(c,...back,...chest,coat,.208*size)
   seg(c,...point(-.149,-.04,z+.039),...point(.114,-.04,z+.039),'#fff3c42b',.081*size)
@@ -84,7 +94,6 @@ export function dog(c,pet,k,lens,scale,holiday){
   const accent=holiday?'#cc1633':id%2?'#216491':'#d93644'
   seg(c,...point(.164,-.094,z+.05),...point(.164,.094,z+.05),accent,.059*size)
   dot(c,...collar,.021,'#ffcc42')
-  const nod=.029*gait+Math.abs(wag)*.58,h=z+.129+nod
   const head=point(.276,0,h)
   const nose=point(.446,0,h-.031)
   if(pet.joy)seg(c,...point(.401,0,h-.052),...point(.449,.043,h-.108),'#fa7f87',.041)
@@ -110,10 +119,10 @@ export function dog(c,pet,k,lens,scale,holiday){
   return collar
 }
 
-export function leash(c,hand,collar,lens,id){
+export function leash(c,hand,collar,lens,id,k){
   const [x,y]=hand,[u,v]=collar
   const slack=Math.max(0,1.5-Math.hypot(u-x,v-y))
   c.beginPath();c.moveTo(x,y)
   c.quadraticCurveTo((x+u)*.5,(y+v)*.5+slack*(.047+.51*lens.sin),u,v)
-  c.strokeStyle=id%2?'#1f5680':'#ad293b';c.lineWidth=.016;c.stroke()
+  c.strokeStyle=id%2?'#1f5680':'#ad293b';c.lineWidth=Math.max(.018,Math.min(.032,1.76/k));c.stroke()
 }

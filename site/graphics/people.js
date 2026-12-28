@@ -139,7 +139,7 @@ export function person(c,x,y,a,id,phase,rain,k,lens,shop=false,reach=0,cal,bend=
   const waist=point(.006,0,(fall?.725:.92)+bob),chest=point(.04,0,1.402+bob)
   const arm=part=>{
     const {s,walking,shoulder:{p:shoulder},elbow:{p:elbow},wrist:{p:wrist},hand:{p:hand}}=part
-    if(walking)leash(c,hand,collar,lens,pet.id)
+    if(walking)leash(c,hand,collar,lens,pet.id,k)
     if(open&&s===1)seg(c,...hand,...body.canopy.p,'#374653',.016)
     const cloth=short?tone:coat,upper=cold?.094:.083,joint=cold?.074:.061,sleeve=cold?.054:.044
     limb(c,wrist,hand,.038,cold?.054:.045,cold?pants:tone)
