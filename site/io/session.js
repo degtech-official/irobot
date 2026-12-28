@@ -39,7 +39,7 @@ export function valid({game:g,speed},key){
   return Array.isArray(g.cards)&&g.cards.every(k=>typeof k==='string'&&Object.hasOwn(perks,k))&&g.cards.length===(live(g)?0:3)
 }
 export function load(){
-  const profile={campaign:2,mode:1,area:0,runs:{},won:{},records:Object.fromEntries(areas.map((a,i)=>[i,0])),places:[],sound:true}
+  const profile={campaign:2,mode:1,area:0,runs:{},won:{},records:Object.fromEntries(areas.map((a,i)=>[i,0])),places:[],sound:true,music:42,effects:76}
   try{
     const p=JSON.parse(localStorage.getItem(KEY))
     if(!p)return profile
@@ -55,6 +55,7 @@ export function load(){
     }
     profile.area=uint(p.area)&&p.area<areas.length||profile.places.some(q=>q.id===p.area)?p.area:0
     profile.sound=p.sound!==false
+    for(const k of ['music','effects'])if(uint(p[k])&&p[k]<=100)profile[k]=p[k]
     for(const a of areas.keys())if(uint(p.records?.[a]))profile.records[a]=p.records[a]
     if(p.campaign===profile.campaign)for(let i=1;i<missions.length;i++)if(uint(p.won?.[i]))profile.won[i]=p.won[i]
     for(let k=1;k<5+areas.length;k++){

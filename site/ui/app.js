@@ -29,7 +29,9 @@ function persist(){
   }
   if(!save(profile)&&!warning){warning=true;toast('Браузер не сохраняет прогресс')}
 }
+function mix(){fx.sync(g,ui,panel,view.k)}
 function update(force=true){
+  mix()
   if(g){ui.tracking=view.tracking;hud(g,ui,view)}
   if(force)repaint=true
 }
@@ -46,6 +48,7 @@ function cancel(){
 function open(id,arg){
   const [title,body,style]=info(g,profile)[id](arg)
   panel=id
+  mix()
   const required=id==='end'||id==='upgrade'
   dlg.className=style||''
   $('.close').hidden=required
@@ -144,9 +147,8 @@ function events(now){
   if(!g.events.length)return
   view.emit(g,g.events,now)
   for(const e of g.events){
-    fx.play(e.kind)
     const urgent=e.kind==='spawn'&&g.orders.find(o=>o.id===e.value)?.star
-    if(urgent)fx.play('star')
+    fx.play(urgent?'star':e.kind)
     if(g.mode===1){
       const lesson=e.kind==='stuck'?'help':urgent&&turboCount(g)?'turbo':''
       if(lesson&&!ui.seen[lesson]){
@@ -327,7 +329,7 @@ function act(a,v){
     if(!fleetAllowed(g)&&['build','buy','purchase','fill','transfer','rehome','pickTransfer','reserve','keep','connect'].includes(a))return
   }
   if(a==='sound'){
-    profile.sound=!profile.sound;fx.unlock();fx.play('click')
+    profile.sound=!profile.sound;fx.unlock();mix();fx.play('click')
     soundButtons(profile.sound);persist()
     if(panel==='menu')open('menu')
     return
@@ -387,7 +389,7 @@ function key(e){
     else open('menu')
     return
   }
-  const action={Space:'pause',KeyQ:'line',KeyW:'turbo',KeyR:'buy',KeyB:'build',KeyF:'fit',KeyH:'help',KeyS:'assist',KeyO:'orders',Equal:'in',Minus:'out'}[e.code]
+  const action={KeyM:'sound',Space:'pause',KeyQ:'line',KeyW:'turbo',KeyR:'buy',KeyB:'build',KeyF:'fit',KeyH:'help',KeyS:'assist',KeyO:'orders',Equal:'in',Minus:'out'}[e.code]
   if(action){
     if(e.code==='Space'&&document.activeElement?.matches('button:focus-visible'))return
     e.preventDefault();act(action)
@@ -440,10 +442,23 @@ function resize(){
   update()
 }
 function suspend(){
-  if(!g)return
+  if(!g){mix();return}
   if(live(g)&&!ui.guide&&!ui.coach&&!ui.plan&&!dlg.open)ui.paused=true
   persist();update()
 }
+dlg.addEventListener('input',e=>{
+  const input=e.target,k=input.dataset.volume
+  if(k!=='music'&&k!=='effects')return
+  profile[k]=input.valueAsNumber
+  input.nextElementSibling.textContent=input.value+'%'
+  input.setAttribute('aria-valuetext',input.value+'%')
+  fx.unlock();mix()
+})
+dlg.addEventListener('change',e=>{
+  if(!e.target.dataset.volume)return
+  if(e.target.dataset.volume==='effects')fx.play('click')
+  persist()
+})
 document.addEventListener('keydown',key)
 document.addEventListener('click',e=>{
   const button=e.target.closest('button[data-a]')

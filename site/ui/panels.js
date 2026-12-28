@@ -30,6 +30,9 @@ const glyph=(i,cls='')=>'<span class="glyph '+cls+'">'+icon(i)+'</span>'
 const text=(h,body)=>'<div class="rowtext"><b>'+h+'</b><small>'+body+'</small></div>'
 const row=(i,h,body,cls='')=>'<div class="line">'+glyph(i,cls)+text(h,body)+'</div>'
 const notice=(s)=>'<p class="note">'+s+'</p>'
+const slider=(key,label,value)=>'<label>'+label+
+  '<input type="range" min="0" max="100" step="1" value="'+value+'" data-volume="'+key+'" aria-label="'+label+'" aria-valuetext="'+value+'%">'+
+  '<output>'+value+'%</output></label>'
 const place=g=>{
   const a=areas[g.area]||city(g)
   return [a.city,areaName(a)].filter(Boolean).join(' · ')
@@ -105,7 +108,7 @@ export function info(g,profile){
         row('hand','Выручите робота','Застрял у бордюра? Нажмите на него сразу. Прохожий поможет через '+RESCUE*TIME_SCALE+' секунд.')+
         (fleet?row('flash','Расширяйте сеть','После рейса робот возвращается на зарядку. На одной базе четыре места. В парке можно переводить роботов между базами.','purple'):'')+
         notice('За смену идут три волны заказов. В миссиях выполните план, в режиме ∞ играйте до восьмой жалобы. Опоздание или отказ стоит одной жалобы.')+
-        '<details><summary>Клавиши и карта</summary><p>Пробел — пауза. 1, 2, 4 — скорость. S — помощь, W — турбо. '+(lines?'Q — линия. ':'')+(fleet?'R — робот, B — база. ':'')+'Esc — отмена. Колесо и щипок меняют масштаб. Нажмите на робота, чтобы сопровождать его в замедленном режиме. Ещё одно нажатие откроет карточку. Вернуться к району можно крестиком или клавишей F. Время на карточках указано для скорости 1×.</p><p>Выберите «Свой район» на главном экране и укажите точку на карте. Для нового участка нужен интернет. Карта, смена и рекорд сохраняются в этом браузере.</p><p>По данным <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>. Часть дворовых тротуаров смоделирована. Рестораны, заказы и ремонты вымышлены. <a href="https://github.com/degtech-official/irobot/tree/main/site/atlas" target="_blank" rel="noopener">Данные карт, ODbL 1.0</a></p></details>'+
+        '<details><summary>Клавиши и карта</summary><p>Пробел — пауза. 1, 2, 4 — скорость. S — помощь, W — турбо, M — звук. '+(lines?'Q — линия. ':'')+(fleet?'R — робот, B — база. ':'')+'Esc — отмена. Колесо и щипок меняют масштаб. Нажмите на робота, чтобы сопровождать его в замедленном режиме. Ещё одно нажатие откроет карточку. Вернуться к району можно крестиком или клавишей F. Время на карточках указано для скорости 1×.</p><p>Выберите «Свой район» на главном экране и укажите точку на карте. Для нового участка нужен интернет. Карта, смена и рекорд сохраняются в этом браузере.</p><p>По данным <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>. Часть дворовых тротуаров смоделирована. Рестораны, заказы и ремонты вымышлены. <a href="https://github.com/degtech-official/irobot/tree/main/site/atlas" target="_blank" rel="noopener">Данные карт, ODbL 1.0</a></p></details>'+
         call('close',g?'К игре':'Понятно')]
     },
     menu(){
@@ -113,7 +116,7 @@ export function info(g,profile){
         '<div class="menu">'+action('objective',icon('flag')+'План смены')+action('orders',icon('parcel')+'Заказы')+
         action('help',icon('question')+'Как играть')+action('sound',icon(profile.sound?'sound':'quiet')+(profile.sound?'Звук включён':'Звук выключен'))+
         action('screen',icon(document.fullscreenElement?'shrink':'screen')+(document.fullscreenElement?'В окне':'На весь экран'))+action('reset',icon('retry')+'Начать заново')+
-        '</div>'+call('close','Вернуться')+action('home','На главный экран','','plain')]
+        '</div><div class="mixer">'+slider('music','Музыка',profile.music)+slider('effects','Эффекты',profile.effects)+'</div>'+call('close','Вернуться')+action('home','На главный экран','','plain')]
     },
     reset(){
       return ['Начать заново?','<p>Текущая партия в этом режиме заменится новой. Рекорды и другие партии сохранятся.</p>'+call('restart','Начать заново')+action('close','Отмена','','plain')]

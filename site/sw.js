@@ -9,7 +9,9 @@ const files=[
   './graphics/ambient.js','./graphics/blocks.js','./graphics/couriers.js','./graphics/rover.js','./graphics/layout.js','./graphics/labels.js','./graphics/paint.js','./graphics/town.js',
   './graphics/people.js','./graphics/projection.js','./graphics/symbols.js','./graphics/tracks.js','./graphics/street.js','./graphics/vehicles.js','./graphics/visits.js','./graphics/view.js','./graphics/worker.js',
   './io/atlas.js','./io/world.js','./ui/explore.js','./graphics/preview.js',
-  './io/feedback.js','./io/session.js','./ui/app.js','./ui/pointer.js','./ui/hud.js','./ui/panels.js'
+  './assets/sound/morning.mp3','./assets/sound/rush.mp3','./assets/sound/harbor.mp3',
+  './assets/sound/street.mp3','./assets/sound/rain.mp3','./assets/sound/drive.mp3','./assets/sound/foley.wav',
+  './io/score.js','./io/cues.js','./io/feedback.js','./io/session.js','./ui/app.js','./ui/pointer.js','./ui/hud.js','./ui/panels.js'
 ]
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const cache=await caches.open(CACHE)
@@ -41,6 +43,10 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
 self.addEventListener('fetch',e=>{
   const req=e.request,u=new URL(req.url)
   if(u.origin!==location.origin||req.method!=='GET'||u.pathname==='/site-version.json')return
+  if(u.pathname.startsWith('/assets/sound/')){
+    e.respondWith(caches.open(CACHE).then(async cache=>await cache.match(req)||fetch(req)))
+    return
+  }
   const key=req.mode==='navigate'&&['/','/index.html'].includes(u.pathname)?'./':req
   e.respondWith(fetch(req,{cache:'no-cache'}).catch(async()=>{
     const cache=await caches.open(CACHE)
