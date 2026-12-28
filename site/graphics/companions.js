@@ -51,7 +51,8 @@ export function dog(c,pet,k,lens,scale,holiday){
   const short=id%4===3,corgi=id%4===0
   const shadow=(s,d,h)=>[x+(s*u-d*v)*size+.235*h,y+((s*v+d*u)*size+.32*h)*cos]
   seg(c,...shadow(-.197,0,height),...shadow(.313,0,height+.092),'#1c344035',.218*size)
-  const tail=Math.sin(phase*.84+id)*.195
+  const wag=pet.joy?Math.sin(pet.joy*54)*.146:0
+  const tail=Math.sin(phase*.84+id)*.195+wag
   const tailX=corgi?-.387:-.557,tailZ=z+(short?.063:.136)+lift*.04
   const end=point(tailX,tail,tailZ)
   const half=point(-.348,tail*.31,z+.029)
@@ -83,9 +84,10 @@ export function dog(c,pet,k,lens,scale,holiday){
   const accent=holiday?'#cc1633':id%2?'#216491':'#d93644'
   seg(c,...point(.164,-.094,z+.05),...point(.164,.094,z+.05),accent,.059*size)
   dot(c,...collar,.021,'#ffcc42')
-  const nod=.029*gait,h=z+.129+nod
+  const nod=.029*gait+Math.abs(wag)*.58,h=z+.129+nod
   const head=point(.276,0,h)
   const nose=point(.446,0,h-.031)
+  if(pet.joy)seg(c,...point(.401,0,h-.052),...point(.449,.043,h-.108),'#fa7f87',.041)
   seg(c,...head,...nose,bib,.113*size)
   dot(c,...head,.12*size,coat)
   for(const d of [-1,1]){

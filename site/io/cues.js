@@ -1,5 +1,6 @@
 // Time offset, frequency, duration, level, sweep target.
 const cues={
+  pet:[[0,434,.098,.061,947],[.091,873,.134,.063,487]],
   click:[[0,705,.048,.042,477]],
   spawn:[[0,508,.061,.021,626]],
   pickup:[[.064,408,.127,.032,449]],

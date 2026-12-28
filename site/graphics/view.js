@@ -61,6 +61,7 @@ export function viewport(canvas){
   }
   const observer=new ResizeObserver(reserve)
   for(const el of [...obstacles,...overlays])observer.observe(el)
+  let pal=-1,until=0,joy=0
   const hits=[],fx=[],poses=[],districtMap=districtLayer(),handoff=visits()
   let bg,pending,points=[],sitesText=[],area=-1,drawnTick=-1,look='city'
   let w=1,h=1,pixel=1,rot=false,k=1,base,zoom=1,ox=0,oy=0,ceil=0,floor=0,small,tex=0
@@ -186,7 +187,7 @@ export function viewport(canvas){
   function find(x,y,markers=false){
     let best=null,low=Infinity
     for(const a of hits){
-      if(markers===true?a.type==='bot':markers&&markers!==a.type)continue
+      if(markers===true?a.type==='bot'||a.type==='dog':markers&&markers!==a.type)continue
       let score
       if(a.rx){
         if(Math.abs(x-a.x)>a.rx||Math.abs(y-a.y)>a.ry)continue
@@ -222,6 +223,29 @@ export function viewport(canvas){
     const hit={type,id,node,x,y,r:Math.max(r,mobile.matches?21:15),rank}
     hits.push(hit)
     return hit
+  }
+  function greet(id,p,q){
+    const center=project(p,.45)
+    register('dog',id,-1,center.x+q.x*k,center.y+q.y*lens.ky,.4*k,3)
+    return id===pal&&!motion.matches?joy:0
+  }
+  function pet(id){
+    pal=id;until=performance.now()+1140;dirty=true
+  }
+  function heart(now){
+    if(now>=until){pal=-1;return}
+    const dog=hits.find(q=>q.type==='dog'&&q.id===pal)
+    if(!dog)return
+    const a=motion.matches?.35:joy
+    at(c,dog.x,dog.y-17-Math.min(37,k*.23)-a*26)
+    const r=10+Math.sin(Math.min(1,a*3)*Math.PI)*3
+    c.scale(r,r)
+    c.globalAlpha=clamp((1-joy)*5,0,1)
+    c.beginPath();c.moveTo(0,.92)
+    c.bezierCurveTo(-2,-.32,-.61,-1.47,0,-.55)
+    c.bezierCurveTo(.61,-1.47,2,-.32,0,.92)
+    c.strokeStyle=white;c.lineWidth=.34;c.stroke();c.fillStyle=red;c.fill()
+    c.restore()
   }
   function labelTarget({type,id,node},x,y,rx,ry){
     hits.push({type,id,node,x,y,rx,ry,rank:.12})
@@ -450,7 +474,7 @@ export function viewport(canvas){
   }
   function draw(g,ui,now,force=false,phase=0){
     const frame=g.time+phase
-    if(!force&&!dirty&&drawnTick===frame&&!fx.length&&!flight)return
+    if(!force&&!dirty&&drawnTick===frame&&!fx.length&&!flight&&pal<0)return
     const dt=frame===drawnTick?0:Math.min((now-last)/1000,.35)
     clock+=dt;last=now
     positions(g,phase,poses,k,dt)
@@ -468,7 +492,8 @@ export function viewport(canvas){
     if(rot){c.translate(H,0);c.rotate(Math.PI/2)}
     districtMap(c,bg,g.area,k,pixel,rect.x,rect.y,rect.w,rect.h,!!flight,lens,look)
     if(g.slick?.length||g.driftUntil)surfaceWeather(c,g,k,t,rect)
-    city(c,g,k,rot,frame,poses,rect,!!tracking,masks,lens)
+    if(pal>=0)joy=clamp(1-(until-now)/1140,0,1)
+    city(c,g,k,rot,frame,poses,rect,!!tracking,masks,lens,ui.tool||ui.guide?null:greet)
     if(ui.guide||ui.tool){
       c.fillStyle=ui.guide?'#ffffff49':'#1c243742'
       c.fillRect(left,top,tw,th)
@@ -505,16 +530,17 @@ export function viewport(canvas){
     captions(c,labels,marks,w,ceil-3,floor,boxes,labelTarget)
     handoff.parcels(c,poses,k,project,lens)
     effects(now)
+    if(pal>=0)heart(now)
     over(px,py)
     const style=ui.tool?'crosshair':hover?'pointer':zoom>1?'grab':'auto'
     if(canvas.style.cursor!==style)canvas.style.cursor=style
   }
   function reset(){
-    handoff.reset()
+    handoff.reset();pal=-1
     fx.length=0;hits.length=0;poses.length=0;last=clock=0;drawnTick=-1;px=py=-500;hover=null
     resize()
   }
-  return {draw,intro,resize,prepare,reset,focus,pan,scale,emit,find,snap,over,fit,project,metres,
+  return {draw,intro,resize,prepare,reset,focus,pan,scale,emit,pet,find,snap,over,fit,project,metres,
     get site(){return hover?.type==='site'?hover.id:-1},
     get tracking(){return tracking},get zoom(){return zoom},get k(){return k}}
 }

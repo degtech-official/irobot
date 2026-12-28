@@ -285,6 +285,7 @@ function select(hit,node,marker){
     else toast('Выберите подсвеченную базу со свободным местом')
     return
   }
+  if(type==='dog'){view.pet(id);fx.play('pet');return}
   if(type==='order')quick(id)
   if(type==='base')open('fleet',id)
   if(type==='shop')open('shop',id)
