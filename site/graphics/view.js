@@ -1,14 +1,13 @@
 import {district,along,W,H,sites,diners,menus} from '../core/city.js'
 import {routes,other} from '../core/map.js'
 import {canBuild,canAdd,lineup,eta,num} from '../core/game.js'
-import {HZ,PERIOD,TIME_SCALE,secondsAt1x,rescueTime} from '../core/shifts.js'
+import {HZ,PERIOD,TIME_SCALE,secondsAt1x} from '../core/shifts.js'
 import {render,raster,districtLayer,left,top,tw,th} from './town.js'
 import {ambience,nightfall,sky} from './ambient.js'
-import {person} from './people.js'
 import {clamp,at,dot,box,seg,TAU,motion} from './paint.js'
 import {station,home,warning,tag,plus,ink,white,red,gold,violet,green} from './symbols.js'
 import {place,captions,feedback} from './labels.js'
-import {visits} from './visits.js'
+import {visits,assist} from './visits.js'
 import {signOffset} from './sidewalk.js'
 import {rover} from './rover.js'
 import {pad} from './street.js'
@@ -28,8 +27,8 @@ const floating={
 function ring(c,x,y,r,color,t){
   const u=t%1.35/1.35
   c.save()
-  c.globalAlpha=motion.matches?.8:1-u
-  dot(c,x,y,r*(1+u*.58),null,color,r*.13)
+  c.globalAlpha=(motion.matches?.8:1-u)*clamp(36/r,.36,1)
+  dot(c,x,y,r*(1+u*.58),null,color,Math.min(3.2,r*.13))
   c.restore()
 }
 function burst(c,p,a,col){
@@ -365,11 +364,11 @@ export function viewport(canvas){
       if(!inside(x,y,length+68))return
       const l=length<17?Math.min(16.8,length*(chosen||r.wait?1.19:1-.06*density)):length
       const fast=r.boost||g.lane.includes(p.edge)||g.reserve?.lane.includes(p.edge)
+      let helper
       if(r.wait){
-        const pct=r.wait/(rescueTime(g)*HZ)
-        const a=p.direction+lens.turn,d=Math.max(16,k*(.82+pct*3.1)),v=Math.max(2,k*.48)
-        person(c,x+Math.cos(a)*d-Math.sin(a)*v,y+(Math.sin(a)*d+Math.cos(a)*v)*lens.cos,a+Math.PI,4+r.n,t*5,g.rain,Math.max(6,k),lens)
         ring(c,x,y,Math.max(11,l*.64),red,t)
+        helper=assist(c,g,p,r.n,p.wait,k,project,lens)
+        if(k>20)boxes.push(helper)
       }
       at(c,x,y)
       rover(c,r,p,p.direction+lens.turn,t,l,fast,chosen,night,lens)
@@ -379,12 +378,14 @@ export function viewport(canvas){
       bodies.push(body)
       body.hit=register('bot',r.n,-1,x,mid,.57*l,r.wait?-.8:(k<13?.26:.03)+density*.12)
       if(r.wait){
-        const u=Math.max(0,.64*l-9)+l*lens.sin*.44
-        at(c,x,y-u+7);c.scale(.79,.79);warning(c,t);c.restore()
-        register('bot',r.n,-1,x,y-u-21,16,-.65)
-        const alert={x,y:y-u-21,r:14,hit:body.hit}
+        const top=y-21-Math.max(0,.64*l-9)-l*lens.sin*.44
+        const avoid=k>20&&Math.abs(helper.x-x)<helper.rx+16&&Math.abs(helper.y-top)<helper.ry+16
+        const left=avoid?x+(helper.x>x?-1:1)*(.5*l+14):x
+        at(c,left,top+28);c.scale(.79,.79);warning(c,t);c.restore()
+        register('bot',r.n,-1,left,top,16,-.65)
+        const alert={x:left,y:top,r:14,hit:body.hit}
         bodies.push(alert)
-        if(!small&&!tracked)caption(alert,'Застрял!',red,5,12)
+        if(!small&&!tracked)caption(alert,winter(g)?'Помощь через '+Math.ceil(secondsAt1x(r.wait))+' с':'Застрял!',red,5,12)
       }else if(!tracked&&(chosen||k>3.1&&k<29))caption(body,num(r.n)+(chosen?' · Следить':''),ink,chosen?5:0,11)
     }
     if(urgent){
@@ -400,7 +401,7 @@ export function viewport(canvas){
   function emit(g,events,now){
     for(const e of events){
       const {kind,node,n,value}=e
-      if(k>13)handoff.record(e,now)
+      if(k>13)handoff.record(e,now,poses[n])
       if(kind==='buy'&&events.some(a=>a.kind===kind&&a.node===node&&a.n>n))continue
       const shape=floating[kind]
       if(!shape)continue

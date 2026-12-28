@@ -1,4 +1,5 @@
 import {city,along,len} from '../core/city.js'
+import {calendar} from '../core/seasons.js'
 import {sample} from '../core/game.js'
 import {motion,clamp} from './paint.js'
 
@@ -49,11 +50,13 @@ function passing(poses,k){
   }
 }
 export function positions(g,phase,poses,k,dt){
-  const {edges}=city(g)
+  const {edges}=city(g),holiday=calendar(g)?.holiday
   for(const r of g.robots){
     const p=poses[r.n]??={},prev=p.direction,metres=p.metres
     sample(g,r,phase,p)
     p.happy=p.loading=p.parked=false
+    p.holiday=holiday
+    p.wait=Math.max(0,r.wait-phase)
     p.lane=0
     if(p.edge>=0)p.angle=tangent(p,edges[p.edge])
     if(k>13)bay(g,r,p)

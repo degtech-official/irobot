@@ -145,6 +145,7 @@ function stepAround(p,drift){
 }
 function walkers(c,g,scene,t,k,near,bounds,lens){
   if(k<1.6)return
+  const cal=calendar(g)
   const walks=scene.footpaths??=paths(city(g))
   if(walks.rot!==lens.rot){
     walks.rot=lens.rot
@@ -168,7 +169,7 @@ function walkers(c,g,scene,t,k,near,bounds,lens){
       at(c,p.x,p.y,-lens.turn)
       c.scale(1/k,1/lens.ky)
       const phase=t*TAU*speed/1.39+actor
-      person(c,0,0,p.angle+lens.turn,actor,phase,g.rain,Math.max(3,k),lens)
+      person(c,0,0,p.angle+lens.turn,actor,phase,g.rain,Math.max(3,k),lens,false,0,cal)
       c.restore()
     }
   }

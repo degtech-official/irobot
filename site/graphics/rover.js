@@ -99,10 +99,32 @@ function visor(c,r,blink,detail,happy){
     c.restore()
   }
 }
-export function parcel(c,detail,lift){
+function gift(c,detail){
+  box(c,-18,-21,34,42,4,'#a31431','#8c0f20',1)
+  box(c,-18,-21,34,38,4,gradient(c,-18,-21,15,14,'#ff6167','#cb0225'))
+  box(c,-4,-21,6,42,.65,'#efb042')
+  box(c,-18,-5,34,6,.45,'#ffce58')
+  if(!detail)return
+  box(c,-17,-20,32,36,3.5,null,'#fff6d265',.75)
+  seg(c,-3,-20,-3,16,'#ffe381',1.6)
+  seg(c,-17,-3,14,-3,'#ffe993',1.37)
+  for(const s of [-1,1]){
+    at(c,-1,-2);c.scale(s,s)
+    poly(c,[0,0,9,5,5,6,5,9,0,2],'#ffda68')
+    c.beginPath()
+    c.moveTo(0,0)
+    c.bezierCurveTo(13,-15,14,3,0,0)
+    c.fillStyle='#dd782f';c.fill()
+    c.strokeStyle='#ffed91';c.lineWidth=2.3;c.stroke()
+    c.restore()
+  }
+  dot(c,-1,-2,3.05,'#ffc347','#fff1a1',.84)
+}
+export function parcel(c,detail,lift,holiday=false){
   at(c,-5,0)
   box(c,-17, -19,35,42,5,'#0b433e65')
   c.translate(0,-lift)
+  if(holiday){gift(c,detail);c.restore();return}
   box(c,-18,-21,34,42,4,'#00755a','#074b3d',1.2)
   box(c,-18,-21,34,38,4,gradient(c,-18,-21,15,14,'#53f5bf','#03b681'))
   box(c,-5,-21,7.6,41,.65,'#baffdf')
@@ -113,7 +135,7 @@ export function parcel(c,detail,lift){
   }
   c.restore()
 }
-function flag(c,r,a,lens,t,fast){
+function flag(c,r,a,lens,t,fast,holiday){
   const x=-41*a.side+16*a.front,y=(-41*a.front-16*a.side)*lens.cos-61*lens.sin
   const flutter=Math.sin(t*(fast?16:9)+r.n)
   const h=38*lens.sin+1.6,dx=-25*a.side-6*Math.abs(a.front),dy=-25*a.front*lens.cos+3*flutter
@@ -126,6 +148,14 @@ function flag(c,r,a,lens,t,fast){
   poly(c,edge,gradient(c,0,-6,0,6,'#fa2642','#d00020'),white,1.17)
   seg(c,1,-5,9,-4.7+sway,'#ffffff6b',.92)
   seg(c,0,-5.7,0,5.7,'#c4051b',1.8)
+  if(holiday){
+    at(c,9,sway)
+    for(let i=0;i<3;i++){
+      seg(c,-3.6,0,3.6,0,white,1.34)
+      c.rotate(Math.PI/3)
+    }
+    c.restore()
+  }
   dot(c,0,0,1.34,ink)
   c.restore()
 }
@@ -169,7 +199,7 @@ function shell(c,r,p,a,angle,detail,blink,night){
     box(c,-38.5,-23.6,50.2,47.2,8,null,'#14192852',.8)
     seg(c,-30,-22.3,3,-22.3,'#ffffffc0',1.14)
   }
-  if(r.mode==='drop'&&!p.loading)parcel(c,detail,0)
+  if(r.mode==='drop'&&!p.loading)parcel(c,detail,0,p.holiday)
   else{
     if(detail){
       at(c,-5,0,-angle)
@@ -205,6 +235,6 @@ export function rover(c,r,p,angle,t,L,fast,active,night,lens){
   row(near)
   shell(c,r,p,a,angle,detail,blink,night)
   c.restore()
-  flag(c,r,a,lens,t,fast)
+  flag(c,r,a,lens,t,fast,p.holiday)
   c.restore()
 }
