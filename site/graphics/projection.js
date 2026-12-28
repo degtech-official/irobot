@@ -8,6 +8,11 @@ export function camera(k,rot=false){
   const cos=Math.cos(pitch),sin=Math.sin(pitch)
   return {k,ky:k*cos,cos,sin,slope:sin/cos,rot,turn:rot?Math.PI/2:0}
 }
+export function advanceFlight(flight,now){
+  flight.elapsed+=clamp(now-flight.last,0,52)
+  flight.last=Math.max(flight.last,now)
+  return Math.min(1,flight.elapsed/590)
+}
 export function project(lens,ox,oy,p,z=0){
   const {k,ky,sin,rot}=lens
   return {x:ox+k*(rot?H-p.y:p.x),y:oy+ky*(rot?p.x:p.y)-z*k*sin}

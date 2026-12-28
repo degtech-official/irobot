@@ -111,17 +111,18 @@ export function districtLayer(){
       c.drawImage(bg,left,top,tw,th)
       return
     }
-    // During the fly-in these pixels are usually shown for just one frame.
-    const scale=moving?Math.min(k,Math.sqrt(8.6e5/(w*h))):Math.min(k*pixel,Math.sqrt(4.6e6/(w*h)))
+    // Hold the backing store at a fixed pixel size as the camera tilts.
+    const scale=moving?Math.min(k,Math.sqrt(8.6e5/(w*h*lens.cos))):Math.min(k*pixel,Math.sqrt(4.6e6/(w*h)))
     if(!buffer||region!==bg||level!==detail||turn!==lens.rot||Math.abs(tilt-lens.slope)>.008||x<l||y<t||x+w>r||y+h>b||scale/res>1.17||scale/res<.76){
       const pad=moving?.032:detail===1?.06:.16
-      const width=Math.ceil(w*scale*(1+pad*2)),height=Math.ceil(h*scale*(1+pad*2))
+      const sx=moving&&lens.rot?scale*lens.cos:scale,sy=moving&&!lens.rot?scale*lens.cos:scale
+      const width=Math.round(w*sx*(1+pad*2)),height=Math.round(h*sy*(1+pad*2))
       buffer??=surface(width,height)
       if(buffer.width!==width)buffer.width=width
       if(buffer.height!==height)buffer.height=height
-      l=x-w*pad;t=y-h*pad;r=l+width/scale;b=t+height/scale
+      l=x-w*pad;t=y-h*pad;r=l+width/sx;b=t+height/sy
       const ctx=buffer.getContext('2d',{alpha:false})
-      ctx.setTransform(scale,0,0,scale,-l*scale,-t*scale)
+      ctx.setTransform(sx,0,0,sy,-l*sx,-t*sy)
       if(l<left||t<top||r>left+tw||b>top+th){
         ctx.fillStyle='#e3e7df';ctx.fillRect(l-1,t-1,r-l+2,b-t+2)
       }
@@ -141,6 +142,7 @@ export function raster(area,res){
   const scene=town(b,area)
   return {pic,scene}
 }
+let streetPrepared=false
 export function render(area,res){
   const map=district(area)
   let worker,timeout,finish
@@ -149,10 +151,10 @@ export function render(area,res){
     if(!globalThis.Worker||!globalThis.OffscreenCanvas)return resolve(null)
     try{
       worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'})
-      worker.onmessage=e=>resolve(e.data)
+      worker.onmessage=e=>{streetPrepared=true;worker=null;resolve(e.data)}
       worker.onerror=e=>{e.preventDefault();resolve(null)}
       timeout=setTimeout(()=>resolve(null),8000)
-      worker.postMessage({area,res,source:map.source})
+      worker.postMessage({area,res,source:map.source,street:!streetPrepared})
     }catch{resolve(null)}
   }).then(data=>{
     worker?.terminate();clearTimeout(timeout)

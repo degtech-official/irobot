@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {camera,project,footprint,fixed,axis} from '../site/graphics/projection.js'
+import {camera,advanceFlight,project,footprint,fixed,axis} from '../site/graphics/projection.js'
 const near=(x,y)=>assert(Math.abs(x-y)<1e-8,x+' ≠ '+y)
 test('Приближение меняет ракурс, сохраняя под пальцем выбранную точку тротуара',()=>{
   for(const rotated of [false,true]){
@@ -24,6 +24,14 @@ test('Приближение меняет ракурс, сохраняя под 
       lens=next
     }
   }
+})
+test('Пропущенный кадр не пропускает половину приближения',()=>{
+  const flight={last:13,elapsed:0}
+  near(advanceFlight(flight,10),0)
+  near(advanceFlight(flight,48),35/590)
+  near(advanceFlight(flight,502),87/590)
+  for(let i=1;i<=16;i++)advanceFlight(flight,502+i*32)
+  near(advanceFlight(flight,1040),1)
 })
 test('Вертикали остаются вертикальными при любом курсе на обеих ориентациях карты',()=>{
   for(const k of [1,28,72])for(const rot of [false,true]){

@@ -14,7 +14,7 @@ import {rover} from './rover.js'
 import {pad} from './street.js'
 import {positions,bodyLength,stopScale,dockAngle} from './couriers.js'
 import {tracks} from './tracks.js'
-import {camera,project as ground,footprint,fixed} from './projection.js'
+import {camera,advanceFlight,project as ground,footprint,fixed} from './projection.js'
 
 const mobile=matchMedia('(pointer:coarse)')
 const floating={
@@ -139,7 +139,7 @@ export function viewport(canvas){
     const origin=project(poses[follow]||p)
     if(motion.matches||k>goal*.7){
       flight=null;k=Math.max(k,goal);lens=camera(k,rot);zoom=k/base;center(p,0,-k*lens.sin*.4)
-    }else flight={start:performance.now(),k,goal,origin}
+    }else flight={last:performance.now(),elapsed:0,k,goal,origin}
   }
   function follow(now,g,dt){
     const p=poses[tracking],r=g.robots[tracking-1]
@@ -149,7 +149,7 @@ export function viewport(canvas){
     leadX+=(Math.cos(a0)*ahead-leadX)*f0
     leadY+=(Math.sin(a0)*ahead*lens.cos-leadY)*f0
     if(!flight)return center(p,leadX,leadY-k*lens.sin*.4)
-    const a=clamp((now-flight.start)/590,0,1)
+    const a=advanceFlight(flight,now)
     const t=a*a*(3-2*a)
     k=flight.k*(flight.goal/flight.k)**t;zoom=k/base;lens=camera(k,rot)
     const q=project(p),f=flight.origin
