@@ -321,7 +321,7 @@ export function viewport(canvas){
       }
     }
   }
-  function sitesLayer(g,t,z){
+  function sitesLayer(g,t,z,approaches){
     for(let j=0;j<sites.length;j++){
       const node=sites[j]
       if(!canBuild(g,node))continue
@@ -331,7 +331,8 @@ export function viewport(canvas){
       plus(c,chosen);c.restore()
       const mark={x,y,r:24*z,hit}
       marks.push(mark)
-      if(chosen||!small)caption(mark,sitesText[j],violet,chosen?6:3,12)
+      const {to,length}=approaches[node]
+      caption(mark,menus[diners.indexOf(to)]+' · '+Math.round(length)+' м',violet,chosen?6:3,small?11:12)
     }
   }
   function bots(g,ui,t,density,night,urgent=false){
@@ -469,7 +470,7 @@ export function viewport(canvas){
     c.globalAlpha=1
     if(building){
       labels.length=0
-      sitesLayer(g,t,Math.max(normal,small?.63:.74))
+      sitesLayer(g,t,Math.max(normal,small?.63:.74),ui.approaches)
     }
     bots(g,ui,t,density,light>.46,true)
     marks.push(...bodies)
@@ -486,5 +487,6 @@ export function viewport(canvas){
     resize()
   }
   return {draw,intro,resize,prepare,reset,focus,pan,scale,emit,find,snap,over,fit,project,metres,
+    get site(){return hover?.type==='site'?hover.id:-1},
     get tracking(){return tracking},get zoom(){return zoom},get k(){return k}}
 }

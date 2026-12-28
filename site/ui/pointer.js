@@ -14,6 +14,7 @@ export function bind(canvas,view,actions){
     if(drawing){actions.cancel();drawing=false}
     const {x,y}=origin
     hit=view.find(x,y,actions.filter())
+    if(e.pointerType==='touch'&&hit?.type==='site')view.over(x,y)
     marker=view.find(x,y,true)
     source=moved?-1:actions.anchor(marker,view.snap(x,y))
   })

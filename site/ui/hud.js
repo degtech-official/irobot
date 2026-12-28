@@ -75,7 +75,11 @@ function prompt(g,ui){
   }
   if(ui.tool==='turbo')return 'Нажмите на жёлтый дом<small>Турбо до вручения заказа</small>'
   if(ui.tool==='transfer')return 'Выберите новую базу для №'+String(ui.bot).padStart(3,'0')
-  if(ui.tool==='build')return 'Нажмите на плюс<small>На базе 4 места для роботов</small>'
+  if(ui.tool==='build'){
+    const a=ui.approaches[ui.site]
+    if(a)return shopName(a.to)+' · '+Math.round(a.length)+' м<small>База на 4 места за '+money(COST)+'</small>'
+    return 'Нажмите на плюс · 4 места<small>Расстояние до ближайшей кухни</small>'
+  }
   if(ui.tool==='buy')return 'На какой базе поставить робота?'
   return ''
 }

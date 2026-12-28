@@ -69,6 +69,16 @@ export function routes(g){
   }
   return ref.net
 }
+export function nearestKitchen(g,from){
+  const net=network(g.area,g.closed)
+  let best
+  for(const to of g.diners){
+    const lane=net.path(from,to)
+    const length=lane.reduce((sum,id)=>sum+net.edges[id].length,0)
+    if(!best||length<best.length)best={from,to,length,lane}
+  }
+  return best
+}
 export function trace(g,from,to){
   const {points,edges}=city(g)
   if(!points[from]||!points[to]||from===to||!Number.isInteger(from)||!Number.isInteger(to))return null

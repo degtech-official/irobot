@@ -1,11 +1,27 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {district,sites,diners,start,len} from '../site/core/city.js'
-import {FAST,other,network,routes,trace} from '../site/core/map.js'
+import {FAST,other,network,routes,trace,nearestKitchen} from '../site/core/map.js'
 import {create,live,step,buy,build,transfer,help,turbo,turboCount,line,unline,eta,preview,canKeep,fee,SLOTS,COST,PRICE,CASH,PAY,canBuild} from '../site/core/game.js'
 import {HZ,PERIOD} from '../site/core/shifts.js'
 import {valid} from '../site/io/session.js'
 
+test('До покупки базы виден путь по тротуару до ближайшей открытой кухни в обход ремонта',()=>{
+  for(const mode of [3,4]){
+    const g=create(107,mode)
+    for(const closed of [-1,...district(g.area).works]){
+      g.closed=closed
+      const net=network(g.area,closed)
+      for(const from of sites){
+        const {to,length,lane}=nearestKitchen(g,from)
+        assert(g.diners.includes(to))
+        assert.deepEqual(lane,net.path(from,to))
+        assert(!lane.includes(closed)&&length>0)
+        assert.equal(length,Math.min(...g.diners.map(i=>net.path(from,i).reduce((sum,id)=>sum+net.edges[id].length,0))))
+      }
+    }
+  }
+})
 const run=(g,n)=>{for(let i=0;i<n;i++)step(g)}
 const {points,addresses}=district(0)
 for(const area of [0,1,2,3]){

@@ -1,6 +1,7 @@
 import {city,district,mount,areas,areaName,start,sites} from '../core/city.js'
 import {TIME_SCALE,ticksPerSecond,region,missions,linesAllowed,fleetAllowed} from '../core/shifts.js'
 import {create,live,finished,won,preview,step,help,build,buy,transfer,turbo,turboCount,line,unline,upgrade,limit,canAdd,full,fee,PRICE,COST,lineup,SLOTS} from '../core/game.js'
+import {nearestKitchen} from '../core/map.js'
 import {explore} from './explore.js'
 import {saved,summary} from '../io/atlas.js'
 import {load,save,slot,connect,valid} from '../io/session.js'
@@ -31,12 +32,12 @@ function persist(){
 }
 function mix(){fx.sync(g,ui,panel,view.k)}
 function update(force=true){
-  if(g){ui.tracking=view.tracking;hud(g,ui,view)}
+  if(g){ui.tracking=view.tracking;ui.site=view.site;hud(g,ui,view)}
   mix()
   if(force)repaint=true
 }
 function resetTool(){
-  Object.assign(ui,{tool:'',source:-1,target:-1,preview:null,keep:false,bot:0,origin:-1})
+  Object.assign(ui,{tool:'',source:-1,target:-1,preview:null,approaches:null,keep:false,bot:0,origin:-1})
 }
 function close(){
   panel='';dlg.close();previous=performance.now()
@@ -194,6 +195,7 @@ function tool(name,n){
   if(name==='build'){
     if(g.bases.length===sites.length){toast('Все площадки уже заняты');return}
     if(g.cash<COST){toast('На базу не хватает '+money(COST-g.cash));return}
+    ui.approaches=sites.map(i=>g.bases.includes(i)?null:nearestKitchen(g,i))
   }
   if(name==='transfer'){
     ui.bot=n;ui.origin=g.robots[n-1].home
@@ -400,7 +402,7 @@ function frame(now){
   const elapsed=Math.min(Math.max(0,now-previous),250)
   previous=now
   if(!g||loading||document.hidden)return
-  if(view.tracking!==ui.tracking)update()
+  if(view.tracking!==ui.tracking||ui.tool==='build'&&view.site!==ui.site)update()
   const run=live(g)&&!ui.paused&&!ui.tool&&!ui.plan&&!ui.guide&&!ui.coach&&!dlg.open
   if(run){
     const last=waveIndex(g)

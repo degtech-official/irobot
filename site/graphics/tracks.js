@@ -1,7 +1,7 @@
 import {city,along,start} from '../core/city.js'
 import {routes,other,trace} from '../core/map.js'
 import {clamp,at,dot,box,poly,motion,curve,TAU} from './paint.js'
-import {red,white,ink,green} from './symbols.js'
+import {red,white,ink,green,violet} from './symbols.js'
 
 function append(p,e,at,s=0){
   if(e.a===at){
@@ -194,6 +194,16 @@ function anchors(c,points,q){
 export function tracks(c,g,ui,focus,k,t,poses,rot){
   const map=city(g),{points,edges}=map,q=clamp(k**.2*.73,.55,1.08)/k
   if(g.closed>=0)barrier(c,edges[g.closed],q,k,rot)
+  if(ui.tool==='build'){
+    const a=focus?.type==='site'&&ui.approaches[focus.id]
+    if(a){
+      const road=linePath(map,a)
+      stroke(c,road,white,7*q)
+      stroke(c,road,violet,4*q,[5*q,7*q],-(t*18%12)*q)
+      dot(c,points[a.to].x,points[a.to].y,11*q,white,violet,3*q)
+    }
+    return
+  }
   const drawing=ui.tool==='line'
   if(!drawing&&!ui.guide)orders(c,g,focus,q,t,poses,k)
   const second='#4651ce'
