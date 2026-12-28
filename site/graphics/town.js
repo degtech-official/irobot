@@ -1,4 +1,5 @@
-import {along,district} from '../core/city.js'
+import {paintLanes} from './roads.js'
+import {district} from '../core/city.js'
 import {at,seg,box,dot,gradient,surface} from './paint.js'
 import {left,top,tw,th,layout,line,fill,layer,section} from './layout.js'
 import {buildings,plant,trees,courts,parked} from './blocks.js'
@@ -30,12 +31,18 @@ function ground(c,scene,detail,s){
 function curb(c,scene,detail,lens,s){
   const {roads,paths,network}=scene
   const roadPaint=detail?s.close:s.road
-  for(let r=0;r<3;r++)for(const road of roads)if(road.rank===r){
-    const {path:p,width:w}=road
-    if(r)line(c,p,'#f8f8f4',w+2.25)
-    if(detail)line(c,p,'#acb8b9',w+.34)
+  if(detail){
+    line(c,paths,'#f8f7f1bc',1.57)
+    line(c,scene.crossings,'#efece6',2.8)
   }
+  for(const {rank,path,width} of roads)if(rank)line(c,path,'#f8f8f4',width+2.25)
+  for(const {path,rank} of scene.tapers)if(rank)line(c,path,'#f8f8f4',2.25)
+  if(detail)for(const {path,width} of roads)line(c,path,'#acb8b9',width+.34)
+  if(detail)for(const t of scene.tapers)line(c,t.path,'#acb8b9',.34)
   for(const {rank,path,width} of roads)line(c,path,roadPaint[rank],width)
+  for(const {path,rank,to,x,y,u,v} of scene.tapers){
+    fill(c,path,rank===to?roadPaint[rank]:gradient(c,x,y,u,v,roadPaint[rank],roadPaint[to]))
+  }
   for(const {p} of scene.rails){
     if(!detail)line(c,p,'#8895988c',1.25)
     else{
@@ -45,35 +52,12 @@ function curb(c,scene,detail,lens,s){
     }
   }
   if(detail){
-    c.lineCap='butt'
-    for(const {rank,width,lanes,one,line:track,length} of roads){
-      if(!rank)continue
-      for(let j=1;j<lanes;j++){
-        const d=(j/lanes-.5)*width
-        c.beginPath()
-        for(const p of track)c.lineTo(p.x-d*Math.sin(p.angle),p.y+d*Math.cos(p.angle))
-        c.strokeStyle='#fffcf1ce';c.lineWidth=.21
-        if(one||j!==lanes/2)c.setLineDash([3.8,5.2])
-        c.stroke();c.setLineDash([])
-      }
-      if(!one||length<92)continue
-      const a=along(track,length*.61)
-      at(c,a.x,a.y,a.angle)
-      for(let i=0;i<lanes;i++){
-        const u=((i+.5)/lanes-.5)*width
-        seg(c,-2,u,2,u,'#fffa',.22)
-        seg(c,1,u-.56,2,u,'#fffa',.22);seg(c,1,u+.56,2,u,'#fffa',.22)
-      }
-      c.restore()
-    }
-    c.lineCap='round'
+    paintLanes(c,scene.lanes)
     parked(c,scene,detail,lens,s)
     for(const {p} of scene.cycles){
       line(c,p,s.snow?'#b4d2de':'#c3d6c6',2.45)
       line(c,p,'#fff9e6d9',.095,[1.6,2.4])
     }
-    line(c,paths,'#f8f7f1bc',1.57)
-    line(c,scene.crossings,'#efece6',2.8)
     paving(c,scene,detail,s)
   }else{
     for(const {p} of scene.cycles)line(c,p,'#c7dacd',1.9)
@@ -81,10 +65,10 @@ function curb(c,scene,detail,lens,s){
     line(c,network,s.snow?'#86a3bdab':'#adc0ae75',4.72)
     line(c,network,'#ffffff',3.41)
   }
-  for(const [x,y,a,w] of scene.cross){
+  for(const [x,y,a,w,rank] of scene.cross){
     at(c,x,y,a)
     const n=Math.max(2,Math.round(w/1.26)),step=w/n
-    box(c,-2.36,-w/2,4.72,w,.04,'#a3afb7')
+    box(c,-2.36,-w/2,4.72,w,.04,roadPaint[rank])
     for(let i=0;i<n;i++)box(c,-2.08,(i+.24)*step-w/2,4.16,step*.52,.04,'#fdfcf5')
     if(detail>1)for(const d of [-1,1]){
       const v=(w*.5+.34)*d

@@ -1,3 +1,4 @@
+import {lanes,zebras,tapers} from './roads.js'
 import {curve} from './paint.js'
 import primorsky from '../atlas/primorsky.js'
 import kurchatov from '../atlas/kurchatov.js'
@@ -48,7 +49,7 @@ export function layout(area){
   const roads=raw.roads.map(road)
   const scene={area,labels:raw.labels,streets:roads.filter(r=>r.rank&&r.length>48),roads,
     beach:(raw.beach??[]).map(a=>footprint(a)),cycles:[],
-    bus:raw.bus.map(([x,y])=>[x*.5,y*.5]),cross:raw.cross.map(([x,y,a,w])=>[x*.5,y*.5,a*.01,w*.5]),
+    bus:raw.bus.map(([x,y])=>[x*.5,y*.5]),cross:zebras(roads,raw.cross.map(([x,y,a,w])=>[x*.5,y*.5,a*.01,w*.5])),tapers:tapers(roads),
     houses:raw.houses.map((a,i)=>({...footprint(a,3),floors:a[0],kind:a[1],num:a[2],id:i,rise:Math.min(3.2,.46+a[0]*.2)})),
     fields:raw.field.map(a=>({...footprint(a,1),type:a[0]})),paths:new Path2D(),network:new Path2D(),lights:[],windows:[],walks:[],alleys:[],rails:[],trees:[],cars:[],furniture:[]}
   for(const key of ['park','grass','water','wood','school','parking','paving','play'])
@@ -73,13 +74,15 @@ export function layout(area){
   atlas.set(d,scene)
   return scene
 }
-const parts=['beach','cycles','grass','park','water','wood','school','parking','paving','play','fields','houses','roads','walks','alleys','rails']
+const parts=['beach','cycles','grass','park','water','wood','school','parking','paving','play','fields','houses','roads','tapers','walks','alleys','rails']
 export function section(scene,x,y,w,h){
   const out={area:scene.area,rect:{x,y,w,h},paths:new Path2D(),network:new Path2D(),crossings:new Path2D()}
   const l=x-18,t=y-18,r=x+w+18,b=y+h+18
   const intersects=q=>q.x1>=l&&q.x0<=r&&q.y1>=t&&q.y0<=b
   const near=([x,y])=>x>l&&x<r&&y>t&&y<b
   for(const key of parts)out[key]=scene[key].filter(intersects)
+  scene.lanes??=lanes(scene.roads,scene.cross).map(run=>Object.assign(run,extent(run.points)))
+  out.lanes=scene.lanes.filter(intersects)
   for(const {p} of out.alleys)out.paths.addPath(p)
   for(const {p,kind} of out.walks)(kind==='cross'?out.crossings:out.network).addPath(p)
   for(const key of ['trees','cross','furniture','cars','lights'])out[key]=scene[key].filter(near)
