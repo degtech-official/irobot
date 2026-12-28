@@ -24,7 +24,7 @@ export const goal=n=>missions[n].target+' из '+missions[n].total+' за '+days
 export const plural=(n,a,b,c)=>n%100>=11&&n%100<=14?c:n%10===1?a:n%10>=2&&n%10<=4?b:c
 export const tally=n=>n+' '+plural(n,'заказ','заказа','заказов')
 export const modeNames={pickup:'За заказом',drop:'Везёт заказ',return:'На базу',idle:'Свободен',charge:'Зарядка'}
-export const seasonIcon=cal=>cal.holiday?'fir':cal.snow?'winter':
+export const seasonIcon=cal=>cal.holiday?'fir':cal.snow?'winter':cal.rain&&cal.temperature!=null?'rain':
   cal.style==='coast'||cal.style==='dry'||cal.style==='tropical'||cal.style==='summer'||cal.season==='winter'?'summer':cal.season
 export const degrees=cal=>cal?.temperature==null?'':(cal.temperature>0?'+':'')+cal.temperature+' °C'
 export const previewDay=cal=>cal.name+(degrees(cal)?' · '+degrees(cal):'')

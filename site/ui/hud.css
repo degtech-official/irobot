@@ -34,7 +34,8 @@ nav button{background:#f2f3f5;box-shadow:none;width:42px;height:42px}
 #strip svg,#hint svg{width:19px;height:19px}
 #level{font-weight:790}
 .mission:has(#level.endless) #level{font-size:22px;line-height:1}
-#place{border-left:1px solid #d7d9de;color:var(--grey);padding-left:10px}
+.mission{min-width:0}
+#place{border-left:1px solid #d7d9de;color:var(--grey);padding-left:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #weather{display:flex;gap:5px;align-items:center}
 #weather span{display:none}
 #weather b{white-space:nowrap;font-weight:690;font-variant-numeric:tabular-nums}
@@ -238,7 +239,8 @@ nav button{background:#f2f3f5;box-shadow:none;width:42px;height:42px}
   #stats em{font-size:12px}
   #stats{margin-right:6px}
   #strip>*{font-size:11px;padding:0 7px;gap:4px}
-  #strip #soon,#fleet span,#strip #combo svg{display:none}
+  #strip #wave svg,#fleet span,#strip #combo svg{display:none}
+  #strip #soon{font-size:10px;flex-shrink:0}
 }
 @media(max-height:540px) and (orientation:landscape){
   :root{--bar:44px;--low:max(6px,env(safe-area-inset-bottom));--gut:max(9px,env(safe-area-inset-left),env(safe-area-inset-right))}

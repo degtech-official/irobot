@@ -130,7 +130,7 @@ export function hud(g,ui,view){
   const map=city(g)
   const place=g.mode&&innerWidth>=1040?map.city+' · '+map.name:g.mode===4||g.mode===5?map.city:areaName(map)
   set('#level',prefix);set('#place',place)
-  const weather=(g.rain?icon('rain'):'')+(g.closed>=0&&!g.driftUntil?icon('cone'):'')
+  const weather=(g.rain&&theme!=='rain'?icon('rain'):'')+(g.closed>=0&&!g.driftUntil?icon('cone'):'')
   html('#weather',(theme?icon(theme):'')+weather+(cal?'<span>'+dayTitle(g)+'</span>'+(degrees(cal)?'<b>'+degrees(cal)+'</b>':''):''))
   $('.mission').title=cal?dayTitle(g)+' · '+seasonTip(cal,g.perks.grip):'План смены'
   const left=Math.ceil(secondsAt1x((w+1)*PERIOD*HZ-g.tick)),next=g.waves[w+1]
