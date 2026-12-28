@@ -1,5 +1,5 @@
 import {summary} from './atlas.js'
-import {city,sites,diners} from '../core/city.js'
+import {city,sites,diners,areas} from '../core/city.js'
 import {missions,region,perks,HZ,DAY,PERIOD} from '../core/shifts.js'
 import {live,lossLimit,SLOTS} from '../core/game.js'
 const KEY='irobot.v3'
@@ -38,7 +38,7 @@ export function valid({game:g,speed},key){
   return Array.isArray(g.cards)&&g.cards.every(k=>typeof k==='string'&&Object.hasOwn(perks,k))&&g.cards.length===(live(g)?0:3)
 }
 export function load(){
-  const profile={mode:1,area:0,runs:{},won:{},records:{0:0,1:0},places:[],sound:true}
+  const profile={mode:1,area:0,runs:{},won:{},records:Object.fromEntries(areas.map((a,i)=>[i,0])),places:[],sound:true}
   try{
     const p=JSON.parse(localStorage.getItem(KEY))
     if(!p)return profile
@@ -52,11 +52,11 @@ export function load(){
       const r=p.runs?.[key],g=r?.game
       if(g&&g.mode===0&&g.area===id&&[g.day,g.done,g.cash].every(uint))profile.runs[key]=r
     }
-    profile.area=p.area===1||profile.places.some(q=>q.id===p.area)?p.area:0
+    profile.area=uint(p.area)&&p.area<areas.length||profile.places.some(q=>q.id===p.area)?p.area:0
     profile.sound=p.sound!==false
-    for(const a of [0,1])if(uint(p.records?.[a]))profile.records[a]=p.records[a]
+    for(const a of areas.keys())if(uint(p.records?.[a]))profile.records[a]=p.records[a]
     for(let i=1;i<missions.length;i++)if(uint(p.won?.[i]))profile.won[i]=p.won[i]
-    for(let k=1;k<=6;k++){
+    for(let k=1;k<5+areas.length;k++){
       try{
         const r=p.runs?.[k]
         if(!r||!valid(r,k))continue

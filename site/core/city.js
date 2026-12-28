@@ -1,4 +1,5 @@
 import data from '../atlas/walks.js'
+import campaign from '../atlas/campaign.js'
 
 export const W=1440,H=784
 export const sites=[0,1,2,3,4,5,6,7],start=sites[0],diners=[8,9,10,11,12,13]
@@ -7,7 +8,11 @@ export const areas=[
   {name:'Приморский',city:'Санкт-Петербург',landmark:'Озеро Долгое',
     bases:['Ольховая','Комендантский','Долгоозёрная','Сквер','Озеро','Западная','У пруда','Южный двор']},
   {name:'Курчатовский',city:'Челябинск',landmark:'Комсомольский проспект',
-    bases:['Молодогвардейцев','Комсомольский','Ворошилова','Школа','Западный двор','Восток','Парк','Победы']}
+    bases:['Молодогвардейцев','Комсомольский','Ворошилова','Школа','Западный двор','Восток','Парк','Победы']},
+  {name:'Арбат',label:'Арбат',city:'Москва',landmark:'Новый Арбат',lat:55.75,lon:37.587,
+    bases:['Спасопесковский','Староконюшенный','Новый Арбат','Сивцев Вражек','Кривоарбатский','Смоленская площадь','Арбат','Новопесковский']},
+  {name:'Центр',label:'Центр',city:'Владивосток',landmark:'Золотой Рог',lat:43.116,lon:131.8825,
+    bases:['Алеутская','Тигровая','Океанский','Семёновская','Корабельная','Вокзал','Набережная','Суханова']}
 ]
 export const len=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 export function measure(line){
@@ -52,15 +57,15 @@ function unpack({p,links,houses,works},meta){
   }))
   return {...meta,points,edges,addresses,districts,works}
 }
-const atlas=data.map((entry,i)=>unpack(entry,areas[i]))
+const atlas=data.concat(campaign).map((entry,i)=>unpack(entry,areas[i]))
 let mounted
 export function mount(source){
   if(mounted&&mounted.source===source)return mounted
   const {walks,meta}=source
-  if(!Number.isSafeInteger(meta.id)||meta.id<2)throw RangeError('area')
+  if(!Number.isSafeInteger(meta.id)||meta.id<atlas.length)throw RangeError('area')
   mounted={...unpack(walks,meta),source}
   return mounted
 }
-export const district=area=>area===0||area===1?atlas[area]:mounted&&area===mounted.id?mounted:undefined
+export const district=area=>Number.isInteger(area)&&area>=0&&area<atlas.length?atlas[area]:mounted&&area===mounted.id?mounted:undefined
 export const city=g=>district(g.area)
-export const areaName=a=>a.id?a.name:a.name+' район'
+export const areaName=a=>a.id?a.name:a.label||a.name+' район'

@@ -70,7 +70,7 @@ export function chooser(profile){
       (local?'<button class="last-place" data-a="area" data-v="'+local.id+'" aria-pressed="'+(a===local.id)+'">'+icon('pin')+'<span>'+[local.name,local.city].filter(Boolean).join(' · ')+'</span>'+icon('check')+'</button>':'')
   }
   const status=run?'День '+run.day+' · Доставлено '+run.done+' · '+money(run.cash):
-    n?'Доставить '+goal(n)+(profile.won[n]?' <span class="score" aria-label="Результат '+profile.won[n]+'">'+'★'.repeat(medals(n,profile.won[n]))+'</span>':''):(a>1?'До 8-й жалобы':areaName(areas[a])+' · до 8-й жалобы')
+    n?'Доставить '+goal(n)+(profile.won[n]?' <span class="score" aria-label="Результат '+profile.won[n]+'">'+'★'.repeat(medals(n,profile.won[n]))+'</span>':''):(a>=areas.length?'До 8-й жалобы':areaName(areas[a])+' · до 8-й жалобы')
   return {body:body+'<p class="goal">'+status+'</p>',run}
 }
 export function info(g,profile){

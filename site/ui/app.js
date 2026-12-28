@@ -1,4 +1,4 @@
-import {city,district,mount,areaName,start,sites,diners} from '../core/city.js'
+import {city,district,mount,areas,areaName,start,sites,diners} from '../core/city.js'
 import {TIME_SCALE,ticksPerSecond,region,missions} from '../core/shifts.js'
 import {create,live,finished,won,preview,step,help,build,buy,transfer,turbo,turboCount,line,unline,upgrade,limit,canAdd,full,fee,PRICE,COST,num} from '../core/game.js'
 import {explore} from './explore.js'
@@ -88,14 +88,14 @@ async function launch(n,fresh=false,seed=Date.now()){
   clearTimeout(warming)
   const wait=setTimeout(()=>document.body.classList.add('loading'),110)
   try{
-    if(a>1&&!district(a)){
+    if(a>=areas.length&&!district(a)){
       const source=await saved(a)
       if(!source||source.meta.id!==a)throw Error('missing')
       mount(source)
     }
     await view.prepare(a)
   }catch{
-    if(a>1&&!g)explore(profile,custom)
+    if(a>=areas.length&&!g)explore(profile,custom)
     else toast('Не удалось построить карту. Попробуйте ещё раз.')
     return
   }finally{

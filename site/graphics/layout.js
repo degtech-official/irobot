@@ -1,7 +1,10 @@
 import {curve} from './paint.js'
 import primorsky from '../atlas/primorsky.js'
 import kurchatov from '../atlas/kurchatov.js'
+import arbat from '../atlas/arbat.js'
+import vladivostok from '../atlas/vladivostok.js'
 import {district,measure} from '../core/city.js'
+const cities=[primorsky,kurchatov,arbat,vladivostok]
 
 export const left=-430,top=-370,tw=2300,th=1524
 export function chain(data,n=0){
@@ -40,7 +43,7 @@ const atlas=new WeakMap()
 export function layout(area){
   const d=district(area)
   if(atlas.has(d))return atlas.get(d)
-  const raw=d.source?.raw??(area?kurchatov:primorsky)
+  const raw=d.source?.raw??cities[area]
   const roads=raw.roads.map(road)
   const scene={area,labels:raw.labels,streets:roads.filter(r=>r.rank&&r.length>48),roads,
     bus:raw.bus.map(([x,y])=>[x*.5,y*.5]),cross:raw.cross.map(([x,y,a,w])=>[x*.5,y*.5,a*.01,w*.5]),

@@ -4,7 +4,7 @@ import {remember,saved} from '../io/atlas.js'
 import {parsePlace} from '../geo/places.js'
 import {icon} from './panels.js'
 import {slot} from '../io/session.js'
-import {district} from '../core/city.js'
+import {district,areas} from '../core/city.js'
 
 const coords=p=>p.lat.toFixed(5)+', '+p.lon.toFixed(5)
 const seeds=[{lat:60.01616,lon:30.25788,name:'Приморский район',city:'Санкт-Петербург'},
@@ -43,7 +43,7 @@ export function explore(profile,play){
   if(innerWidth<540||innerHeight<480)input.placeholder=innerWidth<362||innerHeight<480?'Место или ссылка OSM':'Место, координаты, OSM'
   const book=$('#saved-places'),start=$('#play-here'),places=profile.places
   start.disabled=true
-  const initial=places.find(p=>p.id===profile.area)||seeds[profile.area]||seeds[0]
+  const initial=places.find(p=>p.id===profile.area)||seeds[profile.area]||areas[profile.area]||seeds[0]
   let selected=initial,center,job,search,lookup=[],busy=false,prevState,editing=false
   function action(){
     start.disabled=busy||!center&&!editing
