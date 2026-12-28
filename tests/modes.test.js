@@ -206,7 +206,7 @@ test('endless mode has a finite horizon for an active dispatcher, money and orde
 
 test('saves resume independently in every district and reject broken paths or assignments',()=>{
  const keys=new Set()
- for(const [mode,area] of [[1],[2],[3],[4],[0,0],[0,1],[0,2],[0,3]]){
+ for(const [mode,area] of [[1],[2],[3],[4],[0,0],[0,1],[0,2],[0,3],[0,4]]){
    const g=create(2,mode,area),k=slot(mode,area)
    assert.equal(line(g,start,g.diners[0]),mode!==1)
    for(let i=0;i<65;i++)step(g)
@@ -224,5 +224,5 @@ test('saves resume independently in every district and reject broken paths or as
      assert(!valid(copy,k))
    }
  }
- assert.equal(keys.size,8)
+ assert.equal(keys.size,9)
 })

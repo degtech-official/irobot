@@ -4,7 +4,7 @@ import {district,sites,diners,start,len} from '../site/core/city.js'
 import {FAST,other,network,routes,trace,nearestKitchen} from '../site/core/map.js'
 import {create,live,step,buy,build,transfer,help,turbo,turboCount,line,unline,eta,preview,canKeep,fee,SLOTS,COST,PRICE,CASH,PAY,canBuild} from '../site/core/game.js'
 import {HZ,PERIOD} from '../site/core/shifts.js'
-import {valid} from '../site/io/session.js'
+import {valid,slot} from '../site/io/session.js'
 
 test('До покупки базы виден путь по тротуару до ближайшей открытой кухни в обход ремонта',()=>{
   for(const mode of [3,4]){
@@ -170,10 +170,10 @@ test('a paid second line is atomic, cannot stack speed, expires and reroutes wit
   g.cash=fee(g)
   assert(!line(g,0,8,true))
   const restored=JSON.parse(JSON.stringify(g))
-  assert(valid({game:restored,speed:1},5))
+  assert(valid({game:restored,speed:1},slot(0,g.area)))
   assert.deepEqual(routes(restored).rates,routes(g).rates)
   restored.reserve.lane[0]=-1
-  assert(!valid({game:restored,speed:1},5))
+  assert(!valid({game:restored,speed:1},slot(0,g.area)))
   const net=routes(g)
   for(const id of [...old,...g.lane])assert.equal(net.rates[id],network(g.area).rates[id]*FAST)
   assert(line(g,0,8))

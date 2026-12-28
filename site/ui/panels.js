@@ -1,3 +1,4 @@
+import {slot} from '../io/session.js'
 import {city,areas,areaName,menus,diners} from '../core/city.js'
 import {network,trace} from '../core/map.js'
 import {HZ,missions,days,linesAllowed,fleetAllowed,forecast,perks,TIME_SCALE,secondsAt1x,RESCUE,PERIOD} from '../core/shifts.js'
@@ -62,7 +63,7 @@ function tips(g){
 export function chooser(profile){
   const n=profile.mode,a=profile.area
   const local=profile.places?.find(p=>p.id===a)||profile.places?.[0]
-  const run=profile.runs[n||5+a]?.game
+  const run=profile.runs[slot(n,a)]?.game
   let body=''
   if(n){
     body='<div class="tracks">'+missions.slice(1).map(({title},i)=>{

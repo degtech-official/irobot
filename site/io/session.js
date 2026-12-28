@@ -1,12 +1,12 @@
 import {summary} from './atlas.js'
 import {city,sites,diners,areas} from '../core/city.js'
-import {missions,region,days,linesAllowed,fleetAllowed,perks,HZ,DAY,PERIOD} from '../core/shifts.js'
+import {missions,region,days,linesAllowed,fleetAllowed,perks,HZ,DAY,PERIOD,ORDER_TIME} from '../core/shifts.js'
 import {live,lossLimit,SLOTS} from '../core/game.js'
 const KEY='irobot.v3'
 const uint=n=>Number.isSafeInteger(n)&&n>=0
 const deadline=t=>t>0&&typeof t==='number'&&uint(t*4)
 const ids=(x,legal)=>Array.isArray(x)&&x.length<=legal.length&&x.length===new Set(x).size&&x.every(i=>uint(i)&&legal.includes(i))
-export const slot=(mode,area)=>mode||5+area
+export const slot=(mode,area)=>mode||'area:'+area
 export function valid({game:g,speed},key){
   if(![1,2,4].includes(speed)||!g||!uint(g.mode)||g.mode>=missions.length||!uint(g.area)||!city(g))return false
   if(g.mode&&region(g.mode)!==g.area||slot(g.mode,g.area)!==key||!live(g)&&g.state!=='break')return false
@@ -39,6 +39,19 @@ export function valid({game:g,speed},key){
   if(!uint(g.perks?.motor)||!Object.entries(g.perks).every(([k,v])=>Object.hasOwn(perks,k)&&uint(v)))return false
   return Array.isArray(g.cards)&&g.cards.every(k=>typeof k==='string'&&Object.hasOwn(perks,k))&&g.cards.length===(live(g)?0:3)
 }
+function resume(g){
+  if(g.waves?.[1]?.begin===23){
+    const scale=PERIOD/23
+    g.tick=Math.round(g.tick*scale)
+    for(const w of g.waves)w.begin=Math.round(w.begin*scale)
+    for(const job of g.jobs){
+      job.at=Math.round(job.at*scale);job.ttl*=ORDER_TIME
+    }
+    for(const o of g.orders){o.ttl*=ORDER_TIME;o.left*=ORDER_TIME}
+    g.span=g.jobs.reduce((end,o)=>Math.max(end,o.at/HZ+o.ttl),3*PERIOD)
+  }
+  g.events=[]
+}
 export function load(){
   const profile={campaign:2,mode:1,area:0,runs:{},won:{},records:Object.fromEntries(areas.map((a,i)=>[i,0])),places:[],sound:true,music:42,effects:76}
   try{
@@ -48,23 +61,24 @@ export function load(){
     if(Array.isArray(p.places))for(const item of p.places){
       const place=summary(item)
       if(!place||profile.places.some(q=>q.id===place.id))continue
-      const {id}=place,key=slot(0,id)
+      const {id}=place
       profile.places.push(place)
       profile.records[id]=uint(p.records?.[id])?p.records[id]:0
-      const r=p.runs?.[key],g=r?.game
-      if(g&&g.mode===0&&g.area===id&&[g.day,g.done,g.cash].every(uint))profile.runs[key]=r
     }
     profile.area=uint(p.area)&&p.area<areas.length||profile.places.some(q=>q.id===p.area)?p.area:0
     profile.sound=p.sound!==false
     for(const k of ['music','effects'])if(uint(p[k])&&p[k]<=100)profile[k]=p[k]
     for(const a of areas.keys())if(uint(p.records?.[a]))profile.records[a]=p.records[a]
     if(p.campaign===profile.campaign)for(let i=1;i<missions.length;i++)if(uint(p.won?.[i]))profile.won[i]=p.won[i]
-    for(let k=1;k<5+areas.length;k++){
+    for(const r of Object.values(p.runs??{})){
       try{
-        if(k<5&&p.campaign!==profile.campaign)continue
-        const r=p.runs?.[k]
-        if(!r||!valid(r,k))continue
-        r.game.events=[]
+        const g=r?.game
+        if(!g||!uint(g.area)||!uint(g.mode)||g.mode&&p.campaign!==profile.campaign)continue
+        const k=slot(g.mode,g.area)
+        resume(g)
+        if(!g.mode&&g.area>=areas.length){
+          if(!profile.places.some(q=>q.id===g.area)||![g.day,g.done,g.cash].every(uint))continue
+        }else if(!valid(r,k))continue
         if(!r.seen||typeof r.seen!=='object')r.seen={}
         profile.runs[k]=r
       }catch{}
