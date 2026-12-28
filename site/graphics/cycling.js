@@ -1,6 +1,7 @@
 import {at,dot,seg,box,TAU} from './paint.js'
 import {outfit} from './wardrobe.js'
-import {limb,skin} from './people.js'
+import {limb,pair,segment} from './joints.js'
+import {skin} from './people.js'
 
 const radius=.338
 const enamel=['#227992','#e95028','#267859','#6a57a7','#e7a323','#305684']

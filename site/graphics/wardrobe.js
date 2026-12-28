@@ -29,24 +29,21 @@ export function outfit(cal,id,shop,rain){
   return group[i]={cold,fall,warm,mild,swim,one,festive,cap,hood,coat,accent,hat,short,shorts,pants,boots}
 }
 
-export function shoe(c,foot,a,id,fine,cos,boots){
-  at(c,...foot)
-  c.scale(1,cos);c.rotate(a)
+export function shoe(c,foot,a,id,fine,lens,boots){
   const color=boots?(id%2?'#754d36':'#373b46'):id%4===0?'#ab4b3b':id%4===1?'#ece7d9':'#303740'
-  if(boots){
-    box(c,-.084,-.068,.292,.137,.063,'#272c33')
-    box(c,-.077,-.063,.279,.126,.058,color)
-    if(fine){
-      box(c,-.067,-.062,.129,.124,.05,'#363838')
-      for(let j=0;j<3;j++)seg(c,.056+j*.023,-.034,.049+j*.023,.034,'#dabb88',.009)
-    }
+  const r=boots?.063:.054,length=boots?.28:.251
+  const heel=boots?-.079:-.067
+  if(lens.sin>.045){
+    at(c,foot[0],foot[1]+.052*lens.sin)
+    c.scale(1,lens.cos);c.rotate(a)
+    box(c,heel,-r-.005,length,.01+2*r,r,boots?'#292934':'#f1efe6')
     c.restore()
-    return
   }
-  box(c,-.065,-.054,.253,.108,.053,color,fine?'#f1efe6':null,.012)
+  at(c,...foot);c.scale(1,lens.cos);c.rotate(a)
+  box(c,heel,-r,length,r*2,r,color)
   if(fine){
-    box(c,.084,-.044,.084,.088,.034,'#ffffff25')
-    for(let i=0;i<3;i++)seg(c,.06+i*.018,-.028,.06+i*.018,.028,'#fff9',.008)
+    box(c,.084,-r+.007,length+heel-.096,r*2-.014,r-.01,'#ffffff21')
+    for(let i=0;i<3;i++)seg(c,.066+i*.02,-.029,.064+i*.02,.029,boots?'#dabb88':'#fff9',.008)
   }
   c.restore()
 }
