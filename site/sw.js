@@ -1,4 +1,4 @@
-const BUILD='0.6.1'
+const BUILD='0.6.2'
 const CACHE='irobot-'+BUILD
 const files=[
   './','./index.html','./style.css','./ui/hud.css','./ui/panels.css','./ui/explore.css',
@@ -42,7 +42,7 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
 })()))
 self.addEventListener('fetch',e=>{
   const req=e.request,u=new URL(req.url)
-  if(u.origin!==location.origin||req.method!=='GET'||u.pathname==='/site-version.json')return
+  if(u.origin!==location.origin||req.method!=='GET'||u.pathname==='/site-version.json'||u.pathname.startsWith('/maps/'))return
   if(u.pathname.startsWith('/assets/sound/')){
     e.respondWith(caches.open(CACHE).then(async cache=>await cache.match(req)||fetch(req)))
     return
