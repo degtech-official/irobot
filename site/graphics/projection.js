@@ -1,5 +1,6 @@
 import {clamp,box} from './paint.js'
 import {H} from '../core/city.js'
+import {area} from '../geo/geometry.js'
 
 // Orthographic projection. k is measured in pixels per metre, z points up.
 export function camera(k,rot=false){
@@ -46,4 +47,28 @@ export function slab(c,a,x,y,w,h,r,z,height,wall,top,line,width){
     if(r>0){c.lineWidth=r*2;c.strokeStyle=wall;c.stroke()}
   }
   box(c,x+u,y+v,w,h,r,top,line,width)
+}
+
+// Non-zero winding unites overlapping projections while preserving open courtyards.
+export function cast(path,rings,dx,dy){
+  for(let i=0;i<rings.length;i++){
+    const ring=rings[i],n=ring.length
+    if(n<3)continue
+    const forward=(area(ring)>0)===(i===0)
+    path.moveTo(ring[0].x,ring[0].y)
+    for(let j=1;j<n;j++){
+      const b=ring[forward?j:n-j]
+      path.lineTo(b.x,b.y)
+    }
+    path.closePath()
+    for(let j=0;j<n;j++){
+      const k=(j+1)%n,a=ring[forward?j:k],b=ring[forward?k:j]
+      if((b.x-a.x)*dy>=(b.y-a.y)*dx)continue
+      path.moveTo(a.x,a.y)
+      path.lineTo(a.x+dx,a.y+dy)
+      path.lineTo(b.x+dx,b.y+dy)
+      path.lineTo(b.x,b.y)
+      path.closePath()
+    }
+  }
 }

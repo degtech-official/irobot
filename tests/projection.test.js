@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {camera,advanceFlight,project,footprint,fixed,axis} from '../site/graphics/projection.js'
+import {area,contains} from '../site/geo/geometry.js'
+import {camera,advanceFlight,project,footprint,fixed,axis,cast} from '../site/graphics/projection.js'
 const near=(x,y)=>assert(Math.abs(x-y)<1e-8,x+' ≠ '+y)
 test('Приближение меняет ракурс, сохраняя под пальцем выбранную точку тротуара',()=>{
   for(const rotated of [false,true]){
@@ -40,6 +41,26 @@ test('Вертикали остаются вертикальными при лю
       const a=i*Math.PI/16+lens.turn,v=axis(a,lens.slope)
       near(v.x*Math.cos(a)-v.y*Math.sin(a),0)
       near((v.x*Math.sin(a)+v.y*Math.cos(a))*lens.ky,-k*lens.sin)
+    }
+  }
+})
+
+test('Цельная проекция углов и внутренних дворов при обоих обходах контура',()=>{
+  const walls=[[[0,0],[12,0],[12,7],[9,7],[9,10],[0,10]],[[2,2],[8,2],[8,8],[2,8]]]
+  for(const [dx,dy] of [[3,2],[2,-3],[-1,3],[-3,-1]])for(const reverse of [0,1,2,3]){
+    const rings=walls.map((points,i)=>{
+      const ring=points.map(([x,y])=>({x,y}))
+      return reverse&(1<<i)?ring.reverse():ring
+    })
+    const polys=[]
+    cast({moveTo(x,y){polys.push([{x,y}])},lineTo(x,y){polys.at(-1).push({x,y})},closePath(){}},rings,dx,dy)
+    const signs=polys.map(r=>Math.sign(area(r)))
+    for(let i=-3;i<15;i++)for(let j=-3;j<13;j++){
+      const p={x:i+.213,y:j+.619}
+      let projected=false
+      for(let k=0;k<=60&&!projected;k++)projected=contains(rings,{x:p.x-k*dx/60,y:p.y-k*dy/60})
+      const winding=polys.reduce((s,r,k)=>s+(contains([r],p)?signs[k]:0),0)
+      assert.equal(winding>0,projected)
     }
   }
 })
