@@ -29,6 +29,7 @@ export function dayTitle(g,brief=false){
   const cal=calendar(g)
   if(!cal)return days(g.mode)===1?'Смена':'День '+g.day+(g.mode?' из '+days(g.mode):'')
   const name=brief&&cal.name.length>4?cal.name.slice(0,3):cal.name
+  if(!brief&&!g.mode)return 'День '+g.day+' · '+name
   return name+' · '+g.day+(g.mode?'/'+days(g.mode):'')
 }
 export function seasonTip(cal,grip){

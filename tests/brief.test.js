@@ -40,7 +40,7 @@ test('Календарь, прогноз, помощь и временные о�
   g.day=6
   assert.match(p.upgrade()[1],/Декабрь · 53 заказа/)
   g.day=7
-  assert.equal(dayTitle(g),'Декабрь · 7')
+  assert.equal(dayTitle(g),'День 7 · Декабрь')
   assert.match(p.objective()[1],/С Новым годом/)
   assert.match(p.help()[1],/16 с/)
   g.driftUntil=90;g.closed=4;g.slickUntil=60
