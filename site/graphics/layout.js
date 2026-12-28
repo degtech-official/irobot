@@ -1,4 +1,4 @@
-import {lanes,zebras,tapers} from './roads.js'
+import {lanes,zebras,tapers,railway} from './roads.js'
 import {curve} from './paint.js'
 import primorsky from '../atlas/primorsky.js'
 import kurchatov from '../atlas/kurchatov.js'
@@ -58,10 +58,15 @@ export function layout(area){
     const line=chain(a),length=measure(line)
     if(length>0)scene.cycles.push({...extent(line),line,length,p:curve(line)})
   }
-  for(const a of raw.rails){
-    if(a.length<4)continue
-    const line=chain(a)
-    scene.rails.push({...extent(line),p:path(line)})
+  for(const {line,points} of railway(raw.rails.map(a=>chain(a)))){
+    const steel=new Path2D()
+    const [a,...rest]=points
+    for(const d of [-.76,.76]){
+      steel.moveTo(a.x+d*a.nx,a.y+d*a.ny)
+      for(const b of rest)steel.lineTo(b.x+d*b.nx,b.y+d*b.ny)
+      if(a.x===points.at(-1).x&&a.y===points.at(-1).y)steel.closePath()
+    }
+    scene.rails.push({...extent(line),line,p:path(line),steel})
   }
   for(const a of raw.paths){
     const line=chain(a),p=curve(line)
@@ -81,7 +86,7 @@ export function section(scene,x,y,w,h){
   const intersects=q=>q.x1>=l&&q.x0<=r&&q.y1>=t&&q.y0<=b
   const near=([x,y])=>x>l&&x<r&&y>t&&y<b
   for(const key of parts)out[key]=scene[key].filter(intersects)
-  scene.lanes??=lanes(scene.roads,scene.cross).map(run=>Object.assign(run,extent(run.points)))
+  scene.lanes??=lanes(scene.roads,scene.cross,scene.rails).map(run=>Object.assign(run,extent(run.points)))
   out.lanes=scene.lanes.filter(intersects)
   for(const {p} of out.alleys)out.paths.addPath(p)
   for(const {p,kind} of out.walks)(kind==='cross'?out.crossings:out.network).addPath(p)

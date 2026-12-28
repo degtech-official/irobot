@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {lanes,zebras,paintLanes} from '../site/graphics/roads.js'
+import {lanes,zebras,paintLanes,railway} from '../site/graphics/roads.js'
 import {measure} from '../site/core/city.js'
 import kurchatov from '../site/atlas/kurchatov.js'
 
@@ -52,4 +52,35 @@ test('В Курчатовском районе нет коротких обры�
   paintLanes(c,runs)
   assert(dashed>90)
   assert.equal(c.lineDashOffset,0)
+})
+
+test('Переезды свободны от дорожной краски, в том числе у стыка двух трамвайных путей',()=>{
+  const tracks=railway([[50,0,50,45],[50,0,50,-40],[114,-36,186,36]].map(x=>street(x).line))
+  assert.equal(tracks.length,2)
+  const runs=lanes([street([0,0,200,0],14,1,4)],[],tracks)
+  assert.equal(runs.length,3)
+  for(const r of runs){
+    assert.ok(r.to<48||r.from>52)
+    assert.ok(r.to<142||r.from>158)
+  }
+  const lines=railway(kurchatov.rails.map(x=>street(x.map(t=>t*.5)).line))
+  const rows=kurchatov.roads.map(([rank,w,l,one,...xy])=>street(xy.map(v=>v*.5),w*.5,one,l,rank))
+  for(const r of lanes(rows,[],lines)){
+    assert(!r.points.some(p=>p.x>=706&&p.x<=717&&p.y>743&&p.y<754))
+  }
+})
+test('Оба рельса идут без скачков через границы тайла и дублирующиеся точки',()=>{
+  const lines=[[[10,2],[0,2]],[[10,2],[10,2],[20,2]],[[20,2],[20,2]]]
+  const rails=railway(lines.map(line=>line.map(([x,y])=>({x,y}))))
+  assert.equal(rails.length,1)
+  assert.deepEqual(rails[0].points.map(({x})=>x).sort((a,b)=>a-b),[0,10,20])
+  assert(rails[0].points.every(p=>p.nx===0&&p.ny===rails[0].points[0].ny&&Math.abs(p.ny)===1))
+})
+
+test('У кольца оба борта замыкаются в одной точке независимо от направления обхода',()=>{
+  const ring=street([0,0,20,0,20,20,0,20,0,0],14,1,4)
+  for(const {points} of [...lanes([ring],[]),...railway([ring.line.slice().reverse()])]){
+    assert.deepEqual(points[0],points.at(-1))
+    assert.ok(Math.abs(points[0].nx)===1&&Math.abs(points[0].ny)===1)
+  }
 })

@@ -69,7 +69,7 @@ export function tapers(roads){
 function chains(roads){
   const ends=new Map(),used=new Set(),out=[]
   const key=p=>p.x*2+p.y*16384
-  for(const r of roads)if(r.rank){
+  for(const r of roads){
     for(const i of [0,r.line.length-1]){
       const k=key(r.line[i])
       if(!ends.has(k))ends.set(k,[])
@@ -77,7 +77,7 @@ function chains(roads){
     }
   }
   for(const r of roads){
-    if(!r.rank||used.has(r))continue
+    if(used.has(r))continue
     used.add(r)
     const {lanes,width,one}=r
     const points=[]
@@ -113,7 +113,7 @@ function touches(p,{a,b}){
   const t=nearest(p,a,b)
   return Math.hypot(p.x-a.x-(b.x-a.x)*t,p.y-a.y-(b.y-a.y)*t)<.8?t:-1
 }
-function junctions(tracks,cross){
+function junctions(tracks,cross,rails){
   const grid=new Grid(48)
   for(const r of tracks){
     for(let i=1;i<r.line.length;i++){
@@ -139,6 +139,17 @@ function junctions(tracks,cross){
       grid.add(part,a,b)
     }
   }
+  // A diagonal crossing reaches the outside lanes well before it meets the centre line.
+  for(const {line} of rails)for(let i=1;i<line.length;i++){
+    const p=line[i-1],q=line[i],dx=q.x-p.x,dy=q.y-p.y,s=Math.hypot(dx,dy)
+    for(const {a,b,r,d} of grid.near(p,q)){
+      const hit=crossing(a,b,p,q)
+      if(!hit)continue
+      const u=b.x-a.x,v=b.y-a.y
+      const sin=Math.abs(dx*v-dy*u)/(d*s),cos=Math.abs(dx*u+dy*v)/(d*s)
+      cut(r,a.s+d*hit[0],1+(1.15+cos*r.width*.5)/Math.max(.18,sin))
+    }
+  }
   for(const [x,y,angle,width] of cross){
     const p={x,y}
     for(const {a,b,r,d} of grid.near(p,p,width*.5+1)){
@@ -159,17 +170,28 @@ function stripe(track,start,end){
   for(const m of line)if(m.s>start+.001&&m.s<end-.001)p.push(m)
   p.push(along(line,end))
   p[0].s=start;p.at(-1).s=end
-  const points=[]
+  const points=[],last=line.at(-1)
+  const loop=line.length>3&&line[0].x===last.x&&line[0].y===last.y
   for(let i=0;i<p.length;i++){
-    const a=p[i],u=i?normal(p[i-1],a):normal(a,p[1]),v=i<p.length-1?normal(a,p[i+1]):u
+    const a=p[i]
+    const u=i?normal(p[i-1],a):loop&&!start?normal(line.at(-2),last):normal(a,p[1])
+    const v=i<p.length-1?normal(a,p[i+1]):loop&&end===last.s?normal(line[0],line[1]):u
     const f=1/Math.max(.72,1+u.x*v.x+u.y*v.y)
     points.push({x:a.x,y:a.y,nx:f*(u.x+v.x),ny:f*(u.y+v.y)})
   }
   return points
 }
-export function lanes(roads,cross){
-  const tracks=chains(roads),runs=[]
-  junctions(tracks,cross)
+export function railway(lines){
+  const ways=[]
+  for(const points of lines){
+    const line=points.filter((p,i)=>!i||p.x!==points[i-1].x||p.y!==points[i-1].y)
+    if(line.length>1)ways.push({line})
+  }
+  return chains(ways).map(r=>({line:r.line,points:stripe(r,0,r.length)}))
+}
+export function lanes(roads,cross,rails=[]){
+  const tracks=chains(roads.filter(r=>r.rank)),runs=[]
+  junctions(tracks,cross,rails)
   for(const track of tracks){
     const {length,gaps,one,lanes,width}=track
     if(lanes<2&&(!one||length<92))continue
@@ -203,6 +225,7 @@ export function paintLanes(c,runs){
         if(x!==undefined)length+=Math.hypot(u-x,v-y)
         c.lineTo(u,v);x=u;y=v
       }
+      if(points[0].x===points.at(-1).x&&points[0].y===points.at(-1).y)c.closePath()
       c.strokeStyle='#fffcf1ce';c.lineWidth=.21
       if(one||j!==lanes/2){
         const step=length/Math.max(1,Math.round(length/9)),dash=clamp(step*.44,2.4,4.2)

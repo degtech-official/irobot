@@ -32,6 +32,12 @@ function curb(c,scene,detail,lens,s){
   const {roads,paths,network}=scene
   const roadPaint=detail?s.close:s.road
   if(detail){
+    c.lineCap='butt'
+    for(const {p} of scene.rails){
+      line(c,p,'#c7cdcb',2.24)
+      line(c,p,'#a5b1b1',2.24,[.19,.67])
+    }
+    c.lineCap='round'
     line(c,paths,'#f8f7f1bc',1.57)
     line(c,scene.crossings,'#efece6',2.8)
   }
@@ -43,14 +49,6 @@ function curb(c,scene,detail,lens,s){
   for(const {path,rank,to,x,y,u,v} of scene.tapers){
     fill(c,path,rank===to?roadPaint[rank]:gradient(c,x,y,u,v,roadPaint[rank],roadPaint[to]))
   }
-  for(const {p} of scene.rails){
-    if(!detail)line(c,p,'#8895988c',1.25)
-    else{
-      line(c,p,'#949e9e9c',2.24,[.19,.67])
-      line(c,p,'#7e898e',1.62)
-      line(c,p,'#c7cdcb',1.39)
-    }
-  }
   if(detail){
     paintLanes(c,scene.lanes)
     parked(c,scene,detail,lens,s)
@@ -60,6 +58,7 @@ function curb(c,scene,detail,lens,s){
     }
     paving(c,scene,detail,s)
   }else{
+    for(const {p} of scene.rails)line(c,p,'#8895988c',1.25)
     for(const {p} of scene.cycles)line(c,p,'#c7dacd',1.9)
     line(c,paths,'#fbfbf874',1.35)
     line(c,network,s.snow?'#86a3bdab':'#adc0ae75',4.72)
@@ -76,6 +75,11 @@ function curb(c,scene,detail,lens,s){
       if(detail>2)for(let i=-1.52;i<1.6;i+=.16)seg(c,i,v-.15,i,v+.15,'#b4843e',.029)
     }
     c.restore()
+  }
+  // Recessed rails stay continuous over asphalt and paving. The sleepers stop at the curb.
+  if(detail)for(const {steel} of scene.rails){
+    line(c,steel,'#707e83',detail>2?.142:.18)
+    if(detail>2)line(c,steel,'#d7dedb',.055)
   }
   if(detail>2&&(s.snow||s.fall||s.bloom))scatter(c,scene,s)
   if(detail>1)streetFurniture(c,scene,lens,s)
