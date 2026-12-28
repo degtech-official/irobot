@@ -1,3 +1,4 @@
+import {calendar,slickRate} from '../core/seasons.js'
 import {HZ,PERIOD} from '../core/shifts.js'
 
 const bar=2.5
@@ -5,6 +6,7 @@ const tracks=['morning','rush','harbor']
 const cities=[[0,1,2],[0,1,2],[2,0,1],[1,0,2],[0,1,2],[2,1,0]]
 export function theme(g){
   const period=Math.min(2,Math.floor(g.tick/(HZ*PERIOD)))
+  if(calendar(g)?.holiday)return period?tracks[period]:'december'
   if(g.mode===4)return period===2?'harbor':tracks[(g.day-1+period)%2]
   const start=g.mode?0:(g.area+g.day-1)%3
   return tracks[(cities[g.mode][period]+start)%3]
@@ -94,7 +96,8 @@ export function score(ctx,output,read){
     const r=g&&ui.tracking?g.robots[ui.tracking-1]:null
     const moving=r&&r.edge>=0&&!r.wait&&!quiet
     const fast=moving&&(g.lane.includes(r.edge)||g.reserve?.lane.includes(r.edge))
-    environment('drive',moving?world*.23*close:0,r?.boost?1.39:fast?1.17:.96)
+    const traction=moving&&g.slick?.includes(r.edge)?Math.sqrt(slickRate(g)):1
+    environment('drive',moving?world*.23*close:0,(r?.boost?1.39:fast?1.17:.96)*traction)
     environment('street',world*close*.158)
     environment('rain',g?.rain?world*(.082+close*.166):0)
   }

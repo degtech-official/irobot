@@ -125,3 +125,23 @@ test('Громкость загружается в пределах шкалы, 
     const fx=audio(p);fx.unlock();fx.play('line');fx.sync(null,{},'',1)
   }finally{delete globalThis.localStorage}
 })
+
+test('Утром в декабре звучит новогодняя тема. На льду ниже обороты мотора',async()=>{
+  for(const [mode,day] of [[5,1],[0,7],[0,19],[0,31]]){
+    const g=create(19,mode)
+    g.day=day
+    assert.equal(theme(g),'december')
+    g.day++;assert.notEqual(theme(g),'december')
+  }
+  const {ctx,nodes}=mixer(),g=create(7,5)
+  const play=score(ctx,{},async key=>key)
+  g.robots[0].edge=3
+  const run=async()=>{play(g,{tracking:1},'',96,1,1);await Promise.resolve()}
+  await run()
+  const src=nodes.find(n=>n.buffer==='drive')
+  const normal=src.playbackRate.value
+  g.slick=[3];await run()
+  assert(src.playbackRate.value<normal)
+  g.slick=[];await run()
+  assert.equal(src.playbackRate.value,normal)
+})

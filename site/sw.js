@@ -9,7 +9,7 @@ const files=[
   './graphics/ambient.js','./graphics/blocks.js','./graphics/couriers.js','./graphics/rover.js','./graphics/layout.js','./graphics/labels.js','./graphics/paint.js','./graphics/town.js',
   './graphics/sidewalk.js','./graphics/people.js','./graphics/projection.js','./graphics/symbols.js','./graphics/tracks.js','./graphics/street.js','./graphics/vehicles.js','./graphics/visits.js','./graphics/view.js','./graphics/worker.js',
   './io/atlas.js','./io/world.js','./ui/explore.js','./graphics/preview.js',
-  './assets/sound/morning.mp3','./assets/sound/rush.mp3','./assets/sound/harbor.mp3',
+  './assets/sound/december.mp3','./assets/sound/morning.mp3','./assets/sound/rush.mp3','./assets/sound/harbor.mp3',
   './assets/sound/street.mp3','./assets/sound/rain.mp3','./assets/sound/drive.mp3','./assets/sound/foley.wav',
   './io/score.js','./io/cues.js','./io/feedback.js','./io/session.js','./ui/app.js','./ui/pointer.js','./ui/hud.js','./ui/panels.js'
 ]
