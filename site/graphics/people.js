@@ -85,15 +85,18 @@ function backpack(c,a,bob,lens,center){
   slab(c,dir,-.318,-.117,.076,.234,.03,1.095+bob,.174,'#384a5c','#5e7181')
   c.restore()
 }
+export const heightScale=id=>1+(id%7-3)*.016
+export const strideBob=(lift,f)=>lift*lift*.038*f
+
 // Project the joints first so arms can move independently of the torso and reach a parcel.
-export function person(c,x,y,a,id,phase,rain,k,lens,shop=false,reach=0,cal,bend=0,pet){
+export function person(c,x,y,a,id,phase,rain,k,lens,shop=false,reach=0,cal,bend=0,pet,carry){
   const u=Math.cos(a),v=Math.sin(a),{sin,cos}=lens
   const wear=outfit(cal,id,shop,rain)
   const {cold,fall,mild,coat,accent,hat,short,shorts,pants,boots,swim,one}=wear
   const tone=skin[id%skin.length],walk=phase!=null,open=rain&&!wear.hood&&!bend
   const pack=!shop&&!swim&&id%5===1
   const gait=walk?Math.sin(phase):0,lift=walk?Math.cos(phase):0
-  const f=1+(id%7-3)*.016,bob=lift*lift*.038*f
+  const f=heightScale(id),bob=strideBob(lift,f)
   const point=(s,d,z)=>{
     if(bend){
       s+=bend*Math.max(0,z-.9)*.39
@@ -111,7 +114,7 @@ export function person(c,x,y,a,id,phase,rain,k,lens,shop=false,reach=0,cal,bend=
   }
   const fine=k>=44,width=.185+id%4*.009
   const body=skeleton(a,lens,width,gait,lift,bob,bend,reach,open,pet)
-  bodyShadow(c,body,wear,pack,rain,lens)
+  bodyShadow(c,body,wear,pack,rain,lens,carry?a:null)
   const collar=pet&&dog(c,pet,k,lens,f,cal?.holiday)
   // Soles and laces are always behind the ankle, even on the backward swing.
   for(const {foot,shoeAngle} of body.legs){
@@ -160,6 +163,7 @@ export function person(c,x,y,a,id,phase,rain,k,lens,shop=false,reach=0,cal,bend=
   const close=u>0?1:0
   if(pack&&v>=0)backpack(c,a,bob,lens,body.bag.p)
   arm(body.arms[1-close])
+  if(carry&&v<0)carry(c,f)
   const top=swim&&!one&&id%3!==0?tone:coat
   limb(c,waist,chest,cold||fall?.178:.146,cold?.19:.173,top)
   const left=point(.03-gait*.038,width-.077,1.397+bob)
@@ -223,6 +227,7 @@ export function person(c,x,y,a,id,phase,rain,k,lens,shop=false,reach=0,cal,bend=
     if(!shop&&mild)seg(c,...point(-.193,-.06,1.435+bob),...point(-.193,.06,1.435+bob),'#effaffbf',.023)
   }
   if(pack&&v<0)backpack(c,a,bob,lens,body.bag.p)
+  if(carry&&v>=0)carry(c,f)
   arm(body.arms[close])
   dot(c,...point(.021,0,1.502+bob),.111,'#162a4236')
   if(cold){

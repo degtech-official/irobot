@@ -16,7 +16,7 @@ import {tracks} from './tracks.js'
 import {surfaceWeather,snowbank,hazardSign} from './hazards.js'
 import {winter} from '../core/seasons.js'
 import {palette} from './scenery.js'
-import {camera,advanceFlight,project as ground,footprint,fixed} from './projection.js'
+import {queue,compose,camera,advanceFlight,project as ground,footprint,fixed} from './projection.js'
 
 const mobile=matchMedia('(pointer:coarse)')
 const floating={
@@ -62,7 +62,7 @@ export function viewport(canvas){
   const observer=new ResizeObserver(reserve)
   for(const el of [...obstacles,...overlays])observer.observe(el)
   let pal=-1,until=0,joy=0
-  const hits=[],fx=[],poses=[],districtMap=districtLayer(),handoff=visits()
+  const street=[],hits=[],fx=[],poses=[],districtMap=districtLayer(),handoff=visits()
   let bg,pending,points=[],sitesText=[],area=-1,drawnTick=-1,look='city'
   let w=1,h=1,pixel=1,rot=false,k=1,base,zoom=1,ox=0,oy=0,ceil=0,floor=0,small,tex=0
   let dirty=true,hover=null,px=-500,py=-500,tracking=0,flight=null,last=0,clock=0,leadX=0,leadY=0
@@ -71,6 +71,12 @@ export function viewport(canvas){
   let lens=camera(1)
   const project=(point,z=0)=>ground(lens,ox,oy,point,z)
   const pin=i=>project(points[i])
+  function pedestrian(p,draw){
+    const {x,y}=project(p)
+    queue(street,y,()=>{
+      at(c,x,y);draw();c.restore()
+    })
+  }
   function bound(){
     const a=rot?H:W,b=rot?W:H,cx=(w-a*k)/2,cy=(ceil+floor-b*lens.ky)/2
     ox=clamp(ox,Math.min(cx,w-38-a*k),Math.max(cx,38))
@@ -391,12 +397,17 @@ export function viewport(canvas){
       let helper
       if(r.wait){
         ring(c,x,y,Math.max(11,l*.64),red,t)
-        helper=assist(c,g,p,r.n,p.wait,k,project,lens)
+        helper=assist(c,g,p,r.n,p.wait,k,project,lens,0,k>=18?street:null)
         if(k>20)boxes.push(helper)
       }
-      at(c,x,y)
-      rover(c,r,p,p.direction+lens.turn,t,l,fast,chosen,night,lens)
-      c.restore()
+      const alpha=c.globalAlpha
+      const model=()=>{
+        at(c,x,y);c.globalAlpha=alpha
+        rover(c,r,p,p.direction+lens.turn,t,l,fast,chosen,night,lens)
+        c.restore()
+      }
+      if(k>=18)queue(street,y,model)
+      else model()
       const mid=y-l*lens.sin*.4
       const body={x,y:mid,r:Math.max(.66*l,8)}
       bodies.push(body)
@@ -405,7 +416,9 @@ export function viewport(canvas){
         const top=y-21-Math.max(0,.64*l-9)-l*lens.sin*.44
         const avoid=k>20&&Math.abs(helper.x-x)<helper.rx+16&&Math.abs(helper.y-top)<helper.ry+16
         const left=avoid?x+(helper.x>x?-1:1)*(.5*l+14):x
-        at(c,left,top+28);c.scale(.79,.79);warning(c,t);c.restore()
+        queue(k>=18?street:null,Infinity,()=>{
+          at(c,left,top+28);c.scale(.79,.79);warning(c,t);c.restore()
+        })
         register('bot',r.n,-1,left,top,16,-.65)
         const alert={x:left,y:top,r:14,hit:body.hit}
         bodies.push(alert)
@@ -493,7 +506,7 @@ export function viewport(canvas){
     districtMap(c,bg,g.area,k,pixel,rect.x,rect.y,rect.w,rect.h,!!flight,lens,look)
     if(g.slick?.length||g.driftUntil)surfaceWeather(c,g,k,t,rect)
     if(pal>=0)joy=clamp(1-(until-now)/1140,0,1)
-    city(c,g,k,rot,frame,poses,rect,!!tracking,masks,lens,ui.tool||ui.guide?null:greet)
+    city(c,g,k,rot,frame,poses,rect,!!tracking,masks,lens,ui.tool||ui.guide?null:greet,k>=18?pedestrian:null)
     if(ui.guide||ui.tool){
       c.fillStyle=ui.guide?'#ffffff49':'#1c243742'
       c.fillRect(left,top,tw,th)
@@ -510,7 +523,7 @@ export function viewport(canvas){
     sky(c,g,clock,k,w,h)
     marks.length=labels.length=boxes.length=bodies.length=0
     boxes.push(...panels)
-    handoff.people(c,g,poses,k,project,inside,now,lens,boxes)
+    handoff.people(c,g,poses,k,project,inside,now,lens,boxes,k>=18?street:null)
     const density=clamp((g.robots.length-6)/14,0,1)*clamp((1.12-k)/.82,0,1)
     const normal=stopScale(k,small)
     const z=ui.guide?Math.max(small?.71:.82,normal):stopScale(k,small,density)
@@ -521,14 +534,13 @@ export function viewport(canvas){
     stops(g,ui,t,z,density)
     if(k>=13)bots(g,ui,t,density,light>.46)
     c.globalAlpha=1
-    if(building){
-      labels.length=0
-      sitesLayer(g,t,Math.max(normal,small?.63:.74),ui.approaches)
-    }
+    if(building)labels.length=0
     bots(g,ui,t,density,light>.46,true)
+    compose(street)
+    handoff.parcels(c,poses,k,project,lens)
+    if(building)sitesLayer(g,t,Math.max(normal,small?.63:.74),ui.approaches)
     marks.push(...bodies)
     captions(c,labels,marks,w,ceil-3,floor,boxes,labelTarget)
-    handoff.parcels(c,poses,k,project,lens)
     effects(now)
     if(pal>=0)heart(now)
     over(px,py)

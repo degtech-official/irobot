@@ -86,3 +86,13 @@ export function cast(path,rings,dx,dy){
     }
   }
 }
+
+export function queue(layer,y,draw){
+  if(layer)layer.push({y,draw})
+  else draw()
+}
+export function compose(layer){
+  if(layer.length>1)layer.sort((a,b)=>a.y-b.y)
+  for(const entry of layer)entry.draw()
+  layer.length=0
+}

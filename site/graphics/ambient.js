@@ -155,7 +155,7 @@ function stepAround(p,drift){
   p.x-=w*v;p.y+=w*u
   p.angle+=Math.atan(offset*t*(1-t*t)/1.1)
 }
-function walkers(c,g,scene,t,k,near,bounds,lens,greet){
+function walkers(c,g,scene,t,k,near,bounds,lens,greet,defer){
   if(k<1.6)return
   const cal=calendar(g)
   if(cal?.beach)shore(c,scene.spots,t,k,near,lens)
@@ -182,9 +182,14 @@ function walkers(c,g,scene,t,k,near,bounds,lens,greet){
       along(loop.line,distance%loop.length,p)
       if(!near(p.x,p.y,4))continue
       if(drift)stepAround(p,drift)
+      const angle=p.angle+lens.turn
+      if(defer){
+        defer(p,()=>cyclist(c,angle,actor,distance,k,lens,cal))
+        continue
+      }
       at(c,p.x,p.y,-lens.turn)
       c.scale(1/k,1/lens.ky)
-      cyclist(c,p.angle+lens.turn,actor,distance,Math.max(3,k),lens,cal)
+      cyclist(c,angle,actor,distance,Math.max(3,k),lens,cal)
       c.restore()
     }
   }
@@ -207,10 +212,14 @@ function walkers(c,g,scene,t,k,near,bounds,lens,greet){
         follow(p,pet,lens)
         if(greet&&k>22)pet.joy=greet(actor,p,pet)
       }
+      const phase=t*TAU*speed/1.39+actor,angle=p.angle+lens.turn
+      if(defer){
+        defer(p,()=>person(c,0,0,angle,actor,phase,g.rain,k,lens,false,0,cal,0,pet))
+        continue
+      }
       at(c,p.x,p.y,-lens.turn)
       c.scale(1/k,1/lens.ky)
-      const phase=t*TAU*speed/1.39+actor
-      person(c,0,0,p.angle+lens.turn,actor,phase,g.rain,Math.max(3,k),lens,false,0,cal,0,pet)
+      person(c,0,0,angle,actor,phase,g.rain,Math.max(3,k),lens,false,0,cal,0,pet)
       c.restore()
     }
   }
@@ -310,7 +319,7 @@ export function sky(c,g,t,k,w,h){
 export function ambience(){
   const beams=[]
   let current,lanes,prev,time
-  return (c,g,k,rot,frame,poses,box,watch,masks=[],lens,greet)=>{
+  return (c,g,k,rot,frame,poses,box,watch,masks=[],lens,greet,defer)=>{
     const scene=layout(g.area)
     if(g!==current){current=g;lanes=fleet(scene);prev=frame;time=frame/HZ}
     const dt=clamp((frame-prev)/HZ*(watch?48:2.7),0,.15)
@@ -319,7 +328,7 @@ export function ambience(){
     const dim=nightfall(g)
     beams.length=0
     traffic(c,lanes,g,dt,dim>.46,k,near,poses,beams,lens)
-    if(!watch||k>=8)walkers(c,g,scene,time,k,near,box,lens,greet)
+    if(!watch||k>=8)walkers(c,g,scene,time,k,near,box,lens,greet,defer)
     weather(c,dim,g.rain,scene,k,near,lens)
     if(beams.length)headlights(c,beams,k,clamp((dim-.46)*2.65,0,1),lens,g.rain)
     typography(c,g,scene,k,rot,dim>.48,near,box,masks)

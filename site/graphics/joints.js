@@ -52,7 +52,7 @@ export function skeleton(a,lens,width,gait,lift,bob,bend,reach,open,pet){
     const shoulder=joint(.031+d*.038,s*(width-.018),1.394+bob)
     const elbow=joint(-.025+d*.14+hold*.167,s*(width+.055),1.146+hold*.054+bob)
     const wrist=joint(.065+.235*d+.233*hold,s*(width+.067-hold*.04),.962+Math.abs(d)*.064+.204*hold+bob,.092)
-    const hand=joint(.122+.274*d+.245*hold,s*(width+.052-hold*.054),.855+Math.abs(d)*.094+.278*hold+bob,.162)
+    const hand=joint(.122+.274*d+.245*hold,s*(width+.052-hold*.054),.855+Math.abs(d)*.094+.278*hold+bob,.22)
     arms.push({s,walking,shoulder,elbow,wrist,hand})
   }
   legs.sort((a,b)=>a.foot.depth-b.foot.depth)
@@ -62,13 +62,19 @@ export function skeleton(a,lens,width,gait,lift,bob,bend,reach,open,pet){
   return {arms,legs,waist,chest,head,bag,canopy}
 }
 
-export function bodyShadow(c,body,wear,pack,rain,lens){
+export function bodyShadow(c,body,wear,pack,rain,lens,parcelAngle){
   const {arms,legs,waist,chest,head,bag,canopy}=body
   const thick=wear.cold||wear.fall
   c.beginPath()
   segment(c,waist.shadow,chest.shadow,thick?.173:.145,.186)
   segment(c,chest.shadow,head.shadow,.088,wear.hat?.133:.113)
   if(pack)segment(c,waist.shadow,bag.shadow,.111,.169)
+  if(parcelAngle!=null){
+    const [x,y]=mix(arms[0].hand.shadow,arms[1].hand.shadow,.5)
+    c.save();c.translate(x,y);c.scale(1,lens.cos);c.rotate(parcelAngle)
+    c.roundRect(-.17,-.21,.34,.42,.04)
+    c.restore()
+  }
   if(canopy){
     const [x,y]=canopy.shadow
     c.moveTo(x+.505,y);c.ellipse(x,y,.505,.505*lens.cos,0,0,TAU)

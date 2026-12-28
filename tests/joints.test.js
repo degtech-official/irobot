@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {camera} from '../site/graphics/projection.js'
+import {camera,queue,compose} from '../site/graphics/projection.js'
 import {person} from '../site/graphics/people.js'
 import {skeleton,bodyShadow} from '../site/graphics/joints.js'
 import {month} from '../site/core/seasons.js'
@@ -46,5 +46,29 @@ test('Обе подошвы рисуются до брюк при любом р�
     const sole=colors.lastIndexOf('#292934'),shin=colors.indexOf('#63514d')
     assert.equal(colors.filter(v=>v==='#292934').length,2)
     assert.ok(sole>=0&&shin>sole)
+  }
+})
+
+test('При повороте коробку держат перед грудью, затылок и ближняя рука остаются видны',()=>{
+  const lens=camera(125)
+  for(let i=0;i<24;i++){
+    const colors=[]
+    const c=new Proxy({fill(){colors.push(this.fillStyle)}},{get(o,k){return o[k]??(()=>c)}})
+    person(c,0,0,i*tau/24,8,null,false,125,lens,true,1,null,0,null,()=>colors.push('box'))
+    const head=colors.lastIndexOf('#fffaf1'),parcel=colors.indexOf('box')
+    assert(parcel>0&&head>parcel)
+    assert.equal(colors.lastIndexOf('box'),parcel)
+    assert(colors.slice(parcel,head).some(x=>x==='#e6ab83'))
+  }
+})
+test('Помощник и робот перекрываются в порядке глубины, значок всегда сверху',()=>{
+  for(const near of [true,false]){
+    const stack=[],order=[]
+    queue(stack,near?11:9,()=>order.push('helper'))
+    queue(stack,Infinity,()=>order.push('alert'))
+    queue(stack,10,()=>order.push('bot'))
+    compose(stack)
+    assert.deepEqual(order,near?['bot','helper','alert']:['helper','bot','alert'])
+    assert.equal(stack.length,0)
   }
 })
