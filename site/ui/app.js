@@ -31,8 +31,8 @@ function persist(){
 }
 function mix(){fx.sync(g,ui,panel,view.k)}
 function update(force=true){
-  mix()
   if(g){ui.tracking=view.tracking;hud(g,ui,view)}
+  mix()
   if(force)repaint=true
 }
 function resetTool(){

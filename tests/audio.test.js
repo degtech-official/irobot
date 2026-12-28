@@ -59,6 +59,33 @@ test('Шум улицы зависит от масштаба, тяга проп�
   await play(90,0)
   assert(nodes.every(n=>n.stopAt))
 })
+test('Сбой одного трека не глушит другие темы и не оставляет музыку после выхода',async()=>{
+  const {ctx,nodes}=mixer(),g=create(7,1),calls=[]
+  const run=score(ctx,{},async key=>{calls.push(key);return key==='rush'?null:key})
+  const play=async g=>{run(g,{},'',1,.5,1);await Promise.resolve()}
+  await play(g);g.tick=HZ*PERIOD
+  await play(g);await play(g)
+  assert.deepEqual(calls,['morning','rush'])
+  assert(!nodes[0].stopAt)
+  await play(null);assert(nodes[0].stopAt)
+  await play(create(8,2))
+  assert.equal(nodes.at(-1).buffer,'harbor')
+  ctx.currentTime=16;await play(g);await play(g)
+  assert.deepEqual(calls,['morning','rush','harbor','rush'])
+  await play(null);assert(nodes.every(n=>n.stopAt))
+})
+test('Повторная загрузка шумов улицы и эффектов ограничена по частоте',async()=>{
+  const {ctx,nodes}=mixer(),g=create(7,1),calls=[]
+  const read=async n=>{calls.push(n);return ctx.currentTime>10?n:null}
+  const run=score(ctx,{},read),cues=instruments(ctx,{},read)
+  const play=async()=>{run(g,{},'',70,0,1);cues.prepare();await Promise.resolve()}
+  await play()
+  ctx.currentTime=9;await play()
+  assert.deepEqual(calls,['street','foley'])
+  ctx.currentTime=16;await play()
+  cues.play('click')
+  assert.deepEqual(nodes.map(n=>n.buffer),['street','foley'])
+})
 test('Серия одновременных покупок звучит один раз, важный сигнал остаётся слышен',()=>{
   const {ctx,notes}=mixer(),fx=instruments(ctx,{},async()=>null)
   fx.play('buy')

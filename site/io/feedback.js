@@ -11,7 +11,10 @@ export function audio(profile){
     const raw=fetch(new URL(name+(name==='foley'?'.wav':'.mp3'),asset))
       .then(reply=>reply.ok?reply.arrayBuffer():null)
       .then(bytes=>bytes?ctx.decodeAudioData(bytes):null).catch(()=>null)
-    if(['foley','street','drive','rain'].includes(name))samples.set(name,raw)
+    samples.set(name,raw)
+    raw.then(buffer=>{
+      if(!buffer||!['foley','street','drive','rain'].includes(name))samples.delete(name)
+    })
     return raw
   }
   function init(){

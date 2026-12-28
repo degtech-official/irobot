@@ -10,7 +10,10 @@ export function theme(g){
   return tracks[(cities[g.mode][period]+start)%3]
 }
 export const nextBar=(start,t)=>start+bar*Math.ceil(Math.max(0,t+.025-start)/bar)
+const targets=new WeakMap()
 export function slew(ctx,param,value,seconds=.074){
+  if(targets.get(param)===value)return
+  targets.set(param,value)
   param.setTargetAtTime(value,ctx.currentTime,seconds)
 }
 function fadeOut(track,t,duration){
@@ -23,7 +26,9 @@ export function score(ctx,output,read){
   const room=ctx.createBiquadFilter(),level=ctx.createGain(),beds=new Map()
   room.type='lowpass';room.frequency.value=17000
   level.connect(room);room.connect(output)
-  let current,wanted='',version=0,retry=0
+  const failed=new Map()
+  const retry=name=>ctx.currentTime>=(failed.get(name)??0)
+  let current,wanted='',version=0
   function loop(buffer,bus,t){
     const src=ctx.createBufferSource(),node=ctx.createGain()
     src.buffer=buffer;src.loop=true
@@ -34,29 +39,35 @@ export function score(ctx,output,read){
     return {source:src,gain:node.gain,t}
   }
   async function change(name){
-    if(name===wanted||ctx.currentTime<retry&&name)return
+    if(name===wanted||!retry(name))return
     wanted=name
     const request=++version
     if(!name){
       if(current)fadeOut(current,ctx.currentTime,.45)
       current=null;return
     }
+    if(name===current?.name)return
     const buffer=await read(name)
     if(request!==version)return
-    if(!buffer){wanted='';retry=ctx.currentTime+20;return}
+    if(!buffer){
+      wanted=current?.name??''
+      failed.set(name,ctx.currentTime+15)
+      return
+    }
     const now=ctx.currentTime
     const t=current?nextBar(current.t,now):now+.022
     const next=loop(buffer,level,t)
     if(current)fadeOut(current,Math.max(now,t-.22),1.2)
     next.gain.setTargetAtTime(1,t,.206)
-    current=next
+    next.name=name;current=next
   }
   async function environment(name,volume,rate=1){
     let bed=beds.get(name)
     if(!bed){
-      if(!volume)return
+      if(!volume||!retry(name))return
       bed={volume,rate};beds.set(name,bed)
       const buffer=await read(name)
+      if(!buffer)failed.set(name,ctx.currentTime+15)
       if(!buffer||!bed.volume){beds.delete(name);return}
       Object.assign(bed,loop(buffer,output,ctx.currentTime))
     }else{

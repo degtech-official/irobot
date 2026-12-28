@@ -32,10 +32,14 @@ const foley={
 }
 const gap={click:.041,spawn:.38,pickup:.33,stuck:.4,late:.32,buy:.18}
 export function instruments(ctx,out,read){
-  let bank,loading,lastPaid=-1,lastBusy=-1
+  let bank,loading,retry=0,lastPaid=-1,lastBusy=-1
   const played=new Map()
   function prepare(){
-    if(!loading)loading=read('foley').then(b=>{bank=b})
+    if(loading||bank||ctx.currentTime<retry)return
+    loading=read('foley').then(b=>{
+      bank=b;loading=null
+      if(!b)retry=ctx.currentTime+15
+    })
   }
   function note(t,[offset,hz,duration,amplitude,end],metal){
     t+=offset
