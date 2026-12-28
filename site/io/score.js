@@ -84,8 +84,10 @@ export function score(ctx,output,read){
   return (g,ui,panel,k,music,effects)=>{
     const quiet=!g||ui.paused||ui.guide||ui.coach||ui.plan||ui.tool||panel
     const atRest=panel==='end'||panel==='upgrade'
-    change(g&&music?theme(g):'')
-    slew(ctx,level.gain,music*(atRest?.19:quiet?.42:1),.18)
+    const part=g?theme(g):''
+    // Mute the current loop in place. Never load a subsequent part while muted.
+    if(music||part!==wanted)change(music?part:'')
+    slew(ctx,level.gain,music*(atRest?.19:quiet?.42:1),music?.13:.028)
     slew(ctx,room.frequency,quiet?1850:16500,.21)
     const close=Math.min(1,Math.max(0,(k-6)/52))
     const world=g&&!atRest?effects*(quiet?.25:1):0

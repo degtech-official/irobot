@@ -59,6 +59,26 @@ test('Шум улицы зависит от масштаба, тяга проп�
   await play(90,0)
   assert(nodes.every(n=>n.stopAt))
 })
+test('При нулевой громкости сохраняется текущий такт, новые части ждут включения звука',async()=>{
+  const {ctx,nodes}=mixer(),g=create(21,1)
+  const calls=[]
+  const run=score(ctx,{},async key=>{calls.push(key);return key})
+  const volume=async n=>{ctx.currentTime+=.4;run(g,{},'',1,n,1);await Promise.resolve()}
+  await volume(0)
+  assert.equal(nodes.length,0)
+  for(const n of [.5,0,.7,0,1,0])await volume(n)
+  assert.deepEqual(calls,['morning'])
+  assert.equal(nodes.length,1)
+  assert(!nodes[0].stopAt)
+  g.tick=HZ*PERIOD
+  await volume(0)
+  assert(nodes[0].stopAt)
+  assert.equal(nodes.length,1)
+  await volume(.7)
+  assert.deepEqual(calls,['morning','rush'])
+  run(null,{},'',1,0,0)
+  assert(nodes.every(n=>n.stopAt))
+})
 test('Сбой одного трека не глушит другие темы и не оставляет музыку после выхода',async()=>{
   const {ctx,nodes}=mixer(),g=create(7,1),calls=[]
   const run=score(ctx,{},async key=>{calls.push(key);return key==='rush'?null:key})
