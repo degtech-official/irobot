@@ -1,4 +1,5 @@
 import {at,dot,box,seg,gradient,TAU} from './paint.js'
+import {axis,slab} from './projection.js'
 
 const clothes=['#507d74','#79a654','#b74e40','#8895a4','#4074bb','#dfa342','#237d96','#bb4468','#77695d','#414959','#724e87','#328562']
 const hair=['#382722','#774326','#c97933','#452d24','#b87240','#251e21','#33231f','#ecbb73','#302521','#dad6ca','#42291f','#73472e']
@@ -68,13 +69,17 @@ function head(c,p,a,id,tone,shop,fine,lens){
     const glow=c.createRadialGradient(-.04,-.026,0,-.015,0,.12)
     glow.addColorStop(0,'#ffffff29');glow.addColorStop(1,'#2914110a')
     dot(c,-.013,0,.11,glow)
-    if(shop)dot(c,-.016,0,.016,'#da512a')
+    if(shop){
+      seg(c,.096,0,-.091,0,'#705a3f19',.004)
+      seg(c,-.067,-.076,-.073,.076,'#705a3f19',.004)
+      dot(c,-.016,0,.016,'#da512a')
+    }
     else if(cut!==1)seg(c,.044,-.049,-.018,-.062,'#ffffff13',.012)
   }
   c.restore()
 }
 function umbrella(c,x,y,id,a,cos){
-  at(c,x,y,a);c.scale(1,cos)
+  at(c,x,y);c.scale(1,cos);c.rotate(a)
   const color=clothes[(id+3)%clothes.length]
   dot(c,0,0,.505,color,'#233a4a4b',.012)
   for(let i=0;i<8;i++){
@@ -87,6 +92,14 @@ function umbrella(c,x,y,id,a,cos){
   c.restore()
 }
 
+function backpack(c,a,bob,lens){
+  const dir=axis(a,lens.slope)
+  c.save()
+  c.scale(1,lens.cos);c.rotate(a)
+  slab(c,dir,-.287,-.151,.189,.302,.062,1.038+bob,.406,'#293746','#435669','#1e3341',.009)
+  slab(c,dir,-.318,-.117,.076,.234,.03,1.095+bob,.174,'#384a5c','#5e7181')
+  c.restore()
+}
 // Project the joints first so arms can move independently of the torso and reach a parcel.
 export function person(c,x,y,a,id,phase,rain,k,lens,shop=false,reach=0){
   const u=Math.cos(a),v=Math.sin(a),{sin,cos}=lens
@@ -103,22 +116,27 @@ export function person(c,x,y,a,id,phase,rain,k,lens,shop=false,reach=0){
     c.restore();return
   }
   const fine=k>=44,legs=[],width=.185+id%4*.009
-  const shadow='#23353e3d'
-  const length=.32
+  const short=!rain&&!shop&&id%3===0,pack=!shop&&id%5===1
+  const shade=(s,d,z)=>[s*u-v*d+.235*z,(s*v+u*d+.32*z)*cos]
+  const length=.32,hipShadow=shade(0,0,.9),shoulderShadow=shade(.04,0,1.41)
   c.beginPath()
-  stroke(c,[.234,.29*cos],[.35,.46*cos],.145,.187)
-  stroke(c,[.375,.49*cos],[.411,.554*cos],.09,.109)
+  stroke(c,hipShadow,shoulderShadow,.144,.186)
+  stroke(c,shoulderShadow,shade(.061,0,1.67),.097,.12)
+  if(rain){
+    const p=shade(.085,.027,1.91)
+    c.moveTo(p[0]+.505,p[1]);c.ellipse(...p,.505,.505*cos,0,0,TAU)
+  }
   for(const s of [-1,1]){
     const d=s*gait,bend=Math.max(0,lift*s)
     const hip=point(.018*d,.087*s,.89+bob)
     const knee=point(.175*d+.09*bend,.088*s,.46+.09*bend+bob)
     const foot=point(length*d-.05*bend,.096*s,.066+.129*bend)
     legs.push({hip,knee,foot,s})
-    const q=point(.113+.18*d,s*.23,0)
-    stroke(c,foot,[.234,.29*cos],.047,.063)
-    stroke(c,[.35,.46*cos],[q[0]+.236,q[1]+.305*cos],.072,.048)
+    const q=shade(.112-.264*d+.227*reach,s*.23,.865+reach*.264)
+    stroke(c,shade(length*d-.05*bend,.096*s,.066+.129*bend),hipShadow,.046,.078)
+    stroke(c,shade(.04,width*s,1.39),q,.077,.045)
   }
-  c.fillStyle=shadow;c.fill()
+  c.fillStyle=rain?'#23353e21':'#23353e38';c.fill()
   for(const {foot,s} of legs)shoe(c,foot,a+s*.065,id,fine,cos)
   legs.sort((a,b)=>a.foot[1]-b.foot[1])
   for(const {hip,knee,foot} of legs){
@@ -134,15 +152,25 @@ export function person(c,x,y,a,id,phase,rain,k,lens,shop=false,reach=0){
     const wrist=point(.065+.235*d+.233*hold,s*(width+.067-hold*.04),.962+Math.abs(d)*.064+.204*hold+bob)
     const hand=point(.122+.274*d+.245*hold,s*(width+.052-hold*.054),.855+Math.abs(d)*.094+.278*hold+bob)
     limb(c,wrist,hand,.038,.045,tone)
-    limb(c,shoulder,elbow,.083,.061,coat)
-    limb(c,elbow,wrist,.062,.047,coat)
+    const cloth=short?tone:coat
+    limb(c,shoulder,elbow,.083,.059,cloth)
+    limb(c,elbow,wrist,.06,.044,cloth)
+    if(short){
+      const cuff=shoulder.map((v,i)=>v*.43+elbow[i]*.57)
+      limb(c,shoulder,cuff,.087,.07,coat)
+    }
     if(fine){
-      limb(c,elbow,wrist,.062,.047,'#16233b18')
-      limb(c,shoulder,elbow,.074,.059,'#ffffff09')
-      dot(c,...wrist,.046,'#13242f21')
+      limb(c,elbow,wrist,.06,.044,'#16233b16')
+      limb(c,shoulder,elbow,.074,.059,'#ffffff0d')
+      if(!short)dot(c,...wrist,.045,'#13242f21')
+      else if(s<0&&id%2){
+        seg(c,wrist[0]-.038*v,wrist[1]+.038*u*cos,wrist[0]+.038*v,wrist[1]-.038*u*cos,'#343c47',.021)
+        dot(c,...wrist,.024,'#252d36','#626f7b',.005)
+      }
     }
   }
   const close=u>0?1:-1
+  if(pack&&v>=0)backpack(c,a,bob,lens)
   arm(-close)
   limb(c,waist,chest,.146,.173,coat)
   const left=point(.03-gait*.038,width-.077,1.397+bob)
@@ -152,17 +180,16 @@ export function person(c,x,y,a,id,phase,rain,k,lens,shop=false,reach=0){
     const gloss=gradient(c,chest[0]-.153,chest[1]-.14,waist[0]+.127,waist[1]+.163,'#ffffff36','#132a432b')
     limb(c,chest,waist,.172,.145,gloss)
     if(v>.18&&sin>.12){
-      seg(c,...point(.187,0,1.334+bob),...point(.161,0,1+bob),'#2742574b',.012)
-      if(shop)seg(c,...point(.184,-.065,1.28+bob),...point(.184,-.105,1.28+bob),'#fff7e2',.034)
+      if(!short)seg(c,...point(.187,0,1.334+bob),...point(.161,0,1+bob),'#27344752',.012)
+      if(shop)seg(c,...point(.184,-.054,1.289+bob),...point(.184,-.112,1.289+bob),'#fff7e2',.036)
+    }
+    if(pack)for(const d of [-1,1]){
+      const strap=point(0,.141*d,1.467+bob)
+      seg(c,...point(-.156,.116*d,1.34+bob),...strap,'#2a3644',.042)
+      seg(c,...strap,...point(.131,.114*d,1.218+bob),'#354352',.037)
     }
   }
-  if(!shop&&id%5===1){
-    const bag=point(-.164,0,1.238+bob)
-    at(c,...bag,a)
-    box(c,-.112,-.148,.211,.296,.074,'#33414b','#202f3d',.014)
-    box(c,-.1,-.124,.077,.248,.033,'#45515b')
-    c.restore()
-  }
+  if(pack&&v<0)backpack(c,a,bob,lens)
   arm(close)
   dot(c,...point(.021,0,1.502+bob),.111,'#162a4236')
   head(c,point(.047,0,1.591+bob),a,id,tone,shop,fine,lens)
