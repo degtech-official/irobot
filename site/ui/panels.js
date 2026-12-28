@@ -1,7 +1,8 @@
+import {calendar,slickRate} from '../core/seasons.js'
 import {slot} from '../io/session.js'
 import {city,areas,areaName,menus,diners} from '../core/city.js'
 import {plain,trace} from '../core/map.js'
-import {HZ,missions,days,linesAllowed,fleetAllowed,forecast,perks,TIME_SCALE,secondsAt1x,RESCUE,PERIOD} from '../core/shifts.js'
+import {HZ,missions,days,linesAllowed,fleetAllowed,forecast,perks,TIME_SCALE,secondsAt1x,rescueTime,PERIOD} from '../core/shifts.js'
 import {turboCount,canAdd,lineup,eta,num,won,SLOTS,PRICE,PAY,lossLimit,fee,canKeep} from '../core/game.js'
 
 const nf=new Intl.NumberFormat('ru-RU')
@@ -21,8 +22,33 @@ export const title=g=>g.mode?missions[g.mode].title:'Бесконечный ре
 export const waveIndex=g=>Math.min(2,Math.floor(g.tick/(HZ*PERIOD)))
 export const goal=n=>missions[n].target+' из '+missions[n].total+' за '+days(n)+(days(n)===1?' день':' дня')
 export const plural=(n,a,b,c)=>n%100>=11&&n%100<=14?c:n%10===1?a:n%10>=2&&n%10<=4?b:c
-const tally=n=>n+' '+plural(n,'заказ','заказа','заказов')
+export const tally=n=>n+' '+plural(n,'заказ','заказа','заказов')
 export const modeNames={pickup:'За заказом',drop:'Везёт заказ',return:'На базу',idle:'Свободен',charge:'Зарядка'}
+export const seasonIcon=cal=>cal.holiday?'fir':cal.season
+export function dayTitle(g,brief=false){
+  const cal=calendar(g)
+  if(!cal)return days(g.mode)===1?'Смена':'День '+g.day+(g.mode?' из '+days(g.mode):'')
+  const name=brief&&cal.name.length>4?cal.name.slice(0,3):cal.name
+  return name+' · '+g.day+(g.mode?'/'+days(g.mode):'')
+}
+export function seasonTip(cal,grip){
+  if(cal.holiday)return 'Лёд и сугробы. На доставку вдвое больше времени.'
+  if(cal.season==='summer')return 'На базах зарядка на 25% быстрее.'
+  if(cal.season==='autumn')return cal.rain?grip?'Дождь. Вездеход сохраняет скорость.':'Дождь. Вне линии скорость ниже на 15%.':'Ремонт тротуара. Роботы поедут в объезд.'
+  if(cal.season==='winter')return 'На доставку вдвое больше времени. Прохожие помогают быстрее.'
+  return 'Лужи замедляют роботов. К маю тротуары высыхают быстрее.'
+}
+function outlook(g,cal){
+  if(!cal)return ''
+  const snow=cal.season==='winter',wet=cal.season==='spring'
+  const warning=(alert,end)=>alert+' · ещё '+Math.ceil(secondsAt1x(end-g.tick))+' с'
+  const rate=Math.round((1-slickRate(g))*100)
+  const detail=snow?'Лёд снижает скорость на '+rate+'%. Сугробы приходится объезжать. Прохожий поможет через '+rescueTime(g)*TIME_SCALE+' с.':
+    wet?'В лужах скорость ниже на '+rate+'%. Ближе к маю лужи высыхают быстрее.':seasonTip(cal,g.perks.grip)
+  return row(seasonIcon(cal),cal.name+(cal.holiday?' · С Новым годом!':''),detail,cal.season)+
+    (g.slickUntil?pair(warning(snow?'Гололёд':'Лужи',g.slickUntil),'−'+rate+'%'):'')+
+    (g.driftUntil?pair(warning('Сугроб',g.driftUntil),'Объезд'):'')
+}
 const action=(a,text,n='',cls='')=>'<button data-a="'+a+'" data-v="'+n+'" class="'+cls+'">'+text+'</button>'
 const call=(a,text,n='')=>action(a,text+icon('arrow'),n,'primary')
 const pair=(a,b)=>'<div class="pair"><span>'+a+'</span><b>'+b+'</b></div>'
@@ -69,13 +95,13 @@ export function chooser(profile){
     body='<div class="tracks">'+missions.slice(1).map(({title},i)=>{
       const j=i+1,done=profile.won[j],played=profile.runs[j]
       return '<button data-a="stage" data-v="'+j+'" aria-pressed="'+(j===n)+'" class="'+(done?'complete':played?'ongoing':'')+'" aria-label="Миссия '+j+' · '+title+(done?' · Пройдена':played?' · В процессе':'')+'">'+j+(done?icon('check'):'')+'</button>'
-    }).join('')+'</div><h1>'+missions[n].title+'</h1><div class="place">'+icon('pin')+place(missions[n])+'</div>'
+    }).join('')+'</div><h1>'+missions[n].title+'</h1><div class="place">'+icon(n===5?'winter':'pin')+place(missions[n])+'</div>'
   }else{
     body='<div class="record">'+icon('cup')+'Рекорд по доставкам · '+profile.records[a]+'</div><h1>Бесконечный режим</h1><div class="areas">'+
       areas.map((d,i)=>'<button data-a="area" data-v="'+i+'" aria-pressed="'+(a===i)+'">'+d.city+'</button>').join('')+'</div>'+
       (local?'<button class="last-place" data-a="area" data-v="'+local.id+'" aria-pressed="'+(a===local.id)+'">'+icon('pin')+'<span>'+[local.name,local.city].filter(Boolean).join(' · ')+'</span>'+icon('check')+'</button>':'')
   }
-  const status=run?'День '+run.day+' · Доставлено '+run.done+' · '+money(run.cash):
+  const status=run?dayTitle(run)+' · Доставлено '+run.done+' · '+money(run.cash):
     n?'Доставить '+goal(n)+(profile.won[n]?' <span class="score" aria-label="Результат '+profile.won[n]+'">'+'★'.repeat(medals(n,profile.won[n]))+'</span>':''):(a>=areas.length?'До 8-й жалобы':areaName(areas[a])+' · до 8-й жалобы')
   return {body:body+'<p class="goal">'+status+'</p>',run}
 }
@@ -83,7 +109,8 @@ export function info(g,profile){
   const here=()=>city(g)
   const lines=linesAllowed(g||profile),fleet=fleetAllowed(g||profile)
   const name=i=>here().points[i].name
-  const where=r=>modeNames[r.mode]+(r.order?' · '+name(r.goal):'')
+  const where=r=>r.wait?'Прохожий поможет через '+Math.ceil(secondsAt1x(r.wait))+' с':
+    modeNames[r.mode]+(r.order?' · '+name(r.goal):'')+(g.slick?.includes(r.edge)?(calendar(g)?.season==='winter'?' · Гололёд':' · Лужи'):'')
   const listing=r=>action(r.wait?'rescue':'robot',glyph(r.wait?'hand':'bot',r.wait?'red':r.boost?'green':'dark')+
     text(num(r.n)+(r.wait?' · Помочь!':''),where(r))+'<strong>'+Math.round(r.battery)+'%</strong>'+icon('next'),r.n,'row')
   const bill=o=>{
@@ -98,22 +125,25 @@ export function info(g,profile){
     const mission=missions[g.mode],total=mission?.total
     return '<div class="total"><b>'+g.done+'</b><span>'+(g.mode?' из '+total:' '+plural(g.done,'доставка','доставки','доставок'))+'</span></div>'+
       (g.mode?pair('План',mission.target):pair('Дней',g.day))+pair('Время в игре',duration(secondsAt1x(g.time)))+pair('Лучшая серия',g.longest)+(lines?pair('На линии сэкономлено',savedTime(g)):'')+
-      pair('Помощь роботам',g.rescues)+pair('Ускорения турбо',g.turbos)+
+      pair('Ваша помощь',g.rescues)+(g.strangers?pair('Помощь прохожих',g.strangers):'')+pair('Ускорения турбо',g.turbos)+
       pair('Срочные заказы',g.stars)+pair('Опоздания / отказы',g.late+' / '+g.refused)
   }
   return {
     help(){
+      const today=g??{mode:profile.mode,day:1,perks:{}},cal=calendar(today)
       return ['Как играть',
         (lines?row('route','Проложите линию','Потяните от базы к ресторану или выберите «Линия» и две точки. На красном участке все едут в 2,6 раза быстрее. Переносите его бесплатно.','red'):'')+
         row('turbo','Ускорьте доставку','Коснитесь жёлтого дома, чтобы дать роботу турбо до вручения. У заказов со звездой короче срок и двойная оплата. Новый заряд за '+(g?.perks.cell?3:4)+' доставки.','gold')+
-        row('hand','Выручите робота','Застрял у бордюра? Нажмите на него сразу. Прохожий поможет через '+RESCUE*TIME_SCALE+' секунд.')+
+        row('hand','Выручите робота','Застрял у бордюра? Нажмите на него сразу. Прохожий поможет через '+rescueTime(today)*TIME_SCALE+' с.')+
         (fleet?row('flash','Расширяйте сеть','После рейса робот возвращается на зарядку. На одной базе четыре места. В парке можно переводить роботов между базами.','purple'):'')+
+        (!today.mode?row('summer','Один день — один месяц','Старт в июне. Каждые три дня меняется сезон. Летом зарядка быстрее, осенью идут дожди, зимой бывают заносы, а весной тает снег.','summer'):'')+
+        (cal?.season==='winter'?row('winter','Снежные улицы','Сроки удвоены. Голубые участки скользкие, а красный знак закрывает путь. Робот сам найдёт объезд.','winter'):'')+
         notice('За смену идут три волны заказов. В миссиях выполните план, в режиме ∞ играйте до восьмой жалобы. Опоздание или отказ стоит одной жалобы.')+
         '<details><summary>Клавиши и карта</summary><p>Пробел — пауза. 1, 2, 4 — скорость. S — помощь, W — турбо, M — звук. '+(lines?'Q — линия. ':'')+(fleet?'R — робот, B — база. ':'')+'Esc — отмена. Колесо и щипок меняют масштаб. Нажмите на робота, чтобы сопровождать его в замедленном режиме. Ещё одно нажатие откроет карточку. Вернуться к району можно крестиком или клавишей F. Время на карточках указано для скорости 1×.</p><p>Выберите «Свой район» на главном экране и укажите точку на карте. Для нового участка нужен интернет. Карта, смена и рекорд сохраняются в этом браузере.</p><p>По данным <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>. Часть дворовых тротуаров смоделирована. Рестораны, заказы и ремонты вымышлены. <a href="https://github.com/degtech-official/irobot/tree/main/site/atlas" target="_blank" rel="noopener">Данные карт, ODbL 1.0</a></p></details>'+
         call('close',g?'К игре':'Понятно')]
     },
     menu(){
-      return ['Пауза',sub(place(g))+pair(title(g),'День '+g.day)+
+      return ['Пауза',sub(place(g))+pair(title(g),dayTitle(g))+
         '<div class="menu">'+action('objective',icon('flag')+'План смены')+action('orders',icon('parcel')+'Заказы')+
         action('help',icon('question')+'Как играть')+action('sound',icon(profile.sound?'sound':'quiet')+(profile.sound?'Звук включён':'Звук выключен'))+
         action('screen',icon(document.fullscreenElement?'shrink':'screen')+(document.fullscreenElement?'В окне':'На весь экран'))+action('reset',icon('retry')+'Начать заново')+
@@ -123,13 +153,15 @@ export function info(g,profile){
       return ['Начать заново?','<p>Текущая партия в этом режиме заменится новой. Рекорды и другие партии сохранятся.</p>'+call('restart','Начать заново')+action('close','Отмена','','plain')]
     },
     objective(){
-      const plan=g.mode?missions[g.mode].tip+' До срыва плана осталось '+(lossLimit(g)-g.lost)+' '+plural(lossLimit(g)-g.lost,'жалоба','жалобы','жалоб')+'.':'Собирайте парк заранее. После седьмого дня заказов становится на 35% больше каждый день.'
+      const cal=calendar(g)
+      const plan=g.mode?missions[g.mode].tip+' До срыва плана осталось '+(lossLimit(g)-g.lost)+' '+plural(lossLimit(g)-g.lost,'жалоба','жалобы','жалоб')+'.':'Одна смена — один месяц. Каждый сезон длится три дня. Собирайте парк заранее, спрос растёт весь год.'+(cal.season==='winter'?' Зимой сроки удвоены.':'')
       const current=waveIndex(g)
       return [title(g),sub(place(g))+pair(g.mode?'План · '+goal(g.mode):'Доставлено',g.done)+
         pair('Жалобы',g.lost+' / '+lossLimit(g))+notice(plan)+
         sub('Заказы из самой загруженной кухни')+g.waves.map(({from,n,peak},i)=>'<div class="period '+(i===current?'now':'')+'"><span>'+['Утро','День','Вечер'][i]+'</span><b>'+shopName(from)+'</b><span>'+peak+' из '+n+'</span></div>').join('')+
-        (g.rain?row('rain','Дождь',g.perks.grip?'Новые колёса держат скорость.':'Вне линии скорость ниже на 15%.'):'')+
-        (g.closed>=0?row('cone','Ремонт тротуара','Роботы объедут перекрытие.','gold'):'')+
+        outlook(g,cal)+
+        (!cal&&g.rain?row('rain','Дождь',g.perks.grip?'Новые колёса держат скорость.':'Вне линии скорость ниже на 15%.'):'')+
+        (!cal&&g.closed>=0?row('cone','Ремонт тротуара','Роботы объедут перекрытие.','gold'):'')+
         (g.day>1?sub('Улучшения')+Object.entries(g.perks).filter(([,n])=>n).map(([k,n])=>pair(perks[k][1],'×'+n)).join(''):'')+
         call('close','К игре')]
     },
@@ -196,10 +228,11 @@ export function info(g,profile){
     upgrade(){
       const f=forecast(g.mode,g.day+1,g.area)
       const plus=f.kitchens>g.diners.length
+      const weather=f.cal?seasonTip(f.cal,g.perks.grip):[f.rain?'Дождь.':'',f.closed!==-1?'Ремонт тротуара.':''].filter(Boolean).join(' ')
       return ['День '+g.day+' завершён',sub(place(g))+
         '<div class="summary">'+text(g.done-g.last.done+' / '+g.jobs.length,'доставлено')+
         text('+'+money(g.earned-g.last.earned),'за смену')+text(g.lost-g.last.lost,'жалоб')+'</div>'+
-        notice('Завтра '+tally(f.count)+(f.rain?', дождь':'')+(f.closed!==-1?(f.rain?' и ремонт тротуара':', ремонт тротуара'):'')+'. '+(plus?'Откроется «'+menus[f.kitchens-1]+'».':'') )+
+        notice('<b>'+(f.cal?f.cal.name:'Завтра')+' · '+tally(f.count)+'</b><br>'+weather+(plus?' Откроется «'+menus[f.kitchens-1]+'».':''))+
         '<h3>Выберите улучшение</h3><div class="picks">'+g.cards.map(k=>{
           const [i,h,body]=perks[k]
           return action('perk',glyph(i,['motor','cell'].includes(k)?'gold':['charge','range'].includes(k)?'purple':'green')+text(h,body)+icon('next'),k,'pick')

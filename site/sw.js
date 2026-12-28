@@ -2,7 +2,7 @@ const BUILD='0.6.3'
 const CACHE='irobot-'+BUILD
 const files=[
   './','./index.html','./style.css','./ui/hud.css','./ui/panels.css','./ui/explore.css',
-  './assets/icon.svg','./assets/wordmark.svg','./assets/rover.webp','./assets/GolosText.ttf','./assets/streets.svg',
+  './assets/icon.svg','./assets/wordmark.svg','./assets/rover.webp','./assets/GolosText.ttf','./assets/streets.svg','./assets/garland.svg',
   './atlas/primorsky.js','./atlas/kurchatov.js','./atlas/walks.js','./atlas/arbat.js','./atlas/vladivostok.js','./atlas/novosibirsk.js','./atlas/campaign.js',
   './geo/tiles.js','./geo/geometry.js','./geo/stitch.js','./geo/land.js','./geo/sidewalks.js','./geo/places.js','./geo/plan.js','./geo/district.js','./geo/worker.js',
   './core/city.js','./core/seasons.js','./core/weather.js','./core/shifts.js','./core/map.js','./core/game.js',

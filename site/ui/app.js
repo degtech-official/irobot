@@ -166,6 +166,10 @@ function events(now){
       if(ui.coach===e.kind)ui.coach=''
     }
     if(e.kind==='combo'){flash('#combo');toast('Серия '+e.value+'  ·  +100 ₽',1580)}
+    if(!ui.seen[e.kind]&&['ice','drift','puddle'].includes(e.kind)){
+      const message={ice:'Гололёд · голубые участки замедляют роботов',drift:'Сугроб · роботы нашли объезд',puddle:'Оттепель · в лужах роботы едут медленнее'}
+      toast(message[e.kind],2800);ui.seen[e.kind]=true
+    }
     if(e.kind==='expiry')toast('Время второй линии истекло')
     if(e.kind==='keep'){flash('#cash');flash('.reserve','ready')}
     if(e.kind==='buy'&&full(g)){flash('.reserve','ready');toast('Парк укомплектован · доступна вторая линия',3200)}

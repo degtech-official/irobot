@@ -1,7 +1,8 @@
 import {city,areaName,sites} from '../core/city.js'
-import {missions,days,HZ,PERIOD,TIME_SCALE,secondsAt1x,fleetAllowed,linesAllowed} from '../core/shifts.js'
+import {calendar} from '../core/seasons.js'
+import {missions,HZ,PERIOD,TIME_SCALE,secondsAt1x,fleetAllowed,linesAllowed} from '../core/shifts.js'
 import {PRICE,COST,SLOTS,limit,turboCount,lossLimit,fee,full} from '../core/game.js'
-import {pad,money,icon,shopName,waveIndex,plural,modeNames,savedTime} from './panels.js'
+import {pad,money,icon,shopName,waveIndex,plural,modeNames,savedTime,dayTitle,seasonIcon,seasonTip,tally} from './panels.js'
 
 export const $=s=>document.querySelector(s)
 const all=s=>document.querySelectorAll(s)
@@ -87,13 +88,17 @@ function hint(g,ui){
   if(ui.guide)return ['guide','От базы до лапшичной · 1 км<small>Проведите линию или нажмите на оба значка</small>']
   if(ui.plan){
     if(g.mode===3)return ['plan','Час пик · '+g.bases.length+' '+plural(g.bases.length,'база','базы','баз')+' · '+g.robots.length+' '+plural(g.robots.length,'робот','робота','роботов')+'<small>До старта расставьте базы и купите роботов</small>']
-    return ['plan','День '+g.day+' · '+g.jobs.length+' '+plural(g.jobs.length,'заказ','заказа','заказов')+'<small>Можно открыть базы и перенести линию</small>']
+    const cal=calendar(g)
+    const title=cal?.holiday?'С Новым годом!':cal?.name??'День '+g.day
+    const tip=g.mode===5&&g.day===1?'До старта откройте базы и купите роботов. Сроки удвоены.':cal?seasonTip(cal,g.perks.grip):'Можно открыть базы и перенести линию'
+    return ['plan',title+' · '+tally(g.jobs.length)+'<small>'+tip+'</small>']
   }
   if(ui.coach==='help')return ['coach','Робот <b>застрял</b> на бордюре<small>Нажмите «Помочь» или на самого робота</small>']
   if(ui.coach==='turbo')return ['coach','Срочный заказ · нужно <b>турбо</b><small>Нажмите на жёлтый дом со звездой</small>']
   if(ui.paused)return ['pause','Пауза<small>'+(fleetAllowed(g)?'Можно менять линию и управлять парком':linesAllowed(g)?'Можно перенести линию или включить турбо':'Можно помочь роботу или включить турбо')+'</small>']
   const sec=g.tick/HZ,w=waveIndex(g)
   if(g.mode===2&&w&&sec-w*PERIOD<9&&![g.from,g.to].includes(g.waves[w].from))return ['wave'+w,'Новая кухня · '+shopName(g.waves[w].from)+'<small>Нажмите на базу и на новую кухню</small>']
+  if(!g.mode&&g.day===1&&sec<3)return ['june','Июнь · один день за месяц<small>Летом роботы заряжаются на 25% быстрее</small>']
   if(g.mode!==1)return []
   if(!ui.seen.help&&sec<2)return ['go','Курьеры забирают заказы сами<small>Следите за роботами и берегите турбо для звёзд</small>']
   if(!g.turbos&&turboCount(g)&&g.orders.some(o=>o.star&&!o.boost))return ['boost','Дайте турбо заказу <b>со звездой</b><small>Коснитесь жёлтого дома на карте</small>']
@@ -104,7 +109,13 @@ export function hud(g,ui,view){
   const seconds=g.tick/HZ,m=missions[g.mode],w=waveIndex(g),station=g.waves[w],prefix=g.mode?'Миссия '+g.mode:'∞'
   const minutes=480+Math.min(839,Math.floor(seconds*840/(g.span||3*PERIOD)))
   set('#time',pad(Math.floor(minutes/60))+':'+pad(minutes%60))
-  set('#day',days(g.mode)===1?'Смена':'День '+g.day+(g.mode?' из '+days(g.mode):''))
+  const cal=calendar(g),field=$('#playfield')
+  const theme=cal?seasonIcon(cal):''
+  if(field.dataset.season!==theme){
+    field.dataset.season=theme
+    $('#stats [data-a=orders] use').setAttribute('href',cal?.holiday?'#gift':'#parcel')
+  }
+  set('#day',dayTitle(g,innerWidth<550))
   set('#cash',money(g.cash));set('#done',g.done)
   set('#target',m?g.done>=m.target?' ✓':' / '+m.target:'')
   $('#target').classList.toggle('met',!!m&&g.done>=m.target)
@@ -114,9 +125,11 @@ export function hud(g,ui,view){
   $('#lost').classList.toggle('warn',g.lost+1>=lossLimit(g))
   $('#level').classList.toggle('endless',!g.mode)
   const map=city(g)
-  const place=g.mode&&innerWidth>=1040?map.city+' · '+map.name:g.mode===4?map.city:areaName(map)
+  const place=g.mode&&innerWidth>=1040?map.city+' · '+map.name:g.mode===4||g.mode===5?map.city:areaName(map)
   set('#level',prefix);set('#place',place)
-  html('#weather',(g.rain?icon('rain'):'')+(g.closed>=0?icon('cone'):''))
+  const weather=(g.rain?icon('rain'):'')+(g.closed>=0&&!g.driftUntil?icon('cone'):'')
+  html('#weather',(theme?icon(theme):'')+weather+(cal?'<span>'+dayTitle(g)+'</span>':''))
+  $('.mission').title=cal?dayTitle(g)+' · '+seasonTip(cal,g.perks.grip):'План смены'
   const left=Math.ceil(secondsAt1x((w+1)*PERIOD*HZ-g.tick)),next=g.waves[w+1]
   const announce=next&&next.from!==station.from&&left<=6*TIME_SCALE
   set('#busy',announce?'→ '+shopName(next.from):shopName(station.from))
@@ -161,11 +174,12 @@ export function hud(g,ui,view){
   if(view.tracking){
     const r=g.robots[view.tracking-1]
     const destination=city(g).points[r.goal].name
-    const action=r.wait?'Нужна помощь':modeNames[r.mode]
+    const action=r.wait?'Помощь через '+Math.ceil(secondsAt1x(r.wait))+' с':
+      g.slick?.includes(r.edge)?cal?.season==='winter'?'Гололёд':'Лужи':modeNames[r.mode]
     set('#follow b','№'+String(r.n).padStart(3,'0')+' · '+action+' · '+Math.round(r.battery)+'%')
     const left=view.metres(g,r)
     set('#follow small',destination+(left>0?' · '+Math.ceil(left)+' м':''))
   }
-  $('#elapsed').style.transform='scaleX('+Math.min(1,seconds/78)+')'
+  $('#elapsed').style.transform='scaleX('+Math.min(1,seconds/(g.span||3*PERIOD))+')'
   controls(g,ui)
 }

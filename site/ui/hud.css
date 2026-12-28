@@ -35,9 +35,21 @@ nav button{background:#f2f3f5;box-shadow:none;width:42px;height:42px}
 #level{font-weight:790}
 .mission:has(#level.endless) #level{font-size:22px;line-height:1}
 #place{border-left:1px solid #d7d9de;color:var(--grey);padding-left:10px}
-#weather{display:flex;gap:6px}
+#weather{display:flex;gap:5px;align-items:center}
+#weather span{display:none}
+#day{white-space:nowrap}
 #weather:empty,#soon:empty{display:none}
 #weather svg{color:#39648e}
+[data-season=summer] #weather svg:first-child{color:#ca8309}
+[data-season=autumn] #weather svg:first-child{color:#b85b1b}
+[data-season=spring] #weather svg:first-child{color:#bd4a71}
+[data-season=winter] #weather svg:first-child,#briefing .place svg:has([href="#winter"]){color:#0875a5}
+[data-season=fir] header:after{content:'';position:absolute;inset:calc(100% - 1px) 0 auto;height:13px;background:url(../assets/garland.svg) center top / 160px 13px repeat-x;pointer-events:none}
+[data-season=fir] #stats [data-a=orders] svg{color:#d61c34}
+[data-season=fir] #dock{background:linear-gradient(105deg,#07372f,#102d30 47%,#0a3b31)}
+[data-season=fir] #hint:has(.start-day){background:linear-gradient(115deg,#07372f,#155247);color:#fff}
+[data-season=fir] #hint:has(.start-day) small{color:#d1f6e6}
+[data-season=fir] #hint:has(.start-day) button{box-shadow:0 0 0 1px #ffffff38}
 #wave{margin-right:auto}
 #wave.soon{background:var(--ink);color:#fff}
 #wave.soon #soon,#wave.soon svg{color:#ffb574}
@@ -168,6 +180,8 @@ nav button{background:#f2f3f5;box-shadow:none;width:42px;height:42px}
   #strip{top:calc(var(--bar) + env(safe-area-inset-top) + 9px);gap:5px}
   #strip>*{min-height:34px;border-radius:12px;padding:0 10px;gap:6px;font-size:12px}
   #strip svg{width:16px;height:16px}
+  [data-season=fir] header:after{background-size:120px 9px;height:9px}
+  [data-season=autumn] #weather svg:first-child:has(+svg){display:none}
   #combo #bonus,#place{display:none}
   #soon{font-size:11px}
   #zoom{gap:5px}
@@ -240,6 +254,8 @@ nav button{background:#f2f3f5;box-shadow:none;width:42px;height:42px}
   #strip svg{width:15px;height:15px}
   #strip #wave{position:absolute;top:33px;left:0}
   #place,#soon,#bonus{display:none}
+  #weather span{display:inline}
+  [data-season=fir] header:after{background-size:103px 6px;height:6px}
   #toolbar{width:auto;max-width:none;gap:5px}
   #notice{width:auto;margin:0}
   #notice .pill{min-height:34px;gap:8px;padding:4px 8px 4px 12px;font-size:12px}
