@@ -69,7 +69,7 @@ function choose(n){
   $('.again').hidden=!run
   clearTimeout(warming)
   const id=n?region(n):profile.area
-  if(district(id))warming=setTimeout(()=>view.prepare(id,true,scenery(n,run?.day??1)),130)
+  if(district(id))warming=setTimeout(()=>view.prepare(id,true,scenery(n,run?.day??1,id)),130)
   persist()
 }
 function home(){
@@ -103,7 +103,7 @@ async function launch(n,fresh=false,seed=Date.now()){
     }
     const savedRun=profile.runs[slot(n,a)]
     const day=!fresh&&savedRun&&valid(savedRun,slot(n,a))?savedRun.game.day:1
-    await view.prepare(a,false,scenery(n,day))
+    await view.prepare(a,false,scenery(n,day,a))
   }catch{
     if(a>=areas.length&&!g)openWorld()
     else toast('Не удалось построить карту. Попробуйте ещё раз.')
@@ -328,7 +328,7 @@ async function fullscreen(){
 async function advance(id){
   if(g.state!=='break'||!g.cards.includes(id))return
   loading=true
-  try{await view.prepare(g.area,false,scenery(g.mode,g.day+1))}
+  try{await view.prepare(g.area,false,scenery(g.mode,g.day+1,g.area))}
   catch{toast('Не удалось подготовить карту. Попробуйте ещё раз.');return}
   finally{loading=false}
   if(!upgrade(g,id))return

@@ -37,6 +37,7 @@ nav button{background:#f2f3f5;box-shadow:none;width:42px;height:42px}
 #place{border-left:1px solid #d7d9de;color:var(--grey);padding-left:10px}
 #weather{display:flex;gap:5px;align-items:center}
 #weather span{display:none}
+#weather b{white-space:nowrap;font-weight:690;font-variant-numeric:tabular-nums}
 #day{white-space:nowrap}
 #weather:empty,#soon:empty{display:none}
 #weather svg{color:#39648e}

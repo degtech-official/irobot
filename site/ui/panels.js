@@ -24,7 +24,10 @@ export const goal=n=>missions[n].target+' из '+missions[n].total+' за '+days
 export const plural=(n,a,b,c)=>n%100>=11&&n%100<=14?c:n%10===1?a:n%10>=2&&n%10<=4?b:c
 export const tally=n=>n+' '+plural(n,'заказ','заказа','заказов')
 export const modeNames={pickup:'За заказом',drop:'Везёт заказ',return:'На базу',idle:'Свободен',charge:'Зарядка'}
-export const seasonIcon=cal=>cal.holiday?'fir':cal.season
+export const seasonIcon=cal=>cal.holiday?'fir':cal.snow?'winter':
+  cal.style==='dry'||cal.style==='tropical'||cal.style==='summer'||cal.season==='winter'?'summer':cal.season
+export const degrees=cal=>cal?.temperature==null?'':(cal.temperature>0?'+':'')+cal.temperature+' °C'
+export const previewDay=cal=>cal.name+(degrees(cal)?' · '+degrees(cal):'')
 export function dayTitle(g,brief=false){
   const cal=calendar(g)
   if(!cal)return days(g.mode)===1?'Смена':'День '+g.day+(g.mode?' из '+days(g.mode):'')
@@ -33,20 +36,22 @@ export function dayTitle(g,brief=false){
   return name+' · '+g.day+(g.mode?'/'+days(g.mode):'')
 }
 export function seasonTip(cal,grip){
-  if(cal.holiday)return 'Лёд и сугробы. На доставку вдвое больше времени.'
+  if(cal.snow)return cal.holiday?'Лёд и сугробы. На доставку вдвое больше времени.':'На доставку вдвое больше времени. Прохожие помогают быстрее.'
+  if(cal.works)return 'Ремонт тротуара. Роботы поедут в объезд.'
+  if(cal.rain&&cal.puddles)return 'Сильный дождь. В лужах роботы теряют скорость.'
+  if(cal.rain)return grip?'Дождь. Вездеход сохраняет скорость.':'Дождь. Вне линии скорость ниже на 15%.'
+  if(cal.puddles)return cal.temperature==null?'Лужи замедляют роботов. К маю тротуары высыхают быстрее.':'Лужи замедляют роботов. Проверьте маршрут.'
   if(cal.season==='summer')return 'На базах зарядка на 25% быстрее.'
-  if(cal.season==='autumn')return cal.rain?grip?'Дождь. Вездеход сохраняет скорость.':'Дождь. Вне линии скорость ниже на 15%.':'Ремонт тротуара. Роботы поедут в объезд.'
-  if(cal.season==='winter')return 'На доставку вдвое больше времени. Прохожие помогают быстрее.'
-  return 'Лужи замедляют роботов. К маю тротуары высыхают быстрее.'
+  return 'Сухие тротуары. Обычные сроки доставки.'
 }
 function outlook(g,cal){
   if(!cal)return ''
-  const snow=cal.season==='winter',wet=cal.season==='spring'
+  const {snow,puddles}=cal
   const warning=(alert,end)=>alert+' · ещё '+Math.ceil(secondsAt1x(end-g.tick))+' с'
   const rate=Math.round((1-slickRate(g))*100)
   const detail=snow?'Лёд снижает скорость на '+rate+'%. Сугробы приходится объезжать. Прохожий поможет через '+rescueTime(g)*TIME_SCALE+' с.':
-    wet?'В лужах скорость ниже на '+rate+'%. Ближе к маю лужи высыхают быстрее.':seasonTip(cal,g.perks.grip)
-  return row(seasonIcon(cal),cal.name+(cal.holiday?' · С Новым годом!':''),detail,cal.season)+
+    puddles?'В лужах скорость ниже на '+rate+'%.'+(cal.rain&&!g.perks.grip?' Дождь замедляет движение вне линии на 15%.':''):seasonTip(cal,g.perks.grip)
+  return row(seasonIcon(cal),previewDay(cal)+(cal.holiday?' · С Новым годом!':''),detail,cal.season)+
     (g.slickUntil?pair(warning(snow?'Гололёд':'Лужи',g.slickUntil),'−'+rate+'%'):'')+
     (g.driftUntil?pair(warning('Сугроб',g.driftUntil),'Объезд'):'')
 }
@@ -111,7 +116,7 @@ export function info(g,profile){
   const lines=linesAllowed(g||profile),fleet=fleetAllowed(g||profile)
   const name=i=>here().points[i].name
   const where=r=>r.wait?'Прохожий поможет через '+Math.ceil(secondsAt1x(r.wait))+' с':
-    modeNames[r.mode]+(r.order?' · '+name(r.goal):'')+(g.slick?.includes(r.edge)?(calendar(g)?.season==='winter'?' · Гололёд':' · Лужи'):'')
+    modeNames[r.mode]+(r.order?' · '+name(r.goal):'')+(g.slick?.includes(r.edge)?(calendar(g)?.snow?' · Гололёд':' · Лужи'):'')
   const listing=r=>action(r.wait?'rescue':'robot',glyph(r.wait?'hand':'bot',r.wait?'red':r.boost?'green':'dark')+
     text(num(r.n)+(r.wait?' · Помочь!':''),where(r))+'<strong>'+Math.round(r.battery)+'%</strong>'+icon('next'),r.n,'row')
   const bill=o=>{
@@ -131,16 +136,16 @@ export function info(g,profile){
   }
   return {
     help(){
-      const today=g??{mode:profile.mode,day:1,perks:{}},cal=calendar(today)
+      const today=g??{mode:profile.mode,area:profile.area,day:1,perks:{}},cal=calendar(today)
       return ['Как играть',
         (lines?row('route','Проложите линию','Потяните от базы к ресторану или выберите «Линия» и две точки. На красном участке все едут в 2,6 раза быстрее. Переносите его бесплатно.','red'):'')+
         row('turbo','Ускорьте доставку','Коснитесь жёлтого дома, чтобы дать роботу турбо до вручения. У заказов со звездой короче срок и двойная оплата. Новый заряд за '+(g?.perks.cell?3:4)+' доставки.','gold')+
         row('hand','Выручите робота','Застрял у бордюра? Нажмите на него сразу. Прохожий поможет через '+rescueTime(today)*TIME_SCALE+' с.')+
         (fleet?row('flash','Расширяйте сеть','После рейса робот возвращается на зарядку. На одной базе четыре места. В парке можно переводить роботов между базами.','purple'):'')+
-        (!today.mode?row('summer','Один день — один месяц','Старт в июне. Каждые три дня меняется сезон. Летом зарядка быстрее, осенью идут дожди, зимой бывают заносы, а весной тает снег.','summer'):'')+
-        (cal?.season==='winter'?row('winter','Снежные улицы','Сроки удвоены. Голубые участки скользкие, а красный знак закрывает путь. Робот сам найдёт объезд.','winter'):'')+
+        (!today.mode?row('summer','Один день — один месяц','Начинаем с местного лета. Каждые три дня меняется сезон. Летом зарядка быстрее. В своём районе одежда, снег и дожди зависят от климата.','summer'):'')+
+        (cal?.snow?row('winter','Снежные улицы','Сроки удвоены. Голубые участки скользкие, а красный знак закрывает путь. Робот сам найдёт объезд.','winter'):'')+
         notice('За смену идут три волны заказов. В миссиях выполните план, в режиме ∞ играйте до восьмой жалобы. Опоздание или отказ стоит одной жалобы.')+
-        '<details><summary>Клавиши и карта</summary><p>Пробел — пауза. 1, 2, 4 — скорость. S — помощь, W — турбо, M — звук. '+(lines?'Q — линия. ':'')+(fleet?'R — робот, B — база. ':'')+'Esc — отмена. Колесо и щипок меняют масштаб. Нажмите на робота, чтобы сопровождать его в замедленном режиме. Ещё одно нажатие откроет карточку. Вернуться к району можно крестиком или клавишей F. Время на карточках указано для скорости 1×.</p><p>Выберите «Свой район» на главном экране и укажите точку на карте. Для нового участка нужен интернет. Карта, смена и рекорд сохраняются в этом браузере.</p><p>По данным <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>. Часть дворовых тротуаров смоделирована. Рестораны, заказы и ремонты вымышлены. <a href="https://github.com/degtech-official/irobot/tree/main/site/atlas" target="_blank" rel="noopener">Данные карт, ODbL 1.0</a></p></details>'+
+        '<details><summary>Клавиши и карта</summary><p>Пробел — пауза. 1, 2, 4 — скорость. S — помощь, W — турбо, M — звук. '+(lines?'Q — линия. ':'')+(fleet?'R — робот, B — база. ':'')+'Esc — отмена. Колесо и щипок меняют масштаб. Нажмите на робота, чтобы сопровождать его в замедленном режиме. Ещё одно нажатие откроет карточку. Вернуться к району можно крестиком или клавишей F. Время на карточках указано для скорости 1×.</p><p>Выберите «Свой район» на главном экране и укажите точку на карте. Для нового участка нужен интернет. Карта, смена и рекорд сохраняются в этом браузере.</p><p>По данным <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>. Часть дворовых тротуаров смоделирована. Рестораны, заказы и ремонты вымышлены. <a href="https://github.com/degtech-official/irobot/tree/main/site/atlas" target="_blank" rel="noopener">Данные карт, ODbL 1.0</a></p><p>Климат своего района — средние значения за 1991–2020 годы. <a href="https://cds.climate.copernicus.eu/" target="_blank" rel="noopener">ECMWF / Copernicus ERA5</a> через <a href="https://registry.opendata.aws/wbg-cckp/" target="_blank" rel="noopener">World Bank CCKP</a>. Данные округлены для игры, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p></details>'+
         call('close',g?'К игре':'Понятно')]
     },
     menu(){
@@ -155,7 +160,7 @@ export function info(g,profile){
     },
     objective(){
       const cal=calendar(g)
-      const plan=g.mode?missions[g.mode].tip+' До срыва плана осталось '+(lossLimit(g)-g.lost)+' '+plural(lossLimit(g)-g.lost,'жалоба','жалобы','жалоб')+'.':'Одна смена — один месяц. Каждый сезон длится три дня. Собирайте парк заранее, спрос растёт весь год.'+(cal.season==='winter'?' Зимой сроки удвоены.':'')
+      const plan=g.mode?missions[g.mode].tip+' До срыва плана осталось '+(lossLimit(g)-g.lost)+' '+plural(lossLimit(g)-g.lost,'жалоба','жалобы','жалоб')+'.':'Одна смена — один месяц. Каждый сезон длится три дня. Собирайте парк заранее, спрос растёт весь год.'+(cal.snow?' Сегодня из-за снега сроки удвоены.':'')
       const current=waveIndex(g)
       return [title(g),sub(place(g))+pair(g.mode?'План · '+goal(g.mode):'Доставлено',g.done)+
         pair('Жалобы',g.lost+' / '+lossLimit(g))+notice(plan)+
@@ -233,7 +238,7 @@ export function info(g,profile){
       return ['День '+g.day+' завершён',sub(place(g))+
         '<div class="summary">'+text(g.done-g.last.done+' / '+g.jobs.length,'доставлено')+
         text('+'+money(g.earned-g.last.earned),'за смену')+text(g.lost-g.last.lost,'жалоб')+'</div>'+
-        notice('<b>'+(f.cal?f.cal.name:'Завтра')+' · '+tally(f.count)+'</b><br>'+weather+(plus?' Откроется «'+menus[f.kitchens-1]+'».':''))+
+        notice('<b>'+(f.cal?previewDay(f.cal):'Завтра')+' · '+tally(f.count)+'</b><br>'+weather+(plus?' Откроется «'+menus[f.kitchens-1]+'».':''))+
         '<h3>Выберите улучшение</h3><div class="picks">'+g.cards.map(k=>{
           const [i,h,body]=perks[k]
           return action('perk',glyph(i,['motor','cell'].includes(k)?'gold':['charge','range'].includes(k)?'purple':'green')+text(h,body)+icon('next'),k,'pick')

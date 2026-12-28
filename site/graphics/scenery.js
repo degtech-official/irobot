@@ -15,6 +15,10 @@ const winter={...base,snow:true,
 }
 const palettes={
   city:base,winter,holiday:{...winter,holiday:true},
+  dry:{...base,palms:true,ground:'#eee3cd',school:'#e6d9bf',grass:'#dbdfa9',park:'#c6d8a1',wood:'#b1cc96',
+    stone:'#f4ecdf',walk:'#f7f1e5',water:['#75d9df','#31a5c4'],crowns:['#89b796','#94b976','#78aa8a','#a6bb71','#7ead83']},
+  tropical:{...base,palms:true,ground:'#e5e9d7',grass:'#bedead',park:'#a8d7a1',wood:'#97cc94',
+    crowns:['#79b98c','#74b789','#67ad89','#97bf79','#79b672'],water:['#71d4cc','#4eb4c7']},
   summer:{...base,ground:'#e6ebdb',grass:'#d6e8be',park:'#c7e1ad',wood:'#b0d49e',
     crowns:['#88b78a','#98c885','#7cb692','#acc989','#88bd76'],water:['#89d4cf','#62b8c6']},
   autumn:{...base,fall:true,ground:'#e8e2d7',school:'#ede3d9',grass:'#e4d7b6',park:'#dbc89d',wood:'#d8ba91',
@@ -22,9 +26,11 @@ const palettes={
   spring:{...base,bloom:true,ground:'#e2eae1',grass:'#cfe8cb',park:'#b8dfc7',wood:'#abd7c3',
     crowns:['#92bf91','#e8a7b9','#aed38e','#f2c5bd','#85c5a5'],water:['#acdae5','#82bbd7']}
 }
-export function scenery(mode,day){
-  const m=month(mode,day)
-  return m?.holiday?'holiday':m?.season??'city'
+for(const key of ['dry','tropical','summer','city','autumn','spring'])palettes[key+'-lights']={...palettes[key],holiday:true}
+export function scenery(mode,day,area){
+  const m=month(mode,day,area)
+  const key=m?.style??m?.season??'city'
+  return m?.holiday?(key==='winter'?'holiday':key+'-lights'):key
 }
 export const palette=key=>palettes[key]??base
 

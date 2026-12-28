@@ -241,7 +241,7 @@ function weather(c,dim,rain,scene,k,near,lens){
 // Precipitation stays vertical when the district turns on a phone.
 export function sky(c,g,t,k,w,h){
   if(motion.matches)return
-  const season=calendar(g)?.season,snow=season==='winter'
+  const cal=calendar(g),season=cal?.style??cal?.season,snow=cal?.snow
   const leaves=season==='autumn',petals=season==='spring'
   const wind=clamp(k*.03,0,1)
   if(g.rain){

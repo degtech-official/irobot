@@ -10,7 +10,8 @@ const uniforms={summer,autumn,spring}
 const outfits={}
 // A pedestrian keeps the same clothes throughout a shift, even when the camera turns.
 export function outfit(cal,id,shop,rain){
-  const key=cal?.holiday?'holiday':cal?.season??(rain?'autumn':'city')
+  const kind=cal?.wear??cal?.season??(rain?'autumn':'city')
+  const key=cal?.holiday&&kind==='winter'?'holiday':kind
   const group=outfits[key]??=[],i=id%60+(shop?60:0)
   if(group[i])return group[i]
   const cold=key==='winter'||key==='holiday',fall=key==='autumn',warm=key==='summer',mild=key==='spring'

@@ -28,7 +28,7 @@ export {demand}
 export const rescueTime=g=>winter(g)?(g.perks.grip?2.5:4):RESCUE
 export function forecast(mode,day,area=region(mode)){
   const count=missions[mode]?.orders[day-1]??demand(day)
-  const cal=month(mode,day),ice=cal?.season==='winter'
+  const cal=month(mode,day,area),ice=cal?.snow
   const kitchens=!mode?[2,3,3,4,5][day-1]??6:mode===3?6:Math.min(6,day+(mode===5?3:mode===2||mode===4?2:1))
   const rain=mode===4?day===4:!!cal?.rain
   const roadworks=mode===4&&day>=3||cal?.works
@@ -92,7 +92,7 @@ const frost=[[0,2,3],[4,3,1],[5,4,2]]
 export function schedule(seed,mode,day,area=region(mode)){
   if(lessons[mode])return lesson(mode,area)
   const {count,kitchens,rain,closed,regular,express,cal}=forecast(mode,day,area)
-  const ice=cal?.season==='winter'
+  const ice=cal?.snow
   const roll=random(seed+Math.imul(day,982451653))
   const net=network(area,closed),{districts}=district(area)
   const jobs=[],waves=[],taken=new Set()

@@ -69,8 +69,8 @@ function drift(g,net,seed){
 export function conditions(g,net){
   if(g.tick%HZ)return
   const cal=calendar(g)
-  const snow=cal?.season==='winter'
-  if(!snow&&cal?.season!=='spring')return
+  const snow=cal?.snow
+  if(!snow&&!cal?.puddles)return
   const time=g.tick/HZ,w=Math.floor(time/PERIOD),t=time%PERIOD
   const seed=Math.imul(g.seed+g.day*119+w*37,2654435761)>>>0
   if(g.slickUntil&&g.tick>=g.slickUntil){

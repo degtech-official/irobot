@@ -26,7 +26,8 @@ export function valid({game:g,speed},key){
   }else if(![-1,...works].includes(g.closed))return false
   if(!Array.isArray(g.slick)||g.slick.length>18||!!g.slick.length!==!!g.slickUntil)return false
   if(g.slickUntil){
-    if(!['winter','spring'].includes(calendar(g)?.season)||g.slickUntil<=g.tick||g.slickUntil>g.tick+HZ*PERIOD||
+    const cal=calendar(g)
+    if(!cal?.snow&&!cal?.puddles||g.slickUntil<=g.tick||g.slickUntil>g.tick+HZ*PERIOD||
       new Set(g.slick).size!==g.slick.length||g.slick.some(id=>!uint(id)||id===g.closed||edges[id]?.kind!=='walk'))return false
   }
   const track=({lane,from,to})=>{
