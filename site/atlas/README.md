@@ -14,3 +14,9 @@
 | --- | ---: | ---: | ---: | ---: |
 | Приморский, Санкт-Петербург | 60.017 | 30.261 | 893 | 298 |
 | Курчатовский, Челябинск | 55.195 | 61.334 | 796 | 77 |
+
+## Климат своего района
+
+`climate.bin` — отдельный слой по [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [ECMWF, Copernicus Climate Data Store](https://cds.climate.copernicus.eu/) · ERA5, обработка [World Bank Climate Change Knowledge Portal](https://climateknowledgeportal.worldbank.org/). World Bank Climate Change Knowledge Portal (CCKP) was accessed on 2026-12-28 from https://registry.opendata.aws/wbg-cckp/.
+
+[Упаковка](../../scripts/climate.py) среднемесячных норм 1991–2020 на сетке 0,25°. Температура округлена до градуса, осадки разделены на пять групп с границами 12, 35, 85 и 155 мм в месяц. В точке игры применяется билинейная интерполяция. Погода в игре условная.

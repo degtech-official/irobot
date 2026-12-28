@@ -1,4 +1,5 @@
 import {coordinate} from '../geo/places.js'
+import {regional} from './climate.js'
 import {clean} from '../geo/land.js'
 
 let db
@@ -13,11 +14,16 @@ async function index(){
 }
 export async function saved(id){
   const database=await index()
-  return new Promise((resolve,reject)=>{
+  const source=await new Promise((resolve,reject)=>{
     const tx=database.transaction('maps'),req=tx.objectStore('maps').get(id)
     tx.onabort=()=>reject(Error('storage'))
     tx.oncomplete=()=>resolve(req.result)
   })
+  if(source&&!source.meta.climate){
+    await regional(source.meta)
+    if(source.meta.climate)await remember(source).catch(()=>{})
+  }
+  return source
 }
 export async function remember(source){
   const database=await index()

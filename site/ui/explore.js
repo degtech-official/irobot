@@ -1,5 +1,6 @@
 import {preview} from '../graphics/preview.js'
 import {assemble,findPlaces} from '../io/world.js'
+import {regional} from '../io/climate.js'
 import {remember,saved} from '../io/atlas.js'
 import {parsePlace,coordinate} from '../geo/places.js'
 import {icon} from './panels.js'
@@ -143,6 +144,8 @@ export function explore(profile,play,builtIn){
         source=await assemble({...p,name,city},signal,(n,m)=>{
           if(!signal.aborted)text.textContent=n===m?'Строим пути':'Карта '+n+' / '+m
         })
+        if(signal.aborted)return
+        await regional(source.meta)
         if(signal.aborted)return
         try{await remember(source)}catch{stored=false}
       }
