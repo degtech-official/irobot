@@ -77,6 +77,9 @@ function home(){
   document.body.className='home';$('#start').hidden=false;$('#playfield').inert=true;$('#toast').hidden=true
   choose(profile.mode)
 }
+function openWorld(){
+  explore(profile,custom,area=>{profile.area=area;choose(0);launch(0)})
+}
 async function custom(source,stored){
   const area=mount(source)
   profile.area=area.id
@@ -99,7 +102,7 @@ async function launch(n,fresh=false,seed=Date.now()){
     }
     await view.prepare(a)
   }catch{
-    if(a>=areas.length&&!g)explore(profile,custom)
+    if(a>=areas.length&&!g)openWorld()
     else toast('Не удалось построить карту. Попробуйте ещё раз.')
     return
   }finally{
@@ -339,7 +342,7 @@ function act(a,v){
   fx.play('click')
   if(panels.includes(a)){cancel();open(a,n);return}
   switch(a){
-    case 'world':explore(profile,custom);break
+    case 'world':openWorld();break
     case 'stage':choose(n);break
     case 'mode':choose(n?stage:0);break
     case 'area':profile.area=n;choose(0);break

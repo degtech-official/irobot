@@ -1,14 +1,13 @@
 import {preview} from '../graphics/preview.js'
 import {assemble,findPlaces} from '../io/world.js'
 import {remember,saved} from '../io/atlas.js'
-import {parsePlace} from '../geo/places.js'
+import {parsePlace,coordinate} from '../geo/places.js'
 import {icon} from './panels.js'
 import {slot} from '../io/session.js'
-import {district,areas} from '../core/city.js'
+import {district,areas,areaName} from '../core/city.js'
 
 const coords=p=>p.lat.toFixed(5)+', '+p.lon.toFixed(5)
-const seeds=[{lat:60.01616,lon:30.25788,name:'Приморский район',city:'Санкт-Петербург'},
-  {lat:55.19217,lon:61.3328,name:'Курчатовский район',city:'Челябинск'}]
+const seeds=areas.map(a=>({...coordinate(a.lat,a.lon),name:areaName(a),city:a.city}))
 const html=`
 <div class="world-head"><h1 id="world-title">Свой район</h1>
 <button id="shelf">${icon('city')}<span></span></button>
@@ -33,7 +32,7 @@ const html=`
 <div id="saved-places" hidden></div>
 <div role="status" id="world-status" hidden></div>`
 
-export function explore(profile,play){
+export function explore(profile,play,builtIn){
   const dlg=document.createElement('dialog')
   dlg.className='explorer';dlg.setAttribute('aria-labelledby','world-title')
   dlg.innerHTML=html
@@ -43,11 +42,15 @@ export function explore(profile,play){
   if(innerWidth<540||innerHeight<480)input.placeholder=innerWidth<362||innerHeight<480?'Место или ссылка OSM':'Место, координаты, OSM'
   const book=$('#saved-places'),start=$('#play-here'),places=profile.places
   start.disabled=true
-  const initial=places.find(p=>p.id===profile.area)||seeds[profile.area]||areas[profile.area]||seeds[0]
+  const initial=places.find(p=>p.id===profile.area)||seeds[profile.area]||seeds[0]
   let selected=initial,center,job,search,lookup=[],busy=false,prevState,editing=false
+  function fallback(p){
+    return prevState==='error'&&!places.some(q=>q.id===p.id)?seeds.findIndex(s=>s.id===p.id):-1
+  }
   function action(){
     start.disabled=busy||!center&&!editing
-    $('#play-here span').textContent=editing?'Найти на карте':center&&profile.runs[slot(0,center.id)]?'Продолжить':'Играть здесь'
+    const area=center?fallback(center):-1
+    $('#play-here span').textContent=editing?'Найти на карте':center&&profile.runs[slot(0,area>=0?area:center.id)]?'Продолжить':'Играть здесь'
   }
   function report(msg=''){
     status.textContent=msg;status.hidden=!msg
@@ -56,6 +59,8 @@ export function explore(profile,play){
     if(!p||busy)return
     if(center?.id!==p.id)report()
     if(!editing&&center&&center.id!==p.id&&!selected.name)input.value=''
+    const changed=state!==prevState||center?.id!==p.id
+    prevState=state
     center=p;action()
     const saved=places.find(q=>q.id===p.id)
     const close=Math.abs(selected.lat-p.lat)<.006&&Math.abs(selected.lon-p.lon)*Math.cos(p.lat*Math.PI/180)<.011
@@ -63,11 +68,11 @@ export function explore(profile,play){
     $('#center').textContent=title||coords(p)
     $('#center').title=coords(p)
     $('#instruction').textContent=title?coords(p)+' · 1,44 × 0,78 км':'Двигайте карту, чтобы выбрать участок 1,44 × 0,78 км'
-    if(state!==prevState){
+    if(changed){
       const note=$('#tile-state')
-      note.textContent=state==='error'?'Карта не загрузилась · повторить':'Загружаем карту…'
+      const cached=fallback(p)>=0||saved
+      note.textContent=state==='error'?(cached?'Локальная карта · обновить':'Карта не загрузилась · повторить'):'Загружаем карту…'
       note.hidden=state==='ready';note.className=state;note.disabled=state!=='error'
-      prevState=state
     }
   }
   const map=preview(canvas,change)
@@ -121,6 +126,8 @@ export function explore(profile,play){
   }
   async function run(p){
     if(busy||!p)return
+    const area=fallback(p)
+    if(area>=0){close();builtIn(area);return}
     hide();report();lock(true)
     const controller=job=new AbortController(),{signal}=controller
     const text=$('#play-here span')
@@ -144,6 +151,8 @@ export function explore(profile,play){
     }catch(e){
       if(signal.aborted)return
       controller.abort()
+      const index=found?-1:seeds.findIndex(s=>s.id===p.id)
+      if(index>=0){close();builtIn(index);return}
       lock(false)
       action()
       const reason={

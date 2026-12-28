@@ -3,7 +3,8 @@ import {tile} from '../io/world.js'
 import {label,streetName} from '../geo/land.js'
 import {coordinate} from '../geo/places.js'
 import {at,clamp,dot,surface} from './paint.js'
-import {W,H} from '../core/city.js'
+import {W,H,areas,district} from '../core/city.js'
+import {layout,layer,line,left,top,tw,th} from './layout.js'
 
 const layers=new Set(['boundary','water','park','landcover','landuse','transportation','transportation_name','building','place','water_name'])
 const colors=['#c0d8bc','#d2e0cb','#eae4d7','#9cced9','#fbfcf9','#ced4d8','#a7b6c4','#859aac','#faf9f5','#ffffff','#b0aa99']
@@ -102,9 +103,22 @@ function frame(c,w,h,k){
   }
   dot(c,x,y,6,'#eb1428','white',2.4)
 }
+function backdrop(index,p){
+  const scene=layout(index),pic=surface(tw/2,th/2)
+  const c=pic.getContext('2d',{alpha:false})
+  c.setTransform(.5,0,0,.5,-left/2,-top/2)
+  c.fillStyle='#e3e7df';c.fillRect(left,top,tw,th)
+  c.lineCap=c.lineJoin='round'
+  for(const [key,i] of [['grass',1],['wood',0],['park',0],['school',2],['water',3]])layer(c,scene[key],colors[i])
+  for(const {path,width,rank} of scene.roads)line(c,path,colors[5+rank],Math.max(width,3+rank*2))
+  line(c,scene.paths,colors[9],1.7)
+  layer(c,scene.houses,colors[8],'#c9cfce',1.8)
+  const [x,y]=project(p.lat,p.lon)
+  return {pic,x,y,m:metres(p.lat),index}
+}
 export function preview(canvas,change){
   const c=canvas.getContext('2d',{alpha:false}),cache=new Map()
-  let x,y,scale,w,h,raf,ended=false,loader=0,active=[]
+  let x,y,scale,w,h,raf,ended=false,loader=0,active=[],local
   const screen=()=>unproject(x,y)
   const fit=()=>metres(screen()[0])*Math.min((w-92)/W,(h-65)/H)
   function redraw(){
@@ -139,6 +153,11 @@ export function preview(canvas,change){
     const keys=new Set(active.map(t=>t.key))
     if(cache.size>15)for(const key of cache.keys())if(!keys.has(key)&&cache.size>10)cache.delete(key)
     queue()
+    if(local&&active.some(t=>!cache.get(t.key)?.pic)){
+      const k=scale/local.m
+      const l=w/2+(local.x-x)*scale+(left-W/2)*k,u=h/2+(local.y-y)*scale+(top-H/2)*k
+      if(k>.025&&l<w&&u<h&&l+tw*k>0&&u+th*k>0)c.drawImage(local.pic,l,u,tw*k,th*k)
+    }
     let ok=0,bad=0
     const names=[]
     for(const t of active){
@@ -162,6 +181,8 @@ export function preview(canvas,change){
     redraw()
   }
   function set(p){
+    const index=district(p.id)?p.id:areas.findIndex(a=>a.lat===p.lat&&a.lon===p.lon)
+    if(index>=0&&local?.index!==index)local=backdrop(index,p)
     ;[x,y]=project(p.lat,p.lon)
     w=canvas.clientWidth;h=canvas.clientHeight
     scale=fit()
