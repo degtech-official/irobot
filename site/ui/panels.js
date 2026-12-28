@@ -28,8 +28,8 @@ export const seasonIcon=cal=>cal.holiday?'fir':cal.snow?'winter':cal.rain&&cal.t
   cal.style==='coast'||cal.style==='dry'||cal.style==='tropical'||cal.style==='summer'||cal.season==='winter'?'summer':cal.season
 export const degrees=cal=>cal?.temperature==null?'':(cal.temperature>0?'+':'')+cal.temperature+' °C'
 export const previewDay=cal=>cal.name+(degrees(cal)?' · '+degrees(cal):'')
-export function dayTitle(g,brief=false){
-  const cal=calendar(g)
+export function dayTitle(g,brief=false,local){
+  const cal=calendar(g,local)
   if(!cal)return days(g.mode)===1?'Смена':'День '+g.day+(g.mode?' из '+days(g.mode):'')
   const name=brief&&cal.name.length>4?cal.name.slice(0,3):cal.name
   if(!brief&&!g.mode)return 'День '+g.day+' · '+name
@@ -107,7 +107,7 @@ export function chooser(profile){
       areas.map((d,i)=>'<button data-a="area" data-v="'+i+'" aria-pressed="'+(a===i)+'">'+d.city+'</button>').join('')+'</div>'+
       (local?'<button class="last-place" data-a="area" data-v="'+local.id+'" aria-pressed="'+(a===local.id)+'">'+icon('pin')+'<span>'+[local.name,local.city].filter(Boolean).join(' · ')+'</span>'+icon('check')+'</button>':'')
   }
-  const status=run?dayTitle(run)+' · Доставлено '+run.done+' · '+money(run.cash):
+  const status=run?dayTitle(run,false,local)+' · Доставлено '+run.done+' · '+money(run.cash):
     n?'Доставить '+goal(n)+(profile.won[n]?' <span class="score" aria-label="Результат '+profile.won[n]+'">'+'★'.repeat(medals(n,profile.won[n]))+'</span>':''):(a>=areas.length?'До 8-й жалобы':areaName(areas[a])+' · до 8-й жалобы')
   return {body:body+'<p class="goal">'+status+'</p>',run}
 }

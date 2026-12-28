@@ -9,7 +9,9 @@ import {calendar,month} from '../site/core/seasons.js'
 import {forecast,schedule} from '../site/core/shifts.js'
 import {scenery,palette} from '../site/graphics/scenery.js'
 import {outfit} from '../site/graphics/wardrobe.js'
-import {seasonTip} from '../site/ui/panels.js'
+import {seasonTip,chooser,dayTitle} from '../site/ui/panels.js'
+import {slot} from '../site/io/session.js'
+import {coordinate} from '../site/geo/places.js'
 
 const blob=readFileSync(new URL('../site/atlas/climate.bin',import.meta.url))
 const atlas=blob.buffer.slice(blob.byteOffset,blob.byteOffset+blob.byteLength)
@@ -104,4 +106,23 @@ test('При недоступности основной сетки местны
   assert(murmansk.climate.temp[0]<0)
   assert(murmansk.climate.temp[6]<18)
   assert.equal(request.mock.callCount(),2)
+})
+
+test('Меню до чтения карты показывает тот же месяц, что и открытая смена в обоих полушариях',async()=>{
+  for(const [lat,lon,first] of [[-22.97411,-43.187,'Декабрь'],[68.96939,33.07712,'Июнь']]){
+    const place={...coordinate(lat,lon),name:'Район'},area=place.id
+    const game={area,mode:0,day:1,done:0,cash:540}
+    const profile={mode:0,area,places:[place],runs:{[slot(0,area)]:{game}},records:{[area]:0}}
+    assert.ok(chooser(profile).body.includes('День 1 · '+first))
+    const labels=[]
+    for(game.day=1;game.day<=25;game.day++)labels.push(chooser(profile).body)
+    await region(lat,lon,area)
+    for(game.day=1;game.day<=25;game.day++){
+      assert.ok(labels[game.day-1].includes(dayTitle(game)+' · Доставлено'))
+      assert.equal(chooser(profile).body,labels[game.day-1])
+    }
+    game.area=profile.area=0;game.day=1
+    profile.runs[slot(0,0)]={game}
+    assert.match(chooser(profile).body,/День 1 · Июнь/)
+  }
 })

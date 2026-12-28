@@ -1,4 +1,4 @@
-const BUILD='0.7.1'
+const BUILD='0.7.2'
 const CACHE='irobot-'+BUILD
 const files=[
   './','./index.html','./style.css','./ui/hud.css','./ui/panels.css','./ui/explore.css',
