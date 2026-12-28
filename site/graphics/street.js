@@ -235,9 +235,48 @@ function cover(c,x,y){
   dot(c,x,y,.18,null,'#bac2c0',.024)
   for(const s of [-1,1])dot(c,x+s*.21,y,.021,'#455863')
 }
+function snowCourier(c,x,y,lens){
+  at(c,x,y,-lens.turn)
+  dot(c,.166,.318,.424,'#355d8136')
+  const h=lens.sin
+  c.scale(1,1/lens.cos)
+  for(const d of [-1,1]){
+    seg(c,d*.23,-.512*h,d*.514,-.76*h,'#745440',.034)
+    seg(c,d*.423,-.693*h,d*.452,-.89*h,'#745440',.028)
+    for(let i=-1;i<2;i++){
+      const u=d*.298,v=i*.171*lens.cos-.115*h
+      dot(c,u,v,.113,'#425978','#ecf5fb',.014)
+      dot(c,u,v,.053,'#96acbc')
+    }
+  }
+  const ball=(x,y,r)=>{
+    const g=c.createRadialGradient(x-.117,y-.13,.014,x,y,r)
+    g.addColorStop(0,'#fff');g.addColorStop(.58,'#f3fcff');g.addColorStop(1,'#b4d7ec')
+    dot(c,x,y,r,g,'#f9ffff',.014)
+  }
+  ball(0,-.394*h,.352)
+  if(h>.2)for(const z of [.341,.488])dot(c,0,.263*lens.cos-z*h,.028,'#405369')
+  seg(c,.188,-.56*h,.311,.257*lens.cos-.26*h,'#c81938',.088)
+  seg(c,-.204,-.653*h,.204,-.653*h,'#ef2542',.149)
+  ball(0,-.924*h,.292)
+  const face=.179*lens.cos-.94*h
+  box(c,-.235,face-.099,.47,.193,.094,'#142339','#d8e6e9',.013)
+  for(const d of [-1,1]){
+    const x=.101*d
+    seg(c,x-.034,face+.012,x,face-.019,'#55e4f8',.027)
+    seg(c,x,face-.019,x+.034,face+.012,'#55e4f8',.027)
+  }
+  const hat=-.068*lens.cos-1.144*h
+  seg(c,-.132,hat,.128,hat,'#e2233e',.182)
+  seg(c,-.012,hat,-.178,hat-.183*h,'#e2233e',.127)
+  seg(c,-.184,hat+.065,.171,hat+.065,'#fff',.062)
+  dot(c,-.211,hat-.187*h,.072,'#fff')
+  c.restore()
+}
 export function streetFurniture(c,scene,lens,s){
   for(const [x,y,a,type] of scene.furniture){
-    if(type===1)grate(c,x,y,a)
+    if(s.snow&&type===4&&Math.floor(x+y)%5===0)snowCourier(c,x,y,lens)
+    else if(type===1)grate(c,x,y,a)
     else if(type===2)cover(c,x,y)
     else{
       at(c,x,y,a)
