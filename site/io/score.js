@@ -2,7 +2,7 @@ import {HZ,PERIOD} from '../core/shifts.js'
 
 const bar=2.5
 const tracks=['morning','rush','harbor']
-const cities=[[0,1,2],[0,1,2],[2,0,1],[1,0,2],[0,1,2]]
+const cities=[[0,1,2],[0,1,2],[2,0,1],[1,0,2],[0,1,2],[2,1,0]]
 export function theme(g){
   const period=Math.min(2,Math.floor(g.tick/(HZ*PERIOD)))
   if(g.mode===4)return period===2?'harbor':tracks[(g.day-1+period)%2]

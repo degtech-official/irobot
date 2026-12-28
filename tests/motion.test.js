@@ -4,7 +4,7 @@ import {create,sample,live,step,line,turbo,help,buy} from '../site/core/game.js'
 import {len,city} from '../site/core/city.js'
 import {position} from '../site/core/map.js'
 
-for(const mission of [1,2,3,4])test('Миссия '+mission+' · между тактами робот проходит те же повороты без изменения партии',()=>{
+for(const mission of [1,2,3,4,5])test('Миссия '+mission+' · между тактами робот проходит те же повороты без изменения партии',()=>{
   const g=create(173,mission)
   const {edges}=city(g)
   const point={},half={}

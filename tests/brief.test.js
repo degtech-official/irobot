@@ -4,7 +4,7 @@ import {create,build} from '../site/core/game.js'
 import {info,chooser,goal} from '../site/ui/panels.js'
 import {load} from '../site/io/session.js'
 test('В подсказках и карточках остаются только доступные механики',()=>{
-  for(const mode of [0,1,2,3,4]){
+  for(const mode of [0,1,2,3,4,5]){
     const p={...load(),mode},g=create(111,mode)
     const panel=info(g,p),help=panel.help()[1],shop=panel.shop(g.diners[0])[1]
     if(mode===1){
@@ -18,8 +18,8 @@ test('В подсказках и карточках остаются тольк�
     if(mode){
       const start=chooser(p).body
       assert(start.includes(goal(mode)))
-      assert(start.includes(['','Челябинск','Санкт-Петербург','Москва','Владивосток'][mode]))
-      assert(goal(mode).endsWith(mode===4?'4 дня':'1 день'))
+      assert(start.includes(['','Челябинск','Санкт-Петербург','Москва','Владивосток','Новосибирск'][mode]))
+      assert(goal(mode).endsWith(mode===4?'4 дня':mode===5?'3 дня':'1 день'))
     }
   }
 })

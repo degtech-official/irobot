@@ -24,6 +24,9 @@ test('Пятая миссия и бесконечная смена в Петер
   assert.equal(run.game.orders[0].left,499*1.25)
   assert.equal(run.game.orders[0].ttl,19*1.25)
   assert(!a.runs[5])
+  a.runs[5]={game:create(17,5),speed:4,seen:{}}
+  a.runs[5].game.events=[]
+  assert.equal(chooser({...a,mode:5}).run,a.runs[5].game)
   globalThis.localStorage={getItem:()=>JSON.stringify(a)}
   assert.deepEqual(load(),a)
 })

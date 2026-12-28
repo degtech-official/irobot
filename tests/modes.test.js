@@ -1,15 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {create,live,step,buy,build,line,transfer,turbo,turboCount,eta,help,upgrade,finished,won,lossLimit,canBuild,canAdd,preview,PRICE,COST,CASH,SPEED,LIMIT,SLOTS} from '../site/core/game.js'
+import {pace,create,live,step,buy,build,line,transfer,turbo,turboCount,eta,help,upgrade,finished,won,lossLimit,canBuild,canAdd,preview,PRICE,COST,CASH,SPEED,LIMIT,SLOTS} from '../site/core/game.js'
 import {days,missions,forecast,schedule,HZ,PERIOD,DAY,demand} from '../site/core/shifts.js'
 import {city,sites,start,len} from '../site/core/city.js'
-import {network} from '../site/core/map.js'
+import {network,FAST} from '../site/core/map.js'
 import {valid,slot} from '../site/io/session.js'
 
 function active(g,skip=''){
   if(g.mode){
     const count=b=>g.robots.filter(r=>r.home===b).length
     const site=[1,2,3,4,5,6,7].find(i=>!g.bases.includes(i))
+    if(g.mode===5&&!g.tick&&g.day===1){
+      if(skip!=='build')for(const b of [1,2])build(g,b)
+      if(skip!=='buy')for(let i=1;i<=2;i++)for(const b of g.bases)if(count(b)<i)buy(g,b)
+    }
     if(g.mode===3&&!g.tick){
       if(skip!=='build')for(const b of [1,2,3])build(g,b)
       if(skip!=='buy')for(let i=1;i<=4;i++)for(const b of g.bases)if(count(b)<i)buy(g,b)
@@ -17,7 +21,7 @@ function active(g,skip=''){
       build(g,1);buy(g,1)
     }
     const home=g.bases.slice().sort((a,b)=>count(a)-count(b))[0]
-    if(g.mode===4&&g.bases.length<=g.day&&count(home)>=2)build(g,site)
+    if((g.mode===4&&g.bases.length<=g.day||g.mode===5&&g.bases.length<g.diners.length-1)&&count(home)>=2){if(skip!=='build')build(g,site)}
     else if(canAdd(g,home)){if(skip!=='buy')buy(g,home)}
     else if(skip!=='build')build(g,site)
     if(skip!=='help')for(const r of g.robots)if(r.wait)help(g,r.n)
@@ -47,7 +51,7 @@ function active(g,skip=''){
 }
 function sim(g,act,inspect=false,skip=''){
  const {points,addresses}=city(g),n=missions[g.mode]?.robots??3,b=1
- for(let t=0;t<HZ*DAY*16&&!finished(g);t++){
+ for(let t=0;t<HZ*DAY*24&&!finished(g);t++){
    if(g.state==='break'){
      if(!act)break
      if(inspect){
@@ -74,7 +78,7 @@ function sim(g,act,inspect=false,skip=''){
      }
      for(const r of g.robots)assert(Number.isFinite(r.x)&&points[r.at]&&g.bases.includes(r.home))
    }
-   for(const r of g.robots)assert(len(r,prev[r.n-1])<20)
+   for(const r of g.robots)assert(len(r,prev[r.n-1])<=pace(g)*FAST*2.1/HZ+1e-6)
  }
  return g
 }
@@ -96,7 +100,7 @@ test('waves are deterministic, ordered, disjoint from bases, and every deadline 
      assert(Number.isInteger(o.at)&&o.at+o.ttl*HZ<DAY*HZ)
    }
  }
- assert.equal(demand(8),57);assert.equal(demand(9),77)
+ for(let d=2;d<=23;d++)assert(demand(d)>demand(d-1))
 })
 test('В Челябинске учатся помогать и ускорять, в Петербурге переносят линию',()=>{
   for(const mode of [1,2]){
@@ -146,7 +150,7 @@ test('Арбат требует расширения парка, в порту �
   assert(forecast(4,4).rain&&forecast(4,4).closed>=0)
 })
 test('an unattended shift fails, active play can win every mission',()=>{
- for(let m=1;m<=4;m++){
+ for(let m=1;m<missions.length;m++){
    let wins=0
    for(let i=1;i<=20;i++){
      const seed=Math.imul(i,2654435761)
@@ -168,7 +172,7 @@ test('every job matters, including the last tick, and a finished state is immuta
    step(g);assert(!buy(g,start));assert(!build(g,sites[1]));assert(!line(g,0,1));assert(!turbo(g,1))
    assert.deepEqual(before,g)
  }
- for(let i=1;i<=4;i++){
+ for(let i=1;i<missions.length;i++){
    const g=create(3,i)
    const {target,total}=missions[i]
    assert.equal(lossLimit(g),total-target+1)
@@ -201,12 +205,12 @@ test('endless mode has a finite horizon for an active dispatcher, money and orde
    assert(finished(g)&&!won(g));assert.equal(g.lost,LIMIT)
    best=Math.max(best,g.day)
  }
- assert(best>=5)
+ assert(best>=13)
 })
 
 test('saves resume independently in every district and reject broken paths or assignments',()=>{
  const keys=new Set()
- for(const [mode,area] of [[1],[2],[3],[4],[0,0],[0,1],[0,2],[0,3],[0,4]]){
+ for(const [mode,area] of [[1],[2],[3],[4],[5],[0,0],[0,1],[0,2],[0,3],[0,4]]){
    const g=create(2,mode,area),k=slot(mode,area)
    assert.equal(line(g,start,g.diners[0]),mode!==1)
    for(let i=0;i<65;i++)step(g)
@@ -224,5 +228,5 @@ test('saves resume independently in every district and reject broken paths or as
      assert(!valid(copy,k))
    }
  }
- assert.equal(keys.size,9)
+ assert.equal(keys.size,10)
 })

@@ -17,7 +17,7 @@ function mixer(){
   return {ctx,nodes,notes}
 }
 test('У города три части смены. Переключение музыки привязано к такту',()=>{
-  for(let mode=0;mode<=4;mode++)for(let day=1;day<=4;day++){
+  for(let mode=0;mode<=5;mode++)for(let day=1;day<=4;day++){
     const parts=[0,1,2].map(n=>theme({mode,area:2,day,tick:n*HZ*PERIOD}))
     assert.equal(new Set(parts).size,3)
     if(mode===4)assert.equal(parts[2],'harbor')

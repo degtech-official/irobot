@@ -1,11 +1,17 @@
 import {city,district,along} from './city.js'
+import {slickRate} from './seasons.js'
 
 export const FAST=2.6
 const stamp=new WeakMap(),tables=new WeakMap()
-function compile(area,closed,boost,fast){
+function compile(area,closed,boost,fast,slick,grip){
   const {points,edges}=district(area),N=points.length
   const rates=Float64Array.from(edges,e=>e.kind==='cross'?.8:1)
-  for(const id of fast)rates[id]*=boost
+  for(const id of slick)rates[id]*=grip
+  const savings=new Float64Array(edges.length)
+  for(const id of fast){
+    savings[id]=(1-1/boost)/rates[id]
+    rates[id]*=boost
+  }
   const costs=Float64Array.from(edges,e=>e.id===closed?Infinity:e.length/rates[e.id])
   const rows=new Array(N),pending=new Uint8Array(N),todo=new Uint16Array(N)
   // One reverse search per requested destination. A route change only invalidates its own table.
@@ -27,7 +33,7 @@ function compile(area,closed,boost,fast){
     }
     return rows[goal]={dist,hop}
   }
-  return {rates,edges,
+  return {rates,edges,savings,
     distance:(at,goal)=>solve(goal).dist[at],
     next:(at,goal)=>solve(goal).hop[at],
     path(at,goal){
@@ -41,36 +47,39 @@ function compile(area,closed,boost,fast){
     }}
 }
 export const other=(e,at)=>e.a===at?e.b:e.a
-export function network(area,closed=-1,boost=FAST,fast=[]){
+export function network(area,closed=-1,boost=FAST,fast=[],slick=[],grip=1){
   const d=district(area)
   let maps=tables.get(d)
   if(!maps)tables.set(d,maps=new Map())
-  const k=closed+'/'+boost+'/'+fast.join()
+  const k=closed+'/'+boost+'/'+fast.join()+(slick.length?'/'+grip+'/'+slick.join():'')
   let route=maps.get(k)
   if(!route){
-    route=compile(area,closed,boost,fast)
+    route=compile(area,closed,boost,fast,slick,grip)
     if(maps.size>=24)maps.delete(maps.keys().next().value)
     maps.set(k,route)
   }
   return route
 }
+export function plain(g){
+  return network(g.area,g.closed,FAST,[],g.slick,slickRate(g))
+}
 export function boosted(g,lane,extra=g.reserve?.lane){
   const fast=extra?[...new Set([...lane,...extra])]:lane
-  return network(g.area,g.closed,g.boost,fast)
+  return network(g.area,g.closed,g.boost,fast,g.slick,slickRate(g))
 }
 export function routes(g){
   const map=city(g)
   let games=stamp.get(map)
   if(!games)stamp.set(map,games=new WeakMap())
   let ref=games.get(g)
-  if(!ref||ref.closed!==g.closed||ref.lane!==g.lane||ref.reserve!==g.reserve||ref.boost!==g.boost){
-    ref={closed:g.closed,boost:g.boost,lane:g.lane,reserve:g.reserve,net:boosted(g,g.lane)}
+  if(!ref||ref.closed!==g.closed||ref.slick!==g.slick||ref.grip!==g.perks.grip||ref.lane!==g.lane||ref.reserve!==g.reserve||ref.boost!==g.boost){
+    ref={closed:g.closed,slick:g.slick,grip:g.perks.grip,boost:g.boost,lane:g.lane,reserve:g.reserve,net:boosted(g,g.lane)}
     games.set(g,ref)
   }
   return ref.net
 }
 export function nearestKitchen(g,from){
-  const net=network(g.area,g.closed)
+  const net=plain(g)
   let best
   for(const to of g.diners){
     const lane=net.path(from,to)
@@ -82,7 +91,7 @@ export function nearestKitchen(g,from){
 export function trace(g,from,to){
   const {points,edges}=city(g)
   if(!points[from]||!points[to]||from===to||!Number.isInteger(from)||!Number.isInteger(to))return null
-  const track=network(g.area,g.closed).path(from,to),lane=[]
+  const track=plain(g).path(from,to),lane=[]
   let length=0,end=from
   for(const id of track){
     const e=edges[id]

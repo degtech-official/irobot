@@ -1,6 +1,6 @@
 import {slot} from '../io/session.js'
 import {city,areas,areaName,menus,diners} from '../core/city.js'
-import {network,trace} from '../core/map.js'
+import {plain,trace} from '../core/map.js'
 import {HZ,missions,days,linesAllowed,fleetAllowed,forecast,perks,TIME_SCALE,secondsAt1x,RESCUE,PERIOD} from '../core/shifts.js'
 import {turboCount,canAdd,lineup,eta,num,won,SLOTS,PRICE,PAY,lossLimit,fee,canKeep} from '../core/game.js'
 
@@ -45,7 +45,7 @@ const medals=(mode,done)=>{
 function tips(g){
   const n=Math.max(...g.misses)
   if(!n)return ''
-  const i=g.misses.indexOf(n),from=diners[i],net=network(g.area,g.closed)
+  const i=g.misses.indexOf(n),from=diners[i],net=plain(g)
   const closest=g.bases.reduce((a,b)=>net.distance(a,from)<net.distance(b,from)?a:b)
   const spot=city(g).points[closest].name
   const full=g.robots.length>=g.bases.length*SLOTS
@@ -160,7 +160,7 @@ export function info(g,profile){
         (ready&&g.orders.length?'<p>Нажмите на жёлтые стрелки, чтобы ускорить заказ.</p>':'')+call('close','К игре')]
     },
     shop(i){
-      const net=network(g.area,g.closed)
+      const net=plain(g)
       const home=g.bases.reduce((a,b)=>net.distance(a,i)<=net.distance(b,i)?a:b)
       const plan=lines&&trace(g,home,i)
       const orders=g.orders.filter(o=>o.from===i)

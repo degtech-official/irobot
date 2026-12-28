@@ -1,6 +1,8 @@
 import {summary} from './atlas.js'
 import {city,sites,diners,areas} from '../core/city.js'
 import {missions,region,days,linesAllowed,fleetAllowed,perks,HZ,DAY,PERIOD,ORDER_TIME} from '../core/shifts.js'
+import {winter,calendar} from '../core/seasons.js'
+import {detour} from '../core/weather.js'
 import {live,lossLimit,SLOTS} from '../core/game.js'
 const KEY='irobot.v3'
 const uint=n=>Number.isSafeInteger(n)&&n>=0
@@ -11,16 +13,27 @@ export function valid({game:g,speed},key){
   if(![1,2,4].includes(speed)||!g||!uint(g.mode)||g.mode>=missions.length||!uint(g.area)||!city(g))return false
   if(g.mode&&region(g.mode)!==g.area||slot(g.mode,g.area)!==key||!live(g)&&g.state!=='break')return false
   if(![g.time,g.day,g.tick,g.done,g.cash,g.lost,g.earned,g.charge,g.seq,g.combo,g.range,g.longest,g.stars,g.hot,g.seed,g.spawned,g.refused,g.late,g.turbos,g.lines,g.rescues].every(uint))return false
-  if(!g.day||g.day>(days(g.mode)||24)||g.lost>=lossLimit(g)||g.tick>DAY*HZ||!Number.isFinite(g.boost)||!Number.isFinite(g.saved))return false
+  if(!g.day||g.day>(days(g.mode)||Number.MAX_SAFE_INTEGER)||g.lost>=lossLimit(g)||g.tick>DAY*HZ||!Number.isFinite(g.boost)||!Number.isFinite(g.saved))return false
   if(!Array.isArray(g.misses)||g.misses.length!==diners.length||!g.misses.every(uint))return false
   if(!g.last||![g.last.done,g.last.lost,g.last.earned,g.last.hot].every(uint))return false
   const {points,edges,addresses,works}=city(g)
-  if(!ids(g.bases,sites)||!ids(g.diners,diners)||!g.bases.length||!g.diners.length||![-1,...works].includes(g.closed))return false
+  if(!ids(g.bases,sites)||!ids(g.diners,diners)||!g.bases.length||!g.diners.length)return false
+  if(!uint(g.strangers??0)||!uint(g.driftUntil??0)||!uint(g.slickUntil??0))return false
+  if(g.driftUntil){
+    const e=edges[g.closed]
+    if(!winter(g)||!uint(g.closed)||e?.kind!=='walk'||g.driftUntil<=g.tick||g.driftUntil>g.tick+HZ*PERIOD||
+      g.robots.some(r=>r.edge===g.closed)||!Number.isFinite(detour(g.area,e)))return false
+  }else if(![-1,...works].includes(g.closed))return false
+  if(!Array.isArray(g.slick)||g.slick.length>18||!!g.slick.length!==!!g.slickUntil)return false
+  if(g.slickUntil){
+    if(!['winter','spring'].includes(calendar(g)?.season)||g.slickUntil<=g.tick||g.slickUntil>g.tick+HZ*PERIOD||
+      new Set(g.slick).size!==g.slick.length||g.slick.some(id=>!uint(id)||id===g.closed||edges[id]?.kind!=='walk'))return false
+  }
   const track=({lane,from,to})=>{
     if(!Array.isArray(lane)||lane.length>edges.length||!uint(from)||!uint(to)||!points[from])return false
     for(const id of lane){
       const e=edges[id]
-      if(!uint(id)||id===g.closed||!e||e.a!==from&&e.b!==from)return false
+      if(!uint(id)||id===g.closed&&!g.driftUntil||!e||e.a!==from&&e.b!==from)return false
       from=e.a===from?e.b:e.a
     }
     return from===to
@@ -50,6 +63,7 @@ function resume(g){
     for(const o of g.orders){o.ttl*=ORDER_TIME;o.left*=ORDER_TIME}
     g.span=g.jobs.reduce((end,o)=>Math.max(end,o.at/HZ+o.ttl),3*PERIOD)
   }
+  g.slick??=[];g.slickUntil??=0;g.driftUntil??=0;g.strangers??=0
   g.events=[]
 }
 export function load(){

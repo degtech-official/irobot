@@ -1,6 +1,8 @@
 import {city,district,sites,diners,start} from './city.js'
-import {FAST,trace,network,boosted,routes,other,aim,position,remaining} from './map.js'
-import {HZ,PERIOD,RESCUE,missions,schedule,offers,region,days,linesAllowed,fleetAllowed} from './shifts.js'
+import {FAST,trace,plain,boosted,routes,other,aim,position,remaining} from './map.js'
+import {chargeRate,winter} from './seasons.js'
+import {conditions} from './weather.js'
+import {HZ,PERIOD,rescueTime,missions,schedule,offers,region,days,linesAllowed,fleetAllowed} from './shifts.js'
 
 export const LIMIT=8,PRICE=1000,COST=1500,PAY=135,SPEED=40.5,SLOTS=4,CASH=540
 export const lossLimit=g=>g.mode?Math.min(LIMIT,missions[g.mode].total-missions[g.mode].target+1):LIMIT
@@ -64,7 +66,8 @@ export function help(g,n,auto=false){
   const r=g.robots[n-1]
   if(!live(g)||!r||!r.wait)return false
   r.wait=0
-  if(!auto)g.rescues++
+  if(auto)g.strangers=(g.strangers||0)+1
+  else g.rescues++
   notice(g,auto?'stranger':'help',-1,r.n)
   return true
 }
@@ -119,7 +122,7 @@ function dispatch(g,net){
       if(!bot)return
       // A local courier about to dock can beat an immediate dispatch from across the district.
       if(best>480&&g.bases.length>1&&g.orders.length<g.robots.length){
-        const speed=pace(g)*weather(g),rate=g.perks.charge?36:12
+        const speed=pace(g)*weather(g),rate=chargeRate(g)
         if(g.robots.some(r=>{
           if(r.home===bot.home||r.mode!=='return'&&r.mode!=='charge')return false
           const d=remaining(r,net),wait=d/speed+(100-r.battery+d*.031)/rate
@@ -127,7 +130,7 @@ function dispatch(g,net){
         }))continue
       }
       o.bot=bot.n;bot.order=o.id;bot.boost=o.boost
-      bot.snag=o.boost||g.perks.grip?0:o.snag
+      bot.snag=o.boost||g.perks.grip&&!winter(g)?0:o.snag
       setMode(bot,o.from,'pickup',net)
       notice(g,'dispatch',o.from,bot.n,o.id)
     }
@@ -193,7 +196,7 @@ export function preview(g,from,to,keep=false){
   if(!linesAllowed(g))return null
   const t=trace(g,from,to)
   if(!t)return null
-  const normal=network(g.area,g.closed),fast=boosted(g,t.lane,keep?g.lane:undefined)
+  const normal=plain(g),fast=boosted(g,t.lane,keep?g.lane:undefined)
   const speed=pace(g)*weather(g)
   const saving=(normal.distance(from,t.to)-fast.distance(from,t.to))/speed
   const shifts={}
@@ -220,14 +223,14 @@ function move(g,r,net,speed){
     return
   }
   if(r.mode==='charge'){
-    r.battery=Math.min(100,r.battery+(g.perks.charge?36:12)/HZ)
+    r.battery=Math.min(100,r.battery+chargeRate(g)/HZ)
     if(r.battery===100)r.mode='idle'
     return
   }
   const {edges}=net
   if(r.snag&&--r.snag===0){
     if(r.edge>=0&&edges[r.edge].kind==='cross'){r.snag=1}
-    else{r.wait=RESCUE*HZ;notice(g,'stuck',-1,r.n);return}
+    else{r.wait=rescueTime(g)*HZ;notice(g,'stuck',-1,r.n);return}
   }
   if(travel(r,net,1/HZ,speed*acceleration(r),g))arrive(g,r,net)
 }
@@ -241,7 +244,7 @@ function travel(r,net,dt,speed,ledger){
     const d=Math.min(left,dt*v)
     r.metres=(r.metres??0)+d
     if(ledger){
-      if(rate>1)ledger.saved+=d*(1-1/ledger.boost)/(speed*(e.kind==='cross'?.8:1))
+      if(net.savings[r.edge])ledger.saved+=d*net.savings[r.edge]/speed
       r.battery=Math.max(0,r.battery-d*.031)
     }
     if(d<left){r.progress+=d;position(r,e);return false}
@@ -273,6 +276,7 @@ function begin(g){
   const {jobs,waves,rain,closed,stops}=schedule(g.seed,g.mode,g.day,g.area)
   g.span=jobs.reduce((end,o)=>Math.max(end,o.at/HZ+o.ttl),3*PERIOD)
   g.jobs=jobs;g.waves=waves;g.rain=rain;g.closed=closed
+  g.slick=[];g.slickUntil=g.driftUntil=0
   g.diners=stops
   g.boost=FAST/weather(g)
   if(g.lane.includes(closed)){g.lane=[];g.from=g.to=-1}
@@ -301,7 +305,7 @@ export function create(seed=Date.now(),mode=0,area=region(mode)){
   const m=missions[mode]
   const g={seed:seed>>>0,mode,area,time:0,day:1,done:0,lost:0,late:0,refused:0,cash:m?.cash??CASH,earned:0,seq:0,
     bases:[start],misses:diners.map(()=>0),orders:[],robots:Array.from({length:m?.robots??3},(_,i)=>robot(area,i+1,start)),events:[],
-    lane:[],reserve:null,rent:0,from:-1,to:-1,range:m?.range??580,lines:0,saved:0,charge:4,turbos:0,hot:0,combo:0,longest:0,stars:0,rescues:0,perks:{motor:0}}
+    lane:[],reserve:null,rent:0,from:-1,to:-1,range:m?.range??580,lines:0,saved:0,charge:4,turbos:0,hot:0,combo:0,longest:0,stars:0,rescues:0,strangers:0,perks:{motor:0}}
   begin(g)
   return g
 }
@@ -321,10 +325,10 @@ export function step(g){
   }
   release(g)
   if(!live(g))return
-  if(g.reserve&&g.time>=g.reserve.until){
-    g.reserve=null
-    reroute(g);net=routes(g);notice(g,'expiry')
-  }
+  const incident=conditions(g,net),expired=g.reserve&&g.time>=g.reserve.until
+  if(expired){g.reserve=null;notice(g,'expiry')}
+  if(incident)notice(g,incident,-1,0,incident==='drift'?g.closed:g.slick[0]??-1)
+  if(expired||incident){reroute(g);net=routes(g)}
   dispatch(g,net)
   if(g.spawned===g.jobs.length&&!g.orders.length){
     g.reserve=null

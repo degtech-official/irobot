@@ -1,4 +1,5 @@
 import {diners,district} from './city.js'
+import {month,demand,winter} from './seasons.js'
 import {network} from './map.js'
 
 export const HZ=30,PERIOD=30,DAY=3*PERIOD+48,RUSH=12,RESCUE=9
@@ -14,22 +15,28 @@ export const missions=[null,
     tip:'Откройте базы у дальних кухонь и купите на каждой по несколько роботов. Пустая база заказы не забирает.'},
   {title:'Две бухты',area:3,target:115,orders:[16,22,32,52],cash:3540,
     deadlines:[[19,12],[19,12],[17,11],[13,9]],
-    tip:'Каждый день заказов больше. Открывайте базы ближе к новым кухням и выбирайте улучшения с учётом завтрашней погоды.'}
+    tip:'Каждый день заказов больше. Открывайте базы ближе к новым кухням и выбирайте улучшения с учётом завтрашней погоды.'},
+  {title:'Снежная смена',area:4,target:152,orders:[26,46,87],cash:7540,
+    tip:'На доставку вдвое больше времени. Ищите пути в обход льда. Сугробы перекроют тротуары, а прохожие выручат застрявших курьеров.'}
 ]
 for(const m of missions.slice(1))m.total=m.orders.reduce((a,b)=>a+b,0)
 export const days=mode=>missions[mode]?.orders.length
 export const linesAllowed=g=>g.mode!==1
 export const fleetAllowed=g=>g.mode!==1&&g.mode!==2
 export const region=mode=>missions[mode]?.area??0
-export const demand=day=>[14,17,20,24,29,35,42][day-1]??Math.round(42*1.35**(day-7))
+export {demand}
+export const rescueTime=g=>winter(g)?(g.perks.grip?2.5:4):RESCUE
 export function forecast(mode,day,area=region(mode)){
   const count=missions[mode]?.orders[day-1]??demand(day)
-  const kitchens=mode===3?6:Math.min(6,day+(mode===2||mode===4?2:1))
-  const rain=mode===4?day===4:!mode&&day%3===0
-  const roadworks=mode===4&&day>=3||!mode&&day>=4&&day%2===0
-  const closed=roadworks?district(area).works[mode===4?day-3:day%4===2?1:0]:-1
+  const cal=month(mode,day),ice=cal?.season==='winter'
+  const kitchens=!mode?[2,3,3,4,5][day-1]??6:mode===3?6:Math.min(6,day+(mode===5?3:mode===2||mode===4?2:1))
+  const rain=mode===4?day===4:!!cal?.rain
+  const roadworks=mode===4&&day>=3||cal?.works
+  const works=district(area).works
+  const closed=roadworks?works[mode===4?day-3:Math.floor(day/12)%works.length]??-1:-1
   const [regular,express]=missions[mode]?.deadlines?.[day-1]??[19,RUSH]
-  return {count,kitchens,rain,closed,regular:regular*ORDER_TIME,express:express*ORDER_TIME}
+  const factor=ORDER_TIME*(ice?2:1)
+  return {count,kitchens,rain,closed,regular:regular*factor,express:express*factor,cal}
 }
 export const perks={
   range:['route','Длинная линия','Ещё 220 м для быстрой линии.'],
@@ -37,7 +44,7 @@ export const perks={
   bank:['wallet','Субсидия','Получите 1 200 ₽ сразу.'],
   charge:['flash','Быстрая зарядка','На базе роботы заряжаются втрое быстрее.'],
   cell:['turbo','Аккумулятор','Турбо за 3 доставки вместо 4.'],
-  grip:['rain','Вездеход','Дождь и бордюры больше не мешают курьерам.'],
+  grip:['rain','Вездеход','Защита от дождя и бордюров. Лучше сцепление на льду и в лужах.'],
   crew:['star','Добрые соседи','Снимите две жалобы.']
 }
 function random(seed){
@@ -81,14 +88,16 @@ function lesson(mode,area){
   return {jobs,waves,stops,kitchens:stops.length,rain:false,closed:-1}
 }
 const port=[[0,1,2],[1,2,3],[3,4,0],[5,2,4]]
+const frost=[[0,2,3],[4,3,1],[5,4,2]]
 export function schedule(seed,mode,day,area=region(mode)){
   if(lessons[mode])return lesson(mode,area)
-  const {count,kitchens,rain,closed,regular,express}=forecast(mode,day,area)
+  const {count,kitchens,rain,closed,regular,express,cal}=forecast(mode,day,area)
+  const ice=cal?.season==='winter'
   const roll=random(seed+Math.imul(day,982451653))
   const net=network(area,closed),{districts}=district(area)
   const jobs=[],waves=[],taken=new Set()
   for(let w=0;w<3;w++){
-    const main=(mode===4?port[day-1]:mode===3?[2,3,4]:feeds[(day-1)%feeds.length])[w]%kitchens
+    const main=(mode===5?frost[day-1]:mode===4?port[day-1]:mode===3?[2,3,4]:feeds[(day-1)%feeds.length])[w]%kitchens
     const n=Math.floor((w+1)*count/3)-jobs.length
     const begin=w*PERIOD
     const counts=new Uint16Array(kitchens)
@@ -105,7 +114,7 @@ export function schedule(seed,mode,day,area=region(mode)){
       taken.add(to)
       const at=intro?[0,2.4,8,18][i]:begin+(i<2?i*Math.min(2.1,11.75/(n-2)):(i-1)*23.5/(n-2))
       const star=i===n-1||n>=7&&i===2
-      const snag=!intro&&!star&&roll(100)<13?(2+roll(5))*HZ:0
+      const snag=!intro&&!star&&roll(100)<(ice?43+cal.index*5:13)?(2+roll(5))*HZ:0
       jobs.push({at:Math.round(at*HZ),from,to,star,snag,district,ttl:star?express:regular})
     }
     const peak=Math.max(...counts)

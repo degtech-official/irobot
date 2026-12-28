@@ -1,7 +1,7 @@
 import {district,along,W,H,sites,diners,menus} from '../core/city.js'
 import {routes,other} from '../core/map.js'
 import {canBuild,canAdd,lineup,eta,num} from '../core/game.js'
-import {HZ,PERIOD,TIME_SCALE,secondsAt1x,RESCUE} from '../core/shifts.js'
+import {HZ,PERIOD,TIME_SCALE,secondsAt1x,rescueTime} from '../core/shifts.js'
 import {render,raster,districtLayer,left,top,tw,th} from './town.js'
 import {ambience,nightfall} from './ambient.js'
 import {person} from './people.js'
@@ -341,7 +341,7 @@ export function viewport(canvas){
       const l=length<17?Math.min(16.8,length*(chosen||r.wait?1.19:1-.06*density)):length
       const fast=r.boost||g.lane.includes(p.edge)||g.reserve?.lane.includes(p.edge)
       if(r.wait){
-        const pct=r.wait/(RESCUE*HZ)
+        const pct=r.wait/(rescueTime(g)*HZ)
         const a=p.direction+lens.turn,d=Math.max(16,k*(.82+pct*3.1)),v=Math.max(2,k*.48)
         person(c,x+Math.cos(a)*d-Math.sin(a)*v,y+(Math.sin(a)*d+Math.cos(a)*v)*lens.cos,a+Math.PI,4+r.n,t*5,g.rain,Math.max(6,k),lens)
         ring(c,x,y,Math.max(11,l*.64),red,t)
