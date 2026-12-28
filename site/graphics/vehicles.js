@@ -1,5 +1,5 @@
 import {box,at,dot,seg,poly,gradient,surface,clamp,TAU} from './paint.js'
-import {axis,slab,level} from './projection.js'
+import {axis,slab,level,sweep} from './projection.js'
 
 const seal='#202c38',rim='#e5e9e9',glass='#364c60'
 export const rotation=(car,y,r)=>((car.travel??0)-y*(car.yaw??0))/r
@@ -164,6 +164,36 @@ function bus(c,car,a,night,detail){
   }
   c.restore()
 }
+function chassis(c,car,a,w,h){
+  const z=car.bus?3.08:.89
+  c.beginPath()
+  sweep(c,-w,-h,2*w,2*h,car.bus?.24:.33,z*a.sx,z*a.sy)
+  if(!car.bus){
+    const dx=car.wagon?.69:.56
+    sweep(c,-1.62+z*a.sx,-.74+z*a.sy,2.85,1.48,.21,dx*a.sx,dx*a.sy)
+  }
+  c.fillStyle='#192e4344';c.fill()
+  if(!a.x&&!a.y)return
+  const rear=car.bus?-3.228:-1.412,front=car.bus?3.407:1.407
+  const r=car.bus?.5:.315,b=car.bus?.31:.198
+  const t=Math.atan(a.x),mid=r*Math.hypot(1,a.x)
+  c.fillStyle='#1c2430'
+  for(const x of [rear,front])for(const y of [-h,h-b]){
+    if(Math.abs(a.y)<.001){
+      c.fillRect(x+r*a.x-mid,y,mid*2,b)
+      continue
+    }
+    c.beginPath()
+    for(let i=0;i<2;i++){
+      const v=y+(i===(a.y>0?0:1)?b:0)
+      c.save()
+      c.transform(1,0,a.x,a.y,x+r*a.x,v+r*a.y)
+      c.arc(0,0,r,t+i*Math.PI,t+(i+1)*Math.PI)
+      c.restore()
+    }
+    c.closePath();c.fill()
+  }
+}
 export function vehicle(c,car,night,dir,k,lens){
   const angle=car.angle+(dir<0?Math.PI:0)
   at(c,car.x,car.y,angle)
@@ -173,8 +203,8 @@ export function vehicle(c,car,night,dir,k,lens){
     c.restore();return
   }
   const a=axis(angle+lens.turn,lens.slope),s=car.bus?1.08:.52
-  box(c,-w+s*(.7*a.side+a.front),-h+s*(a.side-.7*a.front),2*w,2*h,.34,'#13283d33')
   if(k<15){
+    box(c,-w+s*(.7*a.side+a.front),-h+s*(a.side-.7*a.front),2*w,2*h,.34,'#13283d33')
     box(c,-w,-h,2*w,2*h,.316,car.color)
     if(car.bus){
       box(c,-5.62,-1.15,11.24,2.3,.17,'#e8eded')
@@ -197,7 +227,7 @@ export function vehicle(c,car,night,dir,k,lens){
       }
     }
   }else{
-    box(c,-w-.02,-h,2*w+.07,h*2+.06,.31,'#13283d38')
+    chassis(c,car,a,w,h)
     if(car.bus)bus(c,car,a,night,k>16)
     else sedan(c,car,a,night,k>16)
   }

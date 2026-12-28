@@ -1,5 +1,6 @@
 import {box,at,dot,seg,poly,surface,rng} from './paint.js'
-import {axis,slab,level} from './projection.js'
+import {axis,slab,level,sweep} from './projection.js'
+import {segment} from './joints.js'
 import {line} from './layout.js'
 import {district,sites} from '../core/city.js'
 import {garland,star} from './scenery.js'
@@ -157,7 +158,14 @@ export function paving(c,scene,detail,s){
 }
 function bench(c,a){
   box(c,-1.13,-.54,2.26,1.08,.12,'#dadcd4','#f2f1e9',.04)
-  box(c,-.78,-.19,1.92,.75,.115,'#273b4442')
+  c.beginPath()
+  c.roundRect(-.924+a.sx*.45,-.271+a.sy*.45,1.848,.552,.043)
+  sweep(c,-.932+a.sx*.54,.24+a.sy*.54,1.864,.064,.013,a.sx*.34,.026+a.sy*.34)
+  for(const s of [-1,1]){
+    for(const d of [-1,1])segment(c,[s*.711,d*.18],[s*.711+a.sx*.45,d*.18+a.sy*.45],.032)
+    segment(c,[s*.71,.26],[s*.71+a.sx*.88,.26+a.sy*.88],.029)
+  }
+  c.fillStyle='#273b4442';c.fill()
   for(const s of [-1,1]){
     for(const d of [-1,1])seg(c,s*.711,d*.18,s*.711+a.x*.446,d*.18+a.y*.446,'#42555b',.064)
     seg(c,s*.71,.26,s*.71+a.x*.88,.26+a.y*.88,'#31474e',.058)
@@ -170,14 +178,17 @@ function bench(c,a){
   for(let i=0;i<3;i++)slab(c,a,-.932,.24+i*.013,1.864,.064,.013,.539+.119*i,.1,'#a46b46','#d59d70')
 }
 function planter(c,a,seed,s){
-  box(c,-.421,-.182,1.29,.666,.13,'#37563b32')
+  c.beginPath()
+  sweep(c,-.602,-.276,1.204,.552,.091,a.sx*.54,a.sy*.54)
+  c.fillStyle='#37563b32';c.fill()
   slab(c,a,-.602,-.276,1.204,.552,.091,0,.37,'#a79c8f','#e3ddd2','#faf8ea',.024)
-  level(c,a,.39)
+  level(c,a,.37)
   box(c,-.539,-.212,1.078,.424,.054,'#725445')
   const rand=rng(seed*63)
   for(let i=0;i<29;i++){
     const x=rand()-.5,y=(rand()-.5)*.381,z=.076+rand()*.223
     const px=x+a.x*z,py=y+a.y*z
+    if(z>.11&&a.x*a.x+a.y*a.y>.04)seg(c,x,y,px,py,s.snow?'#416661':'#628653',.034)
     dot(c,px,py,.084,s.snow?'#4c7970':i%2?'#65916c':'#80a052')
     dot(c,px-.033,py-.024,s.snow?.066:.042,s.snow?'#f8fdff':'#b1ce7b')
     if(i>10&&!s.snow){
@@ -191,8 +202,12 @@ function light(c,x,y,angle,lens,s){
   const a=axis(angle+lens.turn,lens.slope)
   at(c,x,y,angle)
   const h=4.83,dx=a.x*h,dy=a.y*h
-  const u=h*(.22*a.side+.31*a.front),v=h*(.31*a.side-.22*a.front)
-  seg(c,0,0,u,v,'#2c3b4e29',.11)
+  const u=h*a.sx,v=h*a.sy
+  c.beginPath()
+  segment(c,[0,0],[u,v],.054)
+  segment(c,[u,v],[u,v-.82],.049)
+  c.roundRect(u-.143,v-1.26,.286,.653,.128)
+  c.fillStyle='#2c3b4e29';c.fill()
   dot(c,0,0,.2,'#859798','#babfba',.04)
   seg(c,0,0,dx,dy,'#3b5058',.096)
   seg(c,0,0,dx,dy,'#829394',.051)
@@ -208,10 +223,15 @@ function light(c,x,y,angle,lens,s){
   c.restore()
 }
 function shelter(c,a){
-  box(c,-2.671,-.32,6.6,1.9,.18,'#35465842')
+  const u=2.58*a.sx,v=2.58*a.sy
+  c.beginPath()
+  c.roundRect(-3.2+u,-.91+v,6.4,1.82,.14)
+  for(const x of [-3.039,3.039])for(const y of [-.64,.77])segment(c,[x,y],[x+u,y+v],.051)
+  c.fillStyle='#35465842';c.fill()
   for(const s of [-1,1]){
     const x=3.039*s
-    poly(c,[x,-.69,x,.775,x+a.x*2.47,.775+a.y*2.47,x+a.x*2.47,-.69+a.y*2.47],'#92b9c15c','#58949a89',.052)
+    poly(c,[x,-.64,x,.77,x+a.x*2.47,.77+a.y*2.47,x+a.x*2.47,-.64+a.y*2.47],'#92b9c15c')
+    seg(c,x,-.64,x,.77,'#547983',.077)
     for(const y of [-.64,.77])seg(c,x,y,x+a.x*2.49,y+a.y*2.49,'#536675',.101)
   }
   slab(c,a,-3.2,-.91,6.4,1.82,.14,2.45,.13,'#6e8893','#adc9ce','#82959e',.071)
@@ -237,7 +257,11 @@ function cover(c,x,y){
 }
 function snowCourier(c,x,y,lens){
   at(c,x,y,-lens.turn)
-  dot(c,.166,.318,.424,'#355d8136')
+  c.beginPath()
+  segment(c,[.043,.061],[.215,.295],.35,.298)
+  segment(c,[.215,.295],[.278,.38],.29,.224)
+  for(const d of [-1,1])segment(c,[d*.23+.12,.164],[d*.514+.18,.243],.017)
+  c.fillStyle='#355d8136';c.fill()
   const h=lens.sin
   c.scale(1,1/lens.cos)
   for(const d of [-1,1]){
@@ -289,7 +313,7 @@ export function streetFurniture(c,scene,lens,s){
         level(c,axes,z)
         if(type===3){
           box(c,-3.18,-.9,6.36,1.787,.14,'#f3f9ffdd')
-          if(s.holiday)garland(c,-3,-.89,6,.29,.72)
+          if(s.holiday)garland(c,-3,-.727,6,.29,.72)
         }else box(c,-.93,.253,1.86,.074,.034,'#fff')
         c.restore()
       }

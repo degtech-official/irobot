@@ -28,23 +28,37 @@ export function fixed(before,after,ox,oy,x,y){
 // Coordinates of a vertical metre in the object's local ground plane.
 export function axis(angle,slope){
   const front=Math.sin(angle),side=Math.cos(angle)
-  return {x:-front*slope,y:-side*slope,front,side}
+  return {x:-front*slope,y:-side*slope,front,side,sx:.235*side+.32*front,sy:.32*side-.235*front}
 }
 export function level(c,a,z){
   c.save()
   c.translate(a.x*z,a.y*z)
 }
+// Add the outline swept by a rounded rectangle. Convex arcs meet at their common tangents.
+export function sweep(c,x,y,w,h,r,dx,dy){
+  if(Math.abs(dx)<1e-7||Math.abs(dy)<1e-7){
+    c.roundRect(x+Math.min(0,dx),y+Math.min(0,dy),w+Math.abs(dx),h+Math.abs(dy),r)
+    return
+  }
+  const corner=Math.PI/2,angle=Math.atan2(Math.abs(dx),Math.abs(dy))
+  let shifted=dx>0
+  c.moveTo(x+w+(shifted?dx:0),y+h-r+(shifted?dy:0))
+  for(let i=0;i<4;i++){
+    const u=x+(i===0||i===3?w-r:r),v=y+(i<2?h-r:r)
+    const next=i===0?dy>0:i===1?dx<0:i===2?dy<0:dx>0
+    const a=corner*i,b=corner*(i+1),t=next===shifted?b:a+(i%2?corner-angle:angle)
+    c.arc(u+(shifted?dx:0),v+(shifted?dy:0),r,a,t)
+    if(t<b)c.arc(u+(next?dx:0),v+(next?dy:0),r,t,b)
+    shifted=next
+  }
+  c.closePath()
+}
 export function slab(c,a,x,y,w,h,r,z,height,wall,top,line,width){
   const u=a.x*(z+height),v=a.y*(z+height)
-  const dx=-a.x*height,dy=-a.y*height
-  if(wall&&(dx||dy)){
-    const x0=x+u+(dx<0?w-r:r),x1=x+u+(dx<0?r:w-r)
-    const y0=y+v+(dy<0?h-r:r),y1=y+v+(dy<0?r:h-r)
+  if(wall&&(a.x||a.y)){
     c.beginPath()
-    c.moveTo(x0,y0);c.lineTo(x1,y0);c.lineTo(x1+dx,y0+dy)
-    c.lineTo(x1+dx,y1+dy);c.lineTo(x0+dx,y1+dy);c.lineTo(x0,y1);c.closePath()
+    sweep(c,x+u,y+v,w,h,r,-a.x*height,-a.y*height)
     c.fillStyle=wall;c.fill()
-    if(r>0){c.lineWidth=r*2;c.strokeStyle=wall;c.stroke()}
   }
   box(c,x+u,y+v,w,h,r,top,line,width)
 }

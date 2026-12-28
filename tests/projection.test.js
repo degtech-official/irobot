@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {area,contains} from '../site/geo/geometry.js'
-import {camera,advanceFlight,project,footprint,fixed,axis,cast} from '../site/graphics/projection.js'
+import {camera,advanceFlight,project,footprint,fixed,axis,cast,sweep} from '../site/graphics/projection.js'
 const near=(x,y)=>assert(Math.abs(x-y)<1e-8,x+' ≠ '+y)
 test('Приближение меняет ракурс, сохраняя под пальцем выбранную точку тротуара',()=>{
   for(const rotated of [false,true]){
@@ -61,6 +61,26 @@ test('Цельная проекция углов и внутренних дво�
       for(let k=0;k<=60&&!projected;k++)projected=contains(rings,{x:p.x-k*dx/60,y:p.y-k*dy/60})
       const winding=polys.reduce((s,r,k)=>s+(contains([r],p)?signs[k]:0),0)
       assert.equal(winding>0,projected)
+    }
+  }
+})
+
+test('У закруглённых панелей и теней нет изломов в точках касания на поворотах',()=>{
+  for(let i=0;i<48;i++){
+    const a=axis(Math.PI*i/24,.57),dx=a.sx*2.7,dy=a.sy*2.7
+    const points=[]
+    sweep({moveTo(){},closePath(){},arc(x,y,r,from,to){
+      assert.ok(to>=from&&to-from<=Math.PI*.5+1e-8)
+      for(let j=0;j<=32;j++){
+        const yaw=from+(to-from)*j/32
+        points.push([x+r*Math.cos(yaw),y+r*Math.sin(yaw)])
+      }
+    }},-2,-1,4,2,.3,dx,dy)
+    for(let j=0;j<48;j++){
+      const u=Math.cos(Math.PI*j/24),v=Math.sin(Math.PI*j/24)
+      const expected=1.7*Math.abs(u)+.7*Math.abs(v)+.3+Math.max(0,dx*u+dy*v)
+      const extent=Math.max(...points.map(([x,y])=>x*u+y*v))
+      assert(Math.abs(extent-expected)<.0001)
     }
   }
 })

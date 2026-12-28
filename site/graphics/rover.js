@@ -1,6 +1,6 @@
 import {tyre,axle,spin} from './couriers.js'
 import {box,dot,poly,seg,gradient,at,clamp} from './paint.js'
-import {axis,slab,level} from './projection.js'
+import {axis,slab,level,sweep} from './projection.js'
 import {ink,red,white} from './symbols.js'
 
 function marker(c,r,angle,L,fast,active){
@@ -193,11 +193,11 @@ function shell(c,r,p,a,angle,detail,blink,night){
   slab(c,a,13.8,-27.1,36,54.2,13,37,22.4,'#191d27','#2d333d')
   level(c,a,z)
   box(c,-48,-28.3,96,56.6,13.2,lacquer,'#e4e6ed',.66)
-  box(c,-29,-29,9,58,1.9,gradient(c,0,-29,0,29,'#ea0d2f','#c80019'))
+  if(detail)box(c,-46.8,-27.2,93.6,54.4,12.3,null,'#ffffffcd',1.17)
+  box(c,-29,-29.35,9,58.7,.32,gradient(c,0,-29,0,29,'#f01833','#d30823'))
   if(detail){
-    box(c,-46.8,-27.2,93.6,54.4,12.3,null,'#ffffffcd',1.17)
     box(c,-38.5,-23.6,50.2,47.2,8,null,'#14192852',.8)
-    seg(c,-30,-22.3,3,-22.3,'#ffffffc0',1.14)
+    seg(c,-19,-22.3,3,-22.3,'#ffffffc0',1.14)
   }
   if(r.mode==='drop'&&!p.loading)parcel(c,detail,0,p.holiday)
   else{
@@ -222,9 +222,12 @@ export function rover(c,r,p,angle,t,L,fast,active,night,lens){
   const a=axis(angle,lens.slope),near=a.side>0?1:-1
   c.save();c.scale(L/100,L/100)
   c.save();c.scale(1,lens.cos);c.rotate(angle)
-  const sx=9*a.side+13*a.front,sy=-9*a.front+13*a.side
-  box(c,-52+sx,-37+sy,106,74,21,'#26334625')
-  box(c,-50,-36,101,72,18,'#111f2a40')
+  c.beginPath()
+  sweep(c,-49,-29,98,58,14,a.sx*60,a.sy*60)
+  for(const side of [-1,1]){
+    sweep(c,-44,axle*side-6.2,88,12.4,5.5,a.sx*tyre,a.sy*tyre)
+  }
+  c.fillStyle='#1a2a3d42';c.fill()
   lamps(c,night,r,fast,t)
   const row=s=>{
     const angle=spin(p.travel,p.yaw,s)
