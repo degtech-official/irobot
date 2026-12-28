@@ -1,0 +1,34 @@
+@irobotTiles {
+	method GET
+	path_regexp ofm "^/maps(/planet(?:/[0-9]{8}_[0-9]{6}_[a-z]{2}/(?:[0-9]|1[0-4])/[0-9]{1,5}/[0-9]{1,5}[.]pbf)?)$"
+	query ""
+	header X-Map-Data 1
+}
+handle @irobotTiles {
+	rewrite * {re.ofm.1}
+	reverse_proxy https://tiles.openfreemap.org {
+		method GET
+		header_up -*
+		header_up User-Agent "YaRobot/0.6 (+https://irobot.sknt.ru/)"
+		header_up Accept-Encoding gzip
+		transport http {
+			dial_timeout 4s
+			tls_timeout 5s
+			response_header_timeout 10s
+			read_timeout 12s
+		}
+		handle_response {
+			header {
+				-*
+				Content-Encoding {rp.header.Content-Encoding}
+				Cache-Control {rp.header.Cache-Control}
+				Etag {rp.header.Etag}
+				X-Content-Type-Options nosniff
+				Referrer-Policy no-referrer
+				Content-Type application/octet-stream
+				Cross-Origin-Resource-Policy same-origin
+			}
+			copy_response
+		}
+	}
+}

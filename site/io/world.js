@@ -1,45 +1,81 @@
-import {tiles,project,metres} from '../geo/tiles.js'
+import {decode,tiles,project,metres} from '../geo/tiles.js'
 import {coordinate} from '../geo/places.js'
 import {label,clean,outer} from '../geo/land.js'
 
 const origin='https://tiles.openfreemap.org'
 const search='https://photon.komoot.io/api/'
-const answers=new Map(),parts=new Map()
-let planet,next=0
-async function request(url,signal){
+const answers=new Map(),empty=new Set()
+let next=0
+async function request(url,signal,read=r=>r.json(),options){
   const stop=new AbortController()
   const abort=()=>stop.abort()
   if(signal?.aborted)abort()
-  const timer=setTimeout(abort,19000)
+  const timer=setTimeout(abort,15000)
   signal?.addEventListener('abort',abort,{once:true})
   try{
-    const r=await fetch(url,{signal:stop.signal,credentials:'omit',referrerPolicy:'no-referrer'})
-    if(!r.ok)throw Error('network')
-    return await (url.endsWith('pbf')?r.arrayBuffer():r.json())
+    const r=await fetch(url,{signal:stop.signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',...options})
+    if(!r.ok)throw Error(r.status===404?'missing':'network')
+    return await read(r)
   }finally{
     clearTimeout(timer)
     signal?.removeEventListener('abort',abort)
   }
 }
-async function endpoint(){
-  const v=await request(origin+'/planet')
-  const url=v.tiles[0]
-  if(!url.startsWith(origin+'/planet/')||!url.endsWith('{z}/{x}/{y}.pbf'))throw Error('network')
-  return url
+async function template(r){
+  const url=(await r.json()).tiles?.[0]
+  if(typeof url!=='string'||!url.startsWith(origin+'/planet/'))throw Error('network')
+  const path=url.slice(origin.length)
+  if(!/^\/planet\/[\w-]+\/\{z\}\/\{x\}\/\{y\}\.pbf$/.test(path))throw Error('network')
+  return path
 }
-export function tile({key}){
-  let promise=parts.get(key)
-  if(!promise){
-    planet??=endpoint().catch(e=>{planet=null;throw e})
-    promise=planet.then(url=>request(url.replace('{z}/{x}/{y}',key))).then(buf=>{
-      if(buf.byteLength>12e6)throw Error('dense')
-      return buf
-    }).catch(e=>{parts.delete(key);throw e})
-    if(parts.size>=24)parts.delete(parts.keys().next().value)
-    parts.set(key,promise)
+async function vector(r){
+  if(+r.headers.get('Content-Length')>12e6)throw Error('dense')
+  const buf=await r.arrayBuffer()
+  if(buf.byteLength>12e6)throw Error('dense')
+  if((buf.byteLength&&new Uint8Array(buf)[0]!==26)||r.headers.get('Content-Type')?.includes('html'))throw Error('network')
+  decode(buf,empty,()=>{})
+  return buf
+}
+export function tileStore(relay,delay=3200){
+  const parts=new Map()
+  let catalog,reload=false
+  async function get(path,read,cache='default'){
+    if(!relay)return request(origin+path,null,read,{cache})
+    const stop=new AbortController()
+    let later
+    const primary=request(relay+path,stop.signal,read,{cache,mode:'same-origin',headers:{'X-Map-Data':'1'}})
+    const backup=new Promise((resolve,reject)=>{
+      function direct(){
+        clearTimeout(later);later=0
+        if(!stop.signal.aborted)request(origin+path,stop.signal,read,{cache}).then(resolve,reject)
+      }
+      later=setTimeout(direct,delay)
+      primary.catch(e=>{
+        if(e.message==='missing'&&path==='/planet')relay=''
+        if(later)direct()
+      })
+    })
+    try{return await Promise.any([primary,backup])}
+    catch(e){throw e.errors.find(x=>x.message==='dense')||e.errors[0]}
+    finally{clearTimeout(later);stop.abort()}
   }
-  return promise
+  return function tile({key}){
+    if(!/^\d{1,2}\/\d{1,5}\/\d{1,5}$/.test(key))return Promise.reject(Error('coordinates'))
+    if(parts.has(key))return parts.get(key)
+    catalog??=get('/planet',template,reload?'reload':'default')
+    const entry=catalog
+    const job=entry.then(path=>get(path.replace('{z}/{x}/{y}',key),vector)).catch(e=>{
+      if(parts.get(key)===job)parts.delete(key)
+      if(entry===catalog){catalog=null;reload=true}
+      throw e
+    })
+    if(parts.size>=24)parts.delete(parts.keys().next().value)
+    parts.set(key,job)
+    return job
+  }
 }
+export const tile=tileStore(import.meta.url.startsWith('http')?new URL('../maps',import.meta.url).href:'')
+
 export async function findPlaces(q,abort){
   const key=q.toLowerCase().trim()
   if(answers.has(key))return answers.get(key)
