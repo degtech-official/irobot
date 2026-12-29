@@ -2,15 +2,26 @@ package ru.sknt.irobot;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.regex.Pattern;
+import java.util.zip.ZipFile;
 
 public final class Routes {
     public static void main(String[] args) throws Exception {
         Path root = Path.of(args[0]);
         var links = Pattern.compile("href=\"(https://[^\"]+)\"");
-        try (var assets = Files.walk(root)) {
-            for (var file : assets.filter(Files::isRegularFile).toList()) {
+        try (var apk = new ZipFile(args[1]); var assets = Files.walk(root)) {
+            var files = assets.filter(Files::isRegularFile).toList();
+            if (apk.stream().anyMatch(e -> e.getName().contains("\\"))) throw new AssertionError("Invalid APK separator");
+            if (apk.stream().filter(e -> e.getName().startsWith("assets/") && !e.isDirectory()).count() != files.size())
+                throw new AssertionError("Unexpected APK assets");
+            for (var file : files) {
                 String name = root.relativize(file).toString().replace('\\','/');
+                var entry = apk.getEntry("assets/" + name);
+                if (entry == null) throw new AssertionError("Missing APK asset " + name);
+                try (var input = apk.getInputStream(entry)) {
+                    if (!Arrays.equals(input.readAllBytes(), Files.readAllBytes(file))) throw new AssertionError(name);
+                }
                 String path = GameFiles.local(GameFiles.HOME + name);
                 if (!name.equals(path) || GameFiles.mime(path) == null) throw new AssertionError(name);
                 if (!name.endsWith(".js") && !name.endsWith(".html")) continue;

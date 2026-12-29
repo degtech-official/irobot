@@ -36,15 +36,25 @@ $apk = Join-Path $work "irobot-$version-$code.apk"
 Invoke-AndroidTool 'node' @("$src/stage.mjs", $assets)
 Invoke-AndroidTool "$tools/aapt2.exe" @('compile','--dir',"$src/res",'-o',$res)
 Invoke-AndroidTool "$tools/aapt2.exe" @('link','-o',$base,'-I',$platform,'--manifest',"$src/AndroidManifest.xml",
-    '--version-code',$code,'--version-name',$version,'--java',$work,'-A',$assets,'-0','bin',$res)
+    '--version-code',$code,'--version-name',$version,'--java',$work,$res)
 $files = @(Get-ChildItem "$src/src/*.java" -File | Select-Object -ExpandProperty FullName)
 Invoke-AndroidTool "$bin/javac.exe" (@('--release','17','-encoding','UTF-8','-classpath',$platform,'-d',$classes,"$work/ru/sknt/irobot/R.java") + $files)
 $checks = Join-Path $work 'checks'
 Invoke-AndroidTool "$bin/javac.exe" @('--release','17','-encoding','UTF-8','-classpath',$classes,'-d',$checks,"$src/tests/Routes.java")
-Invoke-AndroidTool "$bin/java.exe" @('-classpath',($classes + [IO.Path]::PathSeparator + $checks),'ru.sknt.irobot.Routes',$assets)
 Invoke-AndroidTool "$bin/jar.exe" @('--create','--file',$jar,'-C',$classes,'.')
 Invoke-AndroidTool "$bin/java.exe" @('-cp',"$tools/lib/d8.jar",'com.android.tools.r8.D8','--release','--lib',$platform,'--min-api','26','--output',$work,$jar)
-Invoke-AndroidTool "$bin/jar.exe" @('--update','--file',$base,'-C',$work,'classes.dex')
+# AAPT2 on Windows can put backslashes in nested asset names. AssetManager only resolves '/'.
+$zip = [IO.Compression.ZipFile]::Open($base, [IO.Compression.ZipArchiveMode]::Update)
+try {
+    $entries = @(Get-Item -LiteralPath "$work/classes.dex") + @(Get-ChildItem -LiteralPath $assets -File -Recurse)
+    foreach ($file in $entries) {
+        $name = [IO.Path]::GetRelativePath($work, $file.FullName).Replace('\','/')
+        $level = if ($file.Extension -in '.bin','.mp3','.wav','.webp','.dex') { 'NoCompression' } else { 'Optimal' }
+        $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $file.FullName, $name, $level)
+    }
+} finally {
+    $zip.Dispose()
+}
 Invoke-AndroidTool "$tools/zipalign.exe" @('-P','16','4',$base,$aligned)
 $signer = "$tools/lib/apksigner.jar"
 try {
@@ -60,4 +70,5 @@ try {
 }
 Invoke-AndroidTool "$tools/zipalign.exe" @('-c','-P','16','4',$apk)
 Invoke-AndroidTool "$bin/java.exe" @('-jar',$signer,'verify','--verbose','--print-certs',$apk)
+Invoke-AndroidTool "$bin/java.exe" @('-classpath',($classes + [IO.Path]::PathSeparator + $checks),'ru.sknt.irobot.Routes',$assets,$apk)
 Get-Item -LiteralPath $apk | Select-Object FullName,Length
