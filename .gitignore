@@ -1,0 +1,10 @@
+*.apk
+*.aab
+*.idsig
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.dpapi
+/android/build/
+/android/local.properties

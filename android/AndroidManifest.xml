@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="ru.sknt.irobot">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <application android:label="@string/app_name" android:icon="@mipmap/launcher"
+        android:roundIcon="@mipmap/launcher" android:theme="@style/Game" android:appCategory="game"
+        android:usesCleartextTraffic="false" android:allowBackup="false" android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/storage" android:hardwareAccelerated="true"
+        android:enableOnBackInvokedCallback="true">
+        <activity android:name=".GameActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation|screenLayout|uiMode|density"
+            android:resizeableActivity="true" android:windowSoftInputMode="adjustResize"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

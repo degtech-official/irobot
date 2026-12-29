@@ -29,7 +29,7 @@ function persist(){
     const {guide,plan,coach,paused,speed,seen}=ui
     profile.runs[slot(g.mode,g.area)]={game:g,guide,plan,coach,paused,speed,seen}
   }
-  if(!save(profile)&&!warning){warning=true;toast('Браузер не сохраняет прогресс')}
+  if(!save(profile)&&!warning){warning=true;toast('Не удалось сохранить прогресс')}
 }
 function mix(){fx.sync(g,ui,panel,view.k)}
 function update(force=true){
@@ -88,7 +88,7 @@ async function custom(source,stored){
   profile.places=[summary(area),...profile.places.filter(p=>p.id!==area.id)]
   choose(0)
   await launch(0)
-  if(!stored)toast('Карта открыта на эту сессию. Браузер не смог сохранить её офлайн.',4200)
+  if(!stored)toast('Не удалось сохранить карту. Она доступна до закрытия игры.',4200)
 }
 async function launch(n,fresh=false,seed=Date.now()){
   const a=n?region(n):profile.area
@@ -397,15 +397,24 @@ function act(a,v){
   }
   update()
 }
+export function back(){
+  if(loading)return true
+  const layer=document.querySelector('dialog[open]')
+  if(layer){
+    if(layer===dlg&&['end','upgrade'].includes(panel))home()
+    else if(layer.dispatchEvent(new Event('cancel',{cancelable:true})))layer.close()
+  }else if(!g)return false
+  else if(ui.tool)cancel()
+  else if(view.tracking)act('fit')
+  else open('menu')
+  return true
+}
 function key(e){
   if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return
   fx.unlock()
   if(loading||dlg.open||!g||!live(g))return
   if(e.code==='Escape'){
-    if(ui.tool)cancel()
-    else if(view.tracking)act('fit')
-    else open('menu')
-    return
+    back();return
   }
   const action={KeyM:'sound',Space:'pause',KeyQ:'line',KeyW:'turbo',KeyR:'buy',KeyB:'build',KeyF:'fit',KeyH:'help',KeyS:'assist',KeyO:'orders',Equal:'in',Minus:'out'}[e.code]
   if(action){
@@ -459,7 +468,7 @@ function resize(){
   else if(ui.guide||ui.coach)view.intro(g)
   update()
 }
-function suspend(){
+export function suspend(){
   if(!g){mix();return}
   if(live(g)&&!ui.guide&&!ui.coach&&!ui.plan&&!dlg.open)ui.paused=true
   persist();update()
@@ -506,5 +515,6 @@ document.addEventListener('fullscreenchange',()=>{
   b.querySelector('use').setAttribute('href',document.fullscreenElement?'#shrink':'#screen')
 })
 if(!document.fullscreenEnabled)$('.top-tools [data-a=screen]').hidden=true
-soundButtons(profile.sound);choose(profile.mode);connect()
+soundButtons(profile.sound);choose(profile.mode)
+if(!document.documentElement.hasAttribute('data-android'))connect()
 requestAnimationFrame(frame)

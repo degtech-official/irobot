@@ -1,0 +1,35 @@
+import {back,suspend} from './ui/app.js'
+
+const about=document.querySelector('#about')
+const world=document.querySelector('[data-a=world]')
+const invite=document.querySelector('#network')
+const notice='irobot.map-notice'
+let seen=false
+try{seen=localStorage.getItem(notice)==='1'}catch{}
+function info(policy=false){
+  about.querySelector('#privacy').open=policy
+  about.showModal()
+  about.scrollTop=0
+}
+document.querySelector('#info').onclick=()=>info()
+document.querySelector('#learn').onclick=()=>{invite.close();info(true)}
+world.onclick=e=>{
+  if(seen)return
+  e.stopPropagation()
+  invite.showModal()
+}
+document.querySelector('#go-online').onclick=()=>{
+  seen=true
+  try{localStorage.setItem(notice,'1')}catch{}
+  invite.close()
+  world.click()
+}
+for(const dlg of [about,invite]){
+  dlg.querySelector('.close').onclick=()=>dlg.close()
+  dlg.addEventListener('click',e=>{
+    if(e.target!==dlg)return
+    const box=dlg.getBoundingClientRect()
+    if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)dlg.close()
+  })
+}
+window.irobot=Object.freeze({back,suspend})

@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">Я.Робот</string>
+    <color name="lacquer">#FAFBFC</color>
+    <style name="Game" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/lacquer</item>
+        <item name="android:colorAccent">#E91223</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">@color/lacquer</item>
+        <item name="android:statusBarColor">@color/lacquer</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>

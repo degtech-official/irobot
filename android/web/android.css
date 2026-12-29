@@ -1,0 +1,13 @@
+html{overscroll-behavior:none}
+[data-a=screen]{display:none}
+#info svg{width:22px;height:22px}
+#about,#network{line-height:1.45}
+#about .links{display:flex;gap:14px;align-items:center;margin-top:18px}
+#about .links a{font-size:14px;font-weight:650;padding:9px 0}
+#about details{padding-block:14px;border-top:1px solid #e1e4e6}
+#about summary{font-size:16px;cursor:pointer;font-weight:700}
+#about p,#network p{margin:8px 0}
+#about .minor{margin:-12px 0 16px}
+#about pre{font:12px/1.45 monospace;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+#network #learn{font-weight:620;font-size:14px;min-height:44px}
+#network .primary{margin-top:8px}
