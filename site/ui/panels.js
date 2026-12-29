@@ -111,7 +111,7 @@ export function chooser(profile){
     n?'Доставить '+goal(n)+(profile.won[n]?' <span class="score" aria-label="Результат '+profile.won[n]+'">'+'★'.repeat(medals(n,profile.won[n]))+'</span>':''):(a>=areas.length?'До 8-й жалобы':areaName(areas[a])+' · до 8-й жалобы')
   return {body:body+'<p class="goal">'+status+'</p>',run}
 }
-export function info(g,profile){
+export function info(g,profile,controls='keyboard'){
   const here=()=>city(g)
   const lines=linesAllowed(g||profile),fleet=fleetAllowed(g||profile)
   const name=i=>here().points[i].name
@@ -136,6 +136,7 @@ export function info(g,profile){
   }
   return {
     help(){
+      const keyboard=controls==='keyboard',android=controls==='android'
       const today=g??{mode:profile.mode,area:profile.area,day:1,perks:{}},cal=calendar(today)
       return ['Как играть',
         (lines?row('route','Проложите линию','Потяните от базы к ресторану или выберите «Линия» и две точки. На красном участке все едут в 2,6 раза быстрее. Переносите его бесплатно.','red'):'')+
@@ -145,7 +146,16 @@ export function info(g,profile){
         (!today.mode?row('summer','Один день — один месяц','Начинаем с местного лета. Каждые три дня меняется сезон. Летом зарядка быстрее. В своём районе одежда, снег и дожди зависят от климата.','summer'):'')+
         (cal?.snow?row('winter','Снежные улицы','Сроки удвоены. Голубые участки скользкие, а красный знак закрывает путь. Робот сам найдёт объезд.','winter'):'')+
         notice('За смену идут три волны заказов. В миссиях выполните план, в режиме ∞ играйте до восьмой жалобы. Опоздание или отказ стоит одной жалобы.')+
-        '<details><summary>Клавиши и карта</summary><p>Пробел — пауза. 1, 2, 4 — скорость. S — помощь, W — турбо, M — звук. '+(lines?'Q — линия. ':'')+(fleet?'R — робот, B — база. ':'')+'Esc — отмена. Колесо и щипок меняют масштаб. Нажмите на робота, чтобы сопровождать его в замедленном режиме. Ещё одно нажатие откроет карточку. Вернуться к району можно крестиком или клавишей F. Время на карточках указано для скорости 1×.</p><p>Выберите «Свой район» на главном экране и укажите точку на карте. Для нового участка нужен интернет. Карта, смена и рекорд сохраняются в этом браузере.</p><p>По данным <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>. Часть дворовых тротуаров смоделирована. Рестораны, заказы и ремонты вымышлены. <a href="https://github.com/degtech-official/irobot/tree/main/site/atlas" target="_blank" rel="noopener">Данные карт, ODbL 1.0</a></p><p>Климат своего района — средние значения за 1991–2020 годы. <a href="https://cds.climate.copernicus.eu/" target="_blank" rel="noopener">ECMWF / Copernicus ERA5</a> через <a href="https://registry.opendata.aws/wbg-cckp/" target="_blank" rel="noopener">World Bank CCKP</a>. Данные округлены для игры, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p></details>'+
+        '<details><summary>'+(keyboard?'Клавиши и карта':'Жесты и карта')+'</summary><p>'+
+        (keyboard?'Пробел — пауза. 1, 2, 4 — скорость. S — помощь, W — турбо, M — звук. '+(lines?'Q — линия. ':'')+
+          (fleet?'R — робот, B — база. ':'')+'Esc — отмена. Колесо и щипок меняют масштаб. ':
+          'Проведите пальцем, чтобы сдвинуть карту. Разведите два пальца, чтобы приблизить её, или сведите, чтобы отдалить. ')+
+        'Нажмите на робота, чтобы сопровождать его в замедленном режиме. Ещё одно нажатие откроет карточку. '+
+        (android?'Кнопка «Назад» закрывает окно, отменяет действие или возвращает к району. На карте она открывает меню смены. ':
+          'Вернуться к району можно крестиком'+(keyboard?' или клавишей F':'')+'. ')+
+        'Время на карточках указано для скорости 1×.</p><p>Выберите «Свой район» на главном экране и укажите точку на карте. '+
+        'Для нового участка нужен интернет. Карта, смена и рекорд сохраняются '+(android?'на этом устройстве':'в этом браузере')+'.</p>'+
+        '<p>По данным <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>. Часть дворовых тротуаров смоделирована. Рестораны, заказы и ремонты вымышлены. <a href="https://github.com/degtech-official/irobot/tree/main/site/atlas" target="_blank" rel="noopener">Данные карт, ODbL 1.0</a></p><p>Климат своего района — средние значения за 1991–2020 годы. <a href="https://cds.climate.copernicus.eu/" target="_blank" rel="noopener">ECMWF / Copernicus ERA5</a> через <a href="https://registry.opendata.aws/wbg-cckp/" target="_blank" rel="noopener">World Bank CCKP</a>. Данные округлены для игры, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p></details>'+
         call('close',g?'К игре':'Понятно')]
     },
     menu(){

@@ -12,6 +12,8 @@ import {bind} from './pointer.js'
 import {chooser,info,money,waveIndex,shopName} from './panels.js'
 import {$,set,hud,flash,soundButtons} from './hud.js'
 
+const android=document.documentElement.hasAttribute('data-android')
+const controls=android?'android':matchMedia('(pointer:coarse)').matches?'touch':'keyboard'
 const profile=load(),fx=audio(profile)
 const dlg=$('dialog'),canvas=$('#map'),view=viewport(canvas)
 const ui={speed:1,lens:1,paused:false,tool:'',source:-1,target:-1,preview:null,guide:false,plan:false,seen:{}}
@@ -48,7 +50,7 @@ function cancel(){
   resetTool();update()
 }
 function open(id,arg){
-  const [title,body,style]=info(g,profile)[id](arg)
+  const [title,body,style]=info(g,profile,controls)[id](arg)
   panel=id
   mix()
   const required=id==='end'||id==='upgrade'
@@ -516,5 +518,5 @@ document.addEventListener('fullscreenchange',()=>{
 })
 if(!document.fullscreenEnabled)$('.top-tools [data-a=screen]').hidden=true
 soundButtons(profile.sound);choose(profile.mode)
-if(!document.documentElement.hasAttribute('data-android'))connect()
+if(!android)connect()
 requestAnimationFrame(frame)

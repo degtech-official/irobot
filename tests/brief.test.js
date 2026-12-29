@@ -59,3 +59,15 @@ test('Календарь, прогноз, помощь и временные о�
   assert.match(info(null,{mode:5}).help()[1],/16 с/)
   assert.match(info(null,{mode:2}).help()[1],/36 с/)
 })
+test('Справка учитывает сенсорное управление и кнопку Android',()=>{
+  const guide=controls=>info(null,{mode:2,area:0},controls).help()[1]
+  const android=guide('android'),touch=guide('touch'),desktop=guide()
+  for(const text of [android,touch]){
+    assert.match(text,/Жесты и карта.*два пальца/)
+    assert.doesNotMatch(text,/Клавиши|Пробел|Esc|клавишей F/)
+  }
+  assert.match(android,/«Назад».*меню смены.*на этом устройстве/)
+  assert.doesNotMatch(android,/браузере/)
+  assert.match(touch,/крестиком.*в этом браузере/)
+  assert.match(desktop,/Клавиши и карта.*Q — линия.*клавишей F/)
+})
