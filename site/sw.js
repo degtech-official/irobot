@@ -1,7 +1,7 @@
-const BUILD='0.7.2'
+const BUILD='0.7.3'
 const CACHE='irobot-'+BUILD
 const files=[
-  './','./index.html','./style.css','./ui/hud.css','./ui/panels.css','./ui/explore.css',
+  './','./index.html','./privacy/index.html','./style.css','./ui/hud.css','./ui/panels.css','./ui/explore.css',
   './assets/icon.svg','./assets/wordmark.svg','./assets/rover.webp','./assets/GolosText.ttf','./assets/streets.svg','./assets/garland.svg',
   './atlas/climate.bin','./atlas/climate-low.bin','./atlas/primorsky.js','./atlas/kurchatov.js','./atlas/walks.js','./atlas/arbat.js','./atlas/vladivostok.js','./atlas/novosibirsk.js','./atlas/campaign.js',
   './geo/tiles.js','./geo/geometry.js','./geo/stitch.js','./geo/land.js','./geo/sidewalks.js','./geo/places.js','./geo/plan.js','./geo/district.js','./geo/worker.js',
@@ -47,7 +47,8 @@ self.addEventListener('fetch',e=>{
     e.respondWith(caches.open(CACHE).then(async cache=>await cache.match(req)||fetch(req)))
     return
   }
-  const key=req.mode==='navigate'&&['/','/index.html'].includes(u.pathname)?'./':req
+  const key=req.mode!=='navigate'?req:['/','/index.html'].includes(u.pathname)?'./':
+    ['/privacy','/privacy/'].includes(u.pathname)?'./privacy/index.html':req
   e.respondWith(fetch(req,{cache:'no-cache'}).catch(async()=>{
     const cache=await caches.open(CACHE)
     return await cache.match(key)||Response.error()

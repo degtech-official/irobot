@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Как Я.Робот для Android хранит прогресс и использует интернет для поиска мест и загрузки карт.">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CjxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE3IiBmaWxsPSIjZmFmYmZjIi8+CjxwYXRoIGQ9Ik0yIDMySDlMMTQgMjBRMTYgMTYgMjQgMTZINDdRNjIgMTYgNjIgMzJRNjIgNDggNDcgNDhIMjFRMTUgNDggMTIgNDFIMloiIGZpbGw9IiMxNTE2MWEiLz4KPHBhdGggZD0iTTMxIDI1TDI3IDM5TTQ3IDI1TDQzIDM5IiBzdHJva2U9IndoaXRlIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS13aWR0aD0iNiIvPgo8cGF0aCBkPSJNNCAxM1E2IDYgMTMgNEwyMCAxNlExNSAxNiAxMiAyM0wxMSAyNVoiIGZpbGw9IiNmNDFjMjciLz48L3N2Zz4K">
+<link rel="canonical" href="https://irobot.sknt.ru/privacy/">
+<title>Конфиденциальность · Я.Робот для Android</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#151619;--sub:#585d67;--bg:#fafbfc;--line:#dfe3e6;--accent:#ce1024;color-scheme:light dark}
+body{margin:0 auto;width:min(760px,100%);padding:0 clamp(18px,4vw,36px);color:var(--ink);background:var(--bg);font:17px/1.58 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--sub)}
+header{border-bottom:1px solid var(--line);padding:28px 0}
+header svg{display:block;width:clamp(128px,31vw,166px)}
+main{margin:clamp(36px,6vw,64px) 0}
+h1,h2{line-height:1.12;letter-spacing:-.04em}
+h1{font-size:clamp(24px,7vw,52px);margin:0;font-weight:850;overflow-wrap:anywhere}
+h2{font-size:clamp(22px,4.6vw,28px);margin:38px 0 16px}
+p{margin:0 0 14px;overflow-wrap:anywhere}
+.date{font-size:14px;color:var(--sub);margin-top:14px}
+.lead{font-size:clamp(17px,3vw,20px);line-height:1.45;border-left:4px solid var(--accent);padding-left:18px;margin:32px 0}
+a{color:inherit;text-underline-offset:3px;text-decoration-color:var(--accent)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+a:hover{color:var(--accent)}
+footer{border-top:1px solid var(--line);padding:22px 0 max(36px,env(safe-area-inset-bottom))}
+@media(prefers-color-scheme:dark){:root{--bg:#151619;--ink:#fafbfc;--sub:#c0c3ca;--line:#36383f;--accent:#ff6470}}
+@media(max-width:500px){body{font-size:16px}header{font-size:13px}}
+@media print{body{width:100%;font-size:11pt}main{margin:20px 0}h1{font-size:26pt}h2{font-size:15pt;break-after:avoid;margin:18px 0 9px}p{orphans:3;widows:3}}
+</style>
+</head>
+<body>
+<header><a href="https://irobot.sknt.ru/" aria-label="Я.Робот"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 371 64" role="img" aria-label="Я.Робот">
+<g transform="translate(20 4) skewX(-14)" fill="currentColor" fill-rule="evenodd">
+<path d="M58 0V56H40V39H34L21 56H0L17 36Q5 32 5 19Q5 0 29 0ZM40 14H30Q23 14 23 20Q23 26 30 26H40Z"/>
+<circle fill="#f41c27" cx="73" cy="48" r="9"/>
+<path d="M89 0H120Q143 0 143 21Q143 42 119 42H107V56H89ZM107 14V28H117Q125 28 125 21Q125 14 117 14Z"/>
+<path id="o" d="M144 34Q144 11 170 11Q196 11 196 34Q196 57 170 57Q144 57 144 34ZM161 34Q161 44 170 44Q179 44 179 34Q179 24 170 24Q161 24 161 34Z"/>
+<path d="M249 -3V11L225 13Q214 14 213 23Q218 18 230 18Q251 18 251 36Q251 57 225 57Q199 57 199 31Q199 3 222 1ZM216 37Q216 45 225 45Q234 45 234 37Q234 29 225 29Q216 29 216 37Z"/>
+<use href="#o" x="110"/>
+<path d="M305 12H351V26H337V56H320V26H305Z" transform="translate(3 0)"/>
+</g></svg></a><span>Для Android</span></header>
+<main>
+<h1>Политика конфиденциальности</h1>
+<p class="date">Я.Робот для Android · 29 декабря 2026 г.</p>
+<p class="lead">Играть можно без интернета. В разделе «Свой район» вы сами выбираете место для игры. Приложение не определяет, где находится телефон.</p>
+<article>
+<h2>Что хранится на устройстве</h2>
+<p>Игра для Android сохраняет прогресс, рекорды, настройки, отметку о просмотре подсказки, названия, координаты и карты выбранных районов. Это позволяет продолжить смену и вернуться на знакомую карту без сети.</p>
+<p>Данные хранятся на устройстве до их замены, очистки хранилища или удаления приложения. Система может очистить кэш раньше. Игра не синхронизирует партии с сервером и не создаёт облачных копий.</p>
+<p>В игре нет учётных записей, рекламы и встроенной аналитики. Игровая касса не связана с платежами. Приложение не запрашивает доступ к геолокации устройства, контактам, камере или микрофону.</p>
+<h2>Когда используется интернет</h2>
+<p>Кампания и бесконечный режим на встроенных картах работают без сети. Сетевые запросы нужны для поиска и построения нового района. Перед первым открытием онлайн-карты игра показывает пояснение. Окно можно закрыть и продолжить на встроенных картах.</p>
+<p><strong>Поиск.</strong> Если вы запускаете поиск по названию места или адресу, текст запроса отправляется в Photon (photon.komoot.io), чтобы получить список подходящих мест. Адрес может содержать личные сведения. Выбирайте общедоступные места и не вводите имена, номера квартир и другие личные данные. Игра не ведёт журнал поисковых фраз.</p>
+<p><strong>Координаты.</strong> Распознанные координаты и ссылки OpenStreetMap разбираются на устройстве. После выбора места игра запрашивает фрагменты карты. Они относятся к участку, который вы просматриваете, и могут быть связаны с вашим местоположением, если вы сами выбрали такой участок.</p>
+<p><strong>Карта.</strong> Для показа и построения района сервер irobot.sknt.ru получает номера нужных фрагментов карты и запрашивает их у OpenFreeMap. При задержке или ошибке приложение может обратиться к tiles.openfreemap.org напрямую. По номерам можно определить просматриваемый участок.</p>
+<h2>Соединение с сервисами</h2>
+<p>Запросы идут по HTTPS. Сервер, к которому обращается устройство, видит IP-адрес, время и технические заголовки соединения. Эти данные нужны для ответа на запрос. Игра не добавляет идентификатор игрока и не сохраняет эти сведения в профиле на сервере.</p>
+<p>Внешние сервисы могут вести собственные технические журналы. Срок их хранения и порядок удаления определяют владельцы сервисов. Очистка данных игры на телефоне не удаляет такие записи. Ссылки на внешние сайты открываются в отдельном приложении.</p>
+<h2>Как удалить данные</h2>
+<p>В настройках Android откройте список приложений, выберите «Я.Робот» и очистите хранилище или удалите приложение. Вы потеряете сохранённые партии, рекорды, настройки и загруженные районы.</p>
+<h2>Контакты</h2>
+<p>За работу игры отвечает разработчик Degtech, автор DEGTIV. По вопросам данных и удаления сведений напишите автору по ссылке на почту в шапке <a href="https://degtech.sknt.ru/">сайта разработчика</a>. Для сообщений об ошибках есть <a href="https://github.com/degtech-official/irobot/issues">поддержка на GitHub</a>. Обсуждения открыты для всех. Не публикуйте личные данные.</p>
+</article>
+</main>
+<footer><span>ru.sknt.irobot</span><a href="https://degtech.sknt.ru/">Degtech</a></footer>
+</body>
+</html>
