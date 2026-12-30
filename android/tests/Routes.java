@@ -9,16 +9,17 @@ import java.util.zip.ZipFile;
 public final class Routes {
     public static void main(String[] args) throws Exception {
         Path root = Path.of(args[0]);
+        String assetsDir = args[1].endsWith(".aab") ? "base/assets/" : "assets/";
         var links = Pattern.compile("href=\"(https://[^\"]+)\"");
         try (var apk = new ZipFile(args[1]); var assets = Files.walk(root)) {
             var files = assets.filter(Files::isRegularFile).toList();
-            if (apk.stream().anyMatch(e -> e.getName().contains("\\"))) throw new AssertionError("Invalid APK separator");
-            if (apk.stream().filter(e -> e.getName().startsWith("assets/") && !e.isDirectory()).count() != files.size())
-                throw new AssertionError("Unexpected APK assets");
+            if (apk.stream().anyMatch(e -> e.getName().contains("\\"))) throw new AssertionError("Invalid package separator");
+            if (apk.stream().filter(e -> e.getName().startsWith(assetsDir) && !e.isDirectory()).count() != files.size())
+                throw new AssertionError("Unexpected package assets");
             for (var file : files) {
                 String name = root.relativize(file).toString().replace('\\','/');
-                var entry = apk.getEntry("assets/" + name);
-                if (entry == null) throw new AssertionError("Missing APK asset " + name);
+                var entry = apk.getEntry(assetsDir + name);
+                if (entry == null) throw new AssertionError("Missing package asset " + name);
                 try (var input = apk.getInputStream(entry)) {
                     if (!Arrays.equals(input.readAllBytes(), Files.readAllBytes(file))) throw new AssertionError(name);
                 }

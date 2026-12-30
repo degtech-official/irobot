@@ -8,4 +8,4 @@
 ./android/Build.ps1 -OutputRoot ../builds -KeyStore $key -PasswordFile $dpapi
 ```
 
-По умолчанию используется псевдоним `irobot`. Вместо файла Windows DPAPI можно передать пароль через окружение `IROBOT_STOREPASS`. Для обновления сохраняйте подпись, увеличивайте [version-code](version-code) и сверяйте версию с [манифестом сайта](../site/site-version.json). В выходной папке берите только `irobot-*.apk`. Перед выпуском выполните `node --test` из корня проекта.
+По умолчанию используется псевдоним `irobot`. Вместо файла Windows DPAPI можно передать пароль через окружение `IROBOT_STOREPASS`. Для обновления сохраняйте подпись, увеличивайте [version-code](version-code) и сверяйте версию с [манифестом сайта](../site/site-version.json). Параметр `-BundleTool` с путём к официальному `bundletool-all-1.18.3.jar` добавляет к APK подписанный AAB. Берите только `irobot-*.apk` и `irobot-*.aab`. Перед выпуском выполните `node --test` из корня проекта.
