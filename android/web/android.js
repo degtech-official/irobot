@@ -1,6 +1,19 @@
-import {brand} from './i18n/text.js'
+import {brand,lang} from './i18n/text.js'
 import {translatePolicy} from './privacy/content.js'
 import {back,suspend} from './ui/app.js'
+
+// Only an explicit switch should override the system language on future starts.
+let languagePort,chosen
+addEventListener('message',e=>{
+  if(e.data!=='irobot.language'||!e.ports?.[0])return
+  languagePort?.close()
+  languagePort=e.ports[0]
+  if(chosen)languagePort.postMessage(chosen)
+})
+new MutationObserver(()=>{
+  chosen=lang
+  languagePort?.postMessage(chosen)
+}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']})
 
 const about=document.querySelector('#about')
 const world=document.querySelector('[data-a=world]')

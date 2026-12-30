@@ -31,6 +31,16 @@ public final class Routes {
             }
         }
         if (!"index.html".equals(GameFiles.local(GameFiles.HOME))) throw new AssertionError();
+        for (String code : "ru en zh de ja fr it hi ar es".split(" ")) {
+            String url = GameFiles.start(code);
+            if (!url.equals(GameFiles.HOME + "?lang=" + code) || !"index.html".equals(GameFiles.local(url))
+                || GameFiles.network(url) || GameFiles.external(url)) throw new AssertionError(url);
+        }
+        if (!GameFiles.HOME.equals(GameFiles.start(null))) throw new AssertionError();
+        for (String invalid : new String[]{"", "AR", "unknown", "ar&x=en", "ja/", "ru#other", "../en", "%65n"}) {
+            if (!GameFiles.HOME.equals(GameFiles.start(invalid)) || GameFiles.local(GameFiles.HOME + "?lang=" + invalid) != null)
+                throw new AssertionError(invalid);
+        }
         for (String url : new String[]{GameFiles.HOME + "maps/planet", GameFiles.HOME + "maps/planet/20260715_001004_pt/14/8040/5025.pbf",
                 "https://tiles.openfreemap.org/planet", "https://photon.komoot.io/api/?limit=8&lang=default&q=City"}) {
             if (!GameFiles.network(url) || GameFiles.external(url)) throw new AssertionError(url);

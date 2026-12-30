@@ -4,6 +4,7 @@ import java.util.regex.Pattern;
 
 final class GameFiles {
     static final String HOME = "https://irobot.sknt.ru/";
+    private static final String LANGUAGE = HOME + "?lang=";
     static final String POLICY = "default-src 'none'; script-src 'self'; worker-src 'self'; "
         + "connect-src 'self' https://tiles.openfreemap.org https://photon.komoot.io; "
         + "img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; "
@@ -17,8 +18,23 @@ final class GameFiles {
         return MAP.matcher(url).matches() || url.startsWith("https://photon.komoot.io/api/?");
     }
 
+    static boolean language(String code) {
+        return code != null && switch (code) {
+            case "ru", "en", "zh", "de", "ja", "fr", "it", "hi", "ar", "es" -> true;
+            default -> false;
+        };
+    }
+
+    static String start(String code) {
+        return language(code) ? LANGUAGE + code : HOME;
+    }
+
+    static boolean entry(String url) {
+        return HOME.equals(url) || url != null && url.startsWith(LANGUAGE) && language(url.substring(LANGUAGE.length()));
+    }
+
     static String local(String url) {
-        if (url.equals(HOME)) return "index.html";
+        if (entry(url)) return "index.html";
         if (!url.startsWith(HOME)) return null;
         String path = url.substring(HOME.length());
         return FILE.matcher(path).matches() ? path : null;

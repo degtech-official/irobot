@@ -8,6 +8,7 @@ import android.content.pm.PackageInfo;
 import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.media.AudioManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -15,6 +16,8 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.CookieManager;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebMessage;
+import android.webkit.WebMessagePort;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -28,6 +31,7 @@ import java.util.HashMap;
 
 public final class GameActivity extends Activity {
     private WebView game;
+    private WebMessagePort languagePort;
     private FrameLayout root;
     private boolean busy;
 
@@ -70,7 +74,7 @@ public final class GameActivity extends Activity {
         CookieManager.getInstance().setAcceptCookie(false);
         game.setWebViewClient(new Client());
         root.addView(game);
-        game.loadUrl(GameFiles.HOME);
+        game.loadUrl(GameFiles.start(getPreferences(MODE_PRIVATE).getString("language", null)));
     }
 
     private static boolean supported(String version) {
@@ -124,9 +128,11 @@ public final class GameActivity extends Activity {
         }
 
         @Override public void onPageFinished(WebView view, String url) {
-            if (!GameFiles.HOME.equals(url)) return;
+            if (view != game || !GameFiles.entry(url)) return;
             view.evaluateJavascript("typeof window.irobot === 'object'", ok -> {
-                if (view == game && !"true".equals(ok)) problem(R.string.failed_start);
+                if (view != game) return;
+                if ("true".equals(ok)) connectLanguage(view);
+                else problem(R.string.failed_start);
             });
         }
 
@@ -137,6 +143,22 @@ public final class GameActivity extends Activity {
             }
             return true;
         }
+    }
+
+    // Keep an explicit choice even when Android stops WebView before its storage is flushed.
+    private void connectLanguage(WebView view) {
+        if (languagePort != null) languagePort.close();
+        WebMessagePort[] pair = view.createWebMessageChannel();
+        WebMessagePort channel = pair[0];
+        languagePort = channel;
+        languagePort.setWebMessageCallback(new WebMessagePort.WebMessageCallback() {
+            @Override public void onMessage(WebMessagePort port, WebMessage message) {
+                String code = message.getData();
+                if (channel == languagePort && GameFiles.language(code))
+                    getPreferences(MODE_PRIVATE).edit().putString("language", code).apply();
+            }
+        });
+        view.postWebMessage(new WebMessage("irobot.language", new WebMessagePort[]{pair[1]}), Uri.parse(GameFiles.HOME));
     }
 
     private void back() {
@@ -192,6 +214,10 @@ public final class GameActivity extends Activity {
 
     private void dispose() {
         if (game == null) return;
+        if (languagePort != null) {
+            languagePort.close();
+            languagePort = null;
+        }
         root.removeView(game);
         game.destroy();
         game = null;
