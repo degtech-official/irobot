@@ -1,4 +1,4 @@
-import {robotNo as num,t as tr,fmt,unit,meters,seconds as secs} from '../i18n/text.js'
+import {robotNo as num,t as tr,fmt,meters,scaleLabel,seconds as secs} from '../i18n/text.js'
 import {placeName} from '../i18n/places.js'
 import {district,along,W,H,sites,diners} from '../core/city.js'
 import {routes,other} from '../core/map.js'
@@ -18,7 +18,7 @@ import {tracks} from './tracks.js'
 import {surfaceWeather,snowbank,hazardSign} from './hazards.js'
 import {winter} from '../core/seasons.js'
 import {palette} from './scenery.js'
-import {queue,compose,camera,advanceFlight,project as ground,footprint,fixed} from './projection.js'
+import {queue,compose,camera,scaleMetres,advanceFlight,project as ground,footprint,fixed} from './projection.js'
 
 const mobile=matchMedia('(pointer:coarse)')
 const floating={
@@ -188,10 +188,9 @@ export function viewport(canvas){
     if(!ruler||k===marked&&units===tr||flight)return
     units=tr
     marked=k
-    const max=(small?88:128)/k,unit=10**Math.floor(Math.log10(max))
-    const m=unit*(max>=5*unit?5:max>=2*unit?2:1)
+    const m=scaleMetres(k,small)
     ruler.style.setProperty('--metres',Math.round(m*k)+'px')
-    ruler.textContent=m>=1?meters(m):unit(Math.round(m*100),tr.cm)
+    ruler.textContent=scaleLabel(m)
   }
   function find(x,y,markers=false){
     let best=null,low=Infinity

@@ -1,13 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {catalogs,languages,pick,useLanguage,lang,brand,t,complaints,seconds,money,tally,robots} from '../site/i18n/text.js'
+import {catalogs,languages,pick,useLanguage,lang,brand,t,scaleLabel,complaints,seconds,money,tally,robots} from '../site/i18n/text.js'
 import {areaName,cityName,placeName} from '../site/i18n/places.js'
 import {areas,district} from '../site/core/city.js'
 import {missions,perks} from '../site/core/shifts.js'
 import {load} from '../site/io/session.js'
 import {create,step} from '../site/core/game.js'
 import {chooser,info,dayTitle,goal} from '../site/ui/panels.js'
+import {scaleMetres} from '../site/graphics/projection.js'
 import {findPlaces} from '../site/io/world.js'
 import {label,streetName} from '../site/geo/land.js'
 
@@ -115,4 +116,20 @@ test('Поиск района хранит результаты отдельно
     assert.equal(list[0].name,name)
   }
   assert.deepEqual(requested,['de','en','default'])
+})
+
+test('Шкала переходит с метров на сантиметры при приближении к курьеру',()=>{
+  for(const code of langs){
+    useLanguage(code)
+    for(const small of [true,false]){
+      const edge=small?88:128
+      for(const k of [.18,1,16,edge,edge+.01,190]){
+        const m=scaleMetres(k,small),text=scaleLabel(m),width=Math.round(m*k)
+        assert.ok(width>0&&width<=edge)
+        assert.ok(text.endsWith(k>edge?t.cm:t.meter))
+        if(k===edge+.01)assert.ok(text.startsWith('50'))
+      }
+    }
+  }
+  useLanguage('ru')
 })

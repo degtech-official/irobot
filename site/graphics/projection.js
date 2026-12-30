@@ -9,6 +9,10 @@ export function camera(k,rot=false){
   const cos=Math.cos(pitch),sin=Math.sin(pitch)
   return {k,ky:k*cos,cos,sin,slope:sin/cos,rot,turn:rot?Math.PI/2:0}
 }
+export function scaleMetres(k,small){
+  const max=(small?88:128)/k,step=10**Math.floor(Math.log10(max))
+  return step*(max>=5*step?5:max>=2*step?2:1)
+}
 export function advanceFlight(flight,now){
   flight.elapsed+=clamp(now-flight.last,0,52)
   flight.last=Math.max(flight.last,now)
