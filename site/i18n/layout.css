@@ -44,6 +44,7 @@ html[dir=ltr] .top-tools{right:max(var(--edge),env(safe-area-inset-right))}
 :root[dir=rtl] .menu button{text-align:right}
 :root[dir=rtl] :is(#weather b,#ruler,#aid-state,.period span:last-child,.summary b,.pair b){unicode-bidi:plaintext}
 :root[dir=rtl] #weather b{direction:ltr}
+:root[dir=rtl] .total[dir=ltr]{text-align:right}
 :root[dir=rtl] #strip>:first-child{margin-inline:0 auto}
 :root[dir=rtl] #wave{margin-inline:0 10px}
 :root[dir=rtl] #strip .mission #place{margin-inline-start:5px}

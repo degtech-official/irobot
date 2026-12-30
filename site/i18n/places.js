@@ -1,9 +1,10 @@
-import {lang,t,fmt} from './text.js'
+import {lang,t,fmt,ltr} from './text.js'
 import {areas,diners,menus} from '../core/city.js'
 import ru from './ru.js'
 
 export const cityName=a=>a.id?a.city:t.cities[areas.findIndex(p=>p.city===a.city)]
-export const areaName=a=>a.id?a.name:t.districts[areas.findIndex(p=>p.city===a.city)]
+export const mapLabel=name=>lang==='ar'&&/^-?\d+\.\d+, -?\d+\.\d+$/.test(name)?ltr(name):name
+export const areaName=a=>a.id?mapLabel(a.name):t.districts[areas.findIndex(p=>p.city===a.city)]
 export const shopName=n=>t.restaurants[n-diners[0]]
 
 // Atlas addresses stay stable in saves and in the routing graph.

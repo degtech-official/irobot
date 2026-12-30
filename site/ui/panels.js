@@ -1,6 +1,6 @@
 import {calendar,slickRate} from '../core/seasons.js'
 import {slot} from '../io/session.js'
-import {robotNo as num,t,lang,languages,fmt,unit,money,decimal,seconds,meters,day,mission,tally,complaints,deliveries} from '../i18n/text.js'
+import {robotNo as num,t,lang,languages,fmt,ltr,unit,money,decimal,seconds,meters,day,mission,tally,complaints,deliveries} from '../i18n/text.js'
 import {shopName,areaName,cityName,placeName} from '../i18n/places.js'
 import {city,areas,diners} from '../core/city.js'
 import {plain,trace} from '../core/map.js'
@@ -23,7 +23,7 @@ export const waveIndex=g=>Math.min(2,Math.floor(g.tick/(HZ*PERIOD)))
 export const goal=n=>fmt(days(n)===1?t.goalOne:t.goalDays,missions[n].target,missions[n].total,days(n))
 export const seasonIcon=cal=>cal.holiday?'fir':cal.snow?'winter':cal.rain&&cal.temperature!=null?'rain':
   cal.style==='coast'||cal.style==='dry'||cal.style==='tropical'||cal.style==='summer'||cal.season==='winter'?'summer':cal.season
-export const degrees=cal=>cal?.temperature==null?'':(cal.temperature>0?'+':'')+cal.temperature+' °C'
+export const degrees=cal=>cal?.temperature==null?'':ltr((cal.temperature>0?'+':'')+cal.temperature+' °C')
 const months=new Map()
 function monthName(cal,brief){
   if(lang==='ru')return brief&&cal.name.length>4?cal.name.slice(0,3):cal.name
@@ -105,7 +105,7 @@ export function chooser(profile){
   }else{
     body='<div class="record">'+icon('cup')+t.highScore+' · '+profile.records[a]+'</div><h1>'+t.endless+'</h1><div class="areas">'+
       areas.map((d,i)=>'<button data-a="area" data-v="'+i+'" aria-pressed="'+(a===i)+'">'+cityName(d)+'</button>').join('')+'</div>'+
-      (local?'<button class="last-place" data-a="area" data-v="'+local.id+'" aria-pressed="'+(a===local.id)+'">'+icon('pin')+'<span>'+[local.name,local.city].filter(Boolean).join(' · ')+'</span>'+icon('check')+'</button>':'')
+      (local?'<button class="last-place" data-a="area" data-v="'+local.id+'" aria-pressed="'+(a===local.id)+'">'+icon('pin')+'<span>'+[areaName(local),local.city].filter(Boolean).join(' · ')+'</span>'+icon('check')+'</button>':'')
   }
   const status=run?dayTitle(run,false,local)+' · '+t.delivered+' '+run.done+' · '+money(run.cash):
     n?goal(n)+(profile.won[n]?' <span class="score" aria-label="'+t.score+' '+profile.won[n]+'">'+'★'.repeat(medals(n,profile.won[n]))+'</span>':''):(a>=areas.length?t.untilEight:areaName(areas[a])+' · '+t.untilEight)
@@ -129,10 +129,10 @@ export function info(g,profile,controls='keyboard'){
   }
   const report=()=>{
     const mission=missions[g.mode],total=mission?.total
-    return '<div class="total"><b>'+g.done+'</b><span>'+(g.mode?' / '+total:' '+t.deliveries)+'</span></div>'+
+    return '<div class="total"'+(g.mode?' dir="ltr"':'')+'><b>'+g.done+'</b><span>'+(g.mode?' / '+total:' '+t.deliveries)+'</span></div>'+
       (g.mode?pair(t.target,mission.target):pair(t.days,g.day))+pair(t.playTime,duration(secondsAt1x(g.time)))+pair(t.bestStreak,g.longest)+(lines?pair(t.saved,savedTime(g)):'')+
       pair(t.yourHelp,g.rescues)+(g.strangers?pair(t.theirHelp,g.strangers):'')+pair(t.boosts,g.turbos)+
-      pair(t.urgent,g.stars)+pair(t.missed,g.late+' / '+g.refused)
+      pair(t.urgent,g.stars)+pair(t.missed,ltr(g.late+' / '+g.refused))
   }
   return {
     help(){
@@ -172,7 +172,7 @@ export function info(g,profile,controls='keyboard'){
       const plan=g.mode?t['lesson'+g.mode]+' '+fmt(t.lossLeft,complaints(lossLimit(g)-g.lost)):t.endlessGuide+(cal.snow?' '+t.double:'')
       const current=waveIndex(g)
       return [title(g),sub(place(g))+pair(g.mode?t.target+' · '+goal(g.mode):t.delivered,g.done)+
-        pair(t.complaints,g.lost+' / '+lossLimit(g))+notice(plan)+
+        pair(t.complaints,ltr(g.lost+' / '+lossLimit(g)))+notice(plan)+
         sub(t.busiest)+g.waves.map(({from,n,peak},i)=>'<div class="period '+(i===current?'now':'')+'"><span>'+t.periods[i]+'</span><b>'+shopName(from)+'</b><span>'+fmt(t.outOf,peak,n)+'</span></div>').join('')+
         outlook(g,cal)+
         (!cal&&g.rain?row('rain',t.rain,g.perks.grip?t.rainGrip:t.rainLoss):'')+
@@ -200,7 +200,7 @@ export function info(g,profile,controls='keyboard'){
     },
     orders(){
       const ready=turboCount(g),w=waveIndex(g),next=g.waves[w+1]
-      return [t.orders,pair(t.active,g.orders.length)+pair(t.charges,ready+' / 2')+
+      return [t.orders,pair(t.active,g.orders.length)+pair(t.charges,ltr(ready+' / 2'))+
         notice(next?fmt(t.waveSoon,seconds(Math.ceil(secondsAt1x(next.begin*HZ-g.tick))),shopName(next.from)):fmt(t.evening,tally(g.jobs.length-g.spawned+g.orders.length)))+
         g.orders.slice().sort((a,b)=>a.left-b.left).map(bill).join('')+
         (g.orders.length?'':'<p>'+t.clear+'</p>')+
@@ -222,7 +222,7 @@ export function info(g,profile,controls='keyboard'){
       if(!fleet)return [head,sub(t.shift+' · '+name(g.bases[0]))+g.robots.map(listing).join('')+call('close',t.backGame)]
       return [head,sub(t.occupied+' · '+fmt(t.outOf,g.robots.length,g.bases.length*SLOTS)+' · '+money(g.cash))+bases.map(b=>{
         const team=lineup(g,b),available=Math.min(SLOTS-team.length,Math.floor(g.cash/PRICE))
-        return '<h3>'+name(b)+' <span>'+team.length+' / '+SLOTS+'</span></h3>'+
+        return '<h3>'+name(b)+' <span>'+ltr(team.length+' / '+SLOTS)+'</span></h3>'+
           team.map(listing).join('')+(!team.length?'<p>'+t.empty+'</p>':'')+
           (available?action('purchase',icon('plus')+fmt(t.buyOne,money(PRICE)),b,'plain'):'')+
           (available>=2?action('fill',icon('bot')+fmt(t.buyMany,available,money(PRICE*available)),b,'plain'):'')+
@@ -245,7 +245,7 @@ export function info(g,profile,controls='keyboard'){
       const plus=f.kitchens>g.diners.length
       const weather=f.cal?seasonTip(f.cal,g.perks.grip):[f.rain?t.rain:'',f.closed!==-1?t.roadwork:''].filter(Boolean).join(' · ')
       return [fmt(t.dayWon,g.day),sub(place(g))+
-        '<div class="summary">'+text(g.done-g.last.done+' / '+g.jobs.length,t.delivered)+
+        '<div class="summary">'+text(ltr(g.done-g.last.done+' / '+g.jobs.length),t.delivered)+
         text('+'+money(g.earned-g.last.earned),t.shiftPay)+text(g.lost-g.last.lost,t.complaints)+'</div>'+
         notice('<b>'+(f.cal?previewDay(f.cal):t.tomorrow)+' · '+tally(f.count)+'</b><br>'+weather+(plus?' '+fmt(t.opens,t.restaurants[f.kitchens-1]):''))+
         '<h3>'+t.choosePerk+'</h3><div class="picks">'+g.cards.map(k=>{

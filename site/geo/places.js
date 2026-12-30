@@ -4,7 +4,9 @@ export function coordinate(lat,lon){
   return {lat:i/1e5,lon:j/1e5,id:1e10+(i+8500000)*36000001+j+18000000}
 }
 export function parsePlace(value){
-  const s=/^geo:/i.test(value.trim())?value.trim().slice(4).split('?')[0]:value.trim()
+  value=value.trim()
+  if(value.startsWith('\u2066')&&value.endsWith('\u2069'))value=value.slice(1,-1)
+  const s=/^geo:/i.test(value)?value.slice(4).split('?')[0]:value
   const local=s.match(/^([+-]?\d+,\d+)\s*[;\s]\s*([+-]?\d+,\d+)$/)
   if(local)return coordinate(+local[1].replace(',','.'),+local[2].replace(',','.'))
   const pair=s.match(/^([+-]?\d+(?:\.\d+)?)\s*[,;\s]\s*([+-]?\d+(?:\.\d+)?)$/)

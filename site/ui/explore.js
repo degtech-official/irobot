@@ -5,11 +5,12 @@ import {remember,saved} from '../io/atlas.js'
 import {parsePlace,coordinate} from '../geo/places.js'
 import {icon} from './panels.js'
 import {slot} from '../io/session.js'
-import {t,lang,day,fmt} from '../i18n/text.js'
-import {areaName,cityName} from '../i18n/places.js'
+import {t,lang,day,fmt,ltr} from '../i18n/text.js'
+import {areaName,cityName,mapLabel} from '../i18n/places.js'
 import {district,areas} from '../core/city.js'
 
-const coords=p=>p.lat.toFixed(5)+', '+p.lon.toFixed(5)
+const rawCoords=p=>p.lat.toFixed(5)+', '+p.lon.toFixed(5)
+const coords=p=>ltr(rawCoords(p))
 const content=()=>`
 <div class="world-head"><h1 id="world-title">${t.world}</h1>
 <button id="shelf">${icon('city')}<span></span></button>
@@ -68,7 +69,7 @@ export function explore(profile,play,builtIn){
     const saved=places.find(q=>q.id===p.id)
     const close=Math.abs(selected.lat-p.lat)<.006&&Math.abs(selected.lon-p.lon)*Math.cos(p.lat*Math.PI/180)<.011
     const title=saved?.name||close&&selected.name
-    $('#center').textContent=title||coords(p)
+    $('#center').textContent=title?mapLabel(title):coords(p)
     $('#center').title=coords(p)
     $('#instruction').textContent=title?coords(p)+' · '+t.frameSize:fmt(t.frameHint,t.frameSize)
     if(changed){
@@ -87,7 +88,7 @@ export function explore(profile,play,builtIn){
   function jump(place){
     selected=place;editing=false
     hide();report();input.blur()
-    input.value=place.name||coords(place)
+    input.value=place.name||rawCoords(place)
     center=undefined;start.disabled=true
     map.set(place)
     canvas.focus({preventScroll:true})
@@ -95,7 +96,7 @@ export function explore(profile,play,builtIn){
   function row(container,p,subtitle,fn,tag){
     const button=document.createElement('button')
     button.innerHTML=icon('pin')+'<span><b></b><small></small></span>'+(tag?'<em></em>':'')+icon('next')
-    button.querySelector('b').textContent=p.name
+    button.querySelector('b').textContent=mapLabel(p.name)
     button.querySelector('small').textContent=subtitle
     if(tag)button.querySelector('em').textContent=tag
     button.onclick=fn
@@ -142,10 +143,10 @@ export function explore(profile,play,builtIn){
       if(!source||!source.raw.beach&&navigator.onLine){
         const previous=source
         const label=$('#center').textContent
-        const name=found?.name||(selected.name===label?label:'')
+        const name=found?.name||(mapLabel(selected.name)===label?selected.name:'')
         const city=found?.city||(name?selected.city:'')
         const next=await assemble({...p,name,city,lang},signal,(n,m)=>{
-          if(!signal.aborted)text.textContent=n===m?t.paths:t.map+' '+n+' / '+m
+          if(!signal.aborted)text.textContent=n===m?t.paths:t.map+' '+ltr(n+' / '+m)
         }).catch(e=>{if(!previous)throw e})
         if(next){
           // Keep the node and edge IDs used by the saved game.

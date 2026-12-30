@@ -2,12 +2,13 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {catalogs,languages,pick,useLanguage,lang,brand,t,scaleLabel,complaints,seconds,money,tally,robots} from '../site/i18n/text.js'
-import {areaName,cityName,placeName} from '../site/i18n/places.js'
+import {areaName,cityName,placeName,mapLabel} from '../site/i18n/places.js'
 import {areas,district} from '../site/core/city.js'
 import {missions,perks} from '../site/core/shifts.js'
 import {load} from '../site/io/session.js'
 import {create,step} from '../site/core/game.js'
-import {chooser,info,dayTitle,goal} from '../site/ui/panels.js'
+import {parsePlace} from '../site/geo/places.js'
+import {chooser,info,dayTitle,goal,degrees} from '../site/ui/panels.js'
 import {scaleMetres} from '../site/graphics/projection.js'
 import {findPlaces} from '../site/io/world.js'
 import {label,streetName} from '../site/geo/land.js'
@@ -132,4 +133,20 @@ test('Шкала переходит с метров на сантиметры п
     }
   }
   useLanguage('ru')
+})
+
+test('В арабской версии координаты, размеры карты и знак температуры сохраняют порядок',()=>{
+  const name='56.32648, -44.00514'
+  useLanguage('ar')
+  const label=mapLabel(name)
+  assert.equal(label,'\u206656.32648, -44.00514\u2069')
+  assert.deepEqual(parsePlace(label),parsePlace(name))
+  assert.equal(areaName({id:42,name}),label)
+  assert.equal(mapLabel('القاهرة'),'القاهرة')
+  assert.equal(degrees({temperature:17}),'\u2066+17 °C\u2069')
+  assert.equal(degrees({temperature:-9}),'\u2066-9 °C\u2069')
+  assert.ok(t.frameSize.includes('\u20661.44 × 0.78\u2069'))
+  useLanguage('ru')
+  assert.equal(mapLabel(name),name)
+  assert.equal(degrees({temperature:0}),'0 °C')
 })
