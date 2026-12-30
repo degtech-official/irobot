@@ -135,7 +135,8 @@ export function districtLayer(){
 }
 export function raster(area,res,style){
   const pic=surface(Math.round(tw*res),Math.round(th*res))
-  const b=pic.getContext('2d',{alpha:false})
+  // This layer is painted once and transferred across contexts. Avoid partial GPU flushes.
+  const b=pic.getContext('2d',{alpha:false,willReadFrequently:true})
   b.scale(res,res);b.translate(-left,-top)
   const scene=town(b,area,style)
   return {pic,scene}
