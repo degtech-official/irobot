@@ -72,9 +72,10 @@
 </defs>
 </svg>
 <main id="start">
+<noscript>Для игры нужен JavaScript.<br><span lang="en">Enable JavaScript to play.</span></noscript>
 <div class="top-tools"><button data-a="sound" aria-label="Звук" data-label="sound"><svg><use href="#sound"/></svg></button><button data-a="help" aria-label="Как играть" title="Как играть" data-label="how" data-tip="how"><svg><use href="#question"/></svg></button><button data-a="screen" aria-label="Во весь экран" title="Во весь экран" data-label="screen" data-tip="screen"><svg><use href="#screen"/></svg></button><button type="button" data-languages aria-label="Язык" title="Язык" aria-haspopup="menu" aria-expanded="false" data-label="language" data-tip="language"><svg aria-hidden="true"><use href="#globe"/></svg></button></div>
 <div class="splash">
-<img src="./assets/wordmark.svg" class="brand" alt="Я.Робот">
+<img class="brand" alt="">
 <div class="cover" aria-hidden="true">
 <svg viewBox="0 -200 800 823" class="across"><path class="wide" d="M42 441H62Q110 441 110 393V116Q110 56 170 56H549Q611 56 611 -6V-640M570 500V544Q570 590 616 590H940"/><circle class="wide" cx="39" cy="441" r="10"/><path class="tall" d="M-750 402H75Q135 402 135 342V275Q135 220 190 220H521Q581 220 581 278V282Q581 334 641 334H1550"/></svg>
 <img src="./assets/rover.webp" class="courier" alt="">
@@ -91,7 +92,7 @@
 <div id="playfield" inert>
 <canvas id="map" aria-label="Город. Проведите линию от базы до ресторана. Нажмите на дом для турбо." data-label="mapHint"></canvas>
 <header>
-<button class="logo" data-a="home" aria-label="На главный экран" title="На главный экран" data-label="home" data-tip="home"><img src="./assets/wordmark.svg" alt="Я.Робот"></button>
+<button class="logo" data-a="home" aria-label="На главный экран" title="На главный экран" data-label="home" data-tip="home"><img alt=""></button>
 <div id="stats">
 <button data-a="objective" aria-label="План смены" data-label="plan"><svg><use href="#clock"/></svg><span><small id="day"></small><strong id="time"></strong></span></button>
 <button data-a="finance" aria-label="Касса" data-label="cash"><svg><use href="#wallet"/></svg><span><small data-text="balance">В кассе</small><strong id="cash"></strong></span></button>

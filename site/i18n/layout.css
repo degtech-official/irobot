@@ -1,4 +1,8 @@
-@media(scripting:enabled){html:not(.localized) .splash,html:not(.localized) .project-signature{visibility:hidden}}
+html:not(.localized) #start>:not(noscript){display:none}
+html:not(.localized) #start::after{content:'';position:fixed;inset:0;margin:auto;width:64px;height:64px;border-radius:17px;background:url(../assets/icon.svg) center/contain no-repeat;box-shadow:var(--shadow)}
+#start noscript{margin:auto;padding-top:132px;text-align:center}
+.brand,.logo img{aspect-ratio:314/70}
+:lang(ru):is(.brand,.logo img){aspect-ratio:371/64}
 #languages button{justify-content:flex-start}
 .top-tools{inset-inline-end:max(var(--edge),env(safe-area-inset-right));right:auto}
 html[dir=ltr] .top-tools{right:max(var(--edge),env(safe-area-inset-right))}
