@@ -1,3 +1,5 @@
+import {face} from '../i18n/font.js'
+import {t as words} from '../i18n/text.js'
 import {box,dot,poly,seg,gradient,TAU,label,at} from './paint.js'
 
 export const ink='#161921',red='#f21432',gold='#ffd333',white='#fff',green='#008960',violet='#7641ed'
@@ -93,7 +95,7 @@ export function home(c,fraction,starred,boost,alert,sec,queue,mark){
     const f=Math.max(.76/mark.scale,1)
     at(c,0,22);c.scale(f,f)
     box(c,-16,-9,32,18,8,red,white,1.55)
-    label(c,sec+'с',0,0,white,12,850)
+    label(c,sec+words.sec,0,0,white,12,850)
     c.restore()
   }
 }
@@ -111,7 +113,7 @@ export function warning(c,t){
   label(c,'!',0,y+1,white,21,900)
 }
 export function tag(c,x,y,str,col=ink,bg=white,size=12){
-  c.font='770 '+size+'px Golos, sans-serif'
+  c.font='770 '+size+'px '+face
   const w=Math.ceil(c.measureText(str).width/2)+size*.72,h=size*.89
   box(c,x-w-1,y-h+1,2*w+2,2*h+3,h,shade)
   box(c,x-w,y-h,2*w,2*h,h,bg)

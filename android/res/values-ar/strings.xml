@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">iRobot</string>
+    <string name="update_webview">حدّث Android System WebView أو Chrome ثم افتح اللعبة مجددًا.</string>
+    <string name="retry">إعادة المحاولة</string>
+    <string name="close">إغلاق</string>
+    <string name="no_browser">لا يوجد متصفح لفتح هذا الرابط على الجهاز.</string>
+    <string name="failed_start">تعذّر بدء اللعبة. تحقّق من تحديثات Android System WebView.</string>
+    <string name="stopped">أوقف Android اللعبة. هل تريد تحميل آخر حفظ؟</string>
+</resources>

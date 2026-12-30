@@ -1,3 +1,5 @@
+import {brand} from './i18n/text.js'
+import {translatePolicy} from './privacy/content.js'
 import {back,suspend} from './ui/app.js'
 
 const about=document.querySelector('#about')
@@ -7,6 +9,8 @@ const notice='irobot.map-notice'
 let seen=false
 try{seen=localStorage.getItem(notice)==='1'}catch{}
 function info(policy=false){
+  about.querySelector('#about-title').textContent=brand
+  translatePolicy(about.querySelector('.legal'))
   about.querySelector('#privacy').open=policy
   about.showModal()
   about.scrollTop=0

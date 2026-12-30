@@ -5,42 +5,44 @@ import {remember,saved} from '../io/atlas.js'
 import {parsePlace,coordinate} from '../geo/places.js'
 import {icon} from './panels.js'
 import {slot} from '../io/session.js'
-import {district,areas,areaName} from '../core/city.js'
+import {t,lang,day,fmt} from '../i18n/text.js'
+import {areaName,cityName} from '../i18n/places.js'
+import {district,areas} from '../core/city.js'
 
 const coords=p=>p.lat.toFixed(5)+', '+p.lon.toFixed(5)
-const seeds=areas.map(a=>({...coordinate(a.lat,a.lon),name:areaName(a),city:a.city}))
-const html=`
-<div class="world-head"><h1 id="world-title">Свой район</h1>
+const content=()=>`
+<div class="world-head"><h1 id="world-title">${t.world}</h1>
 <button id="shelf">${icon('city')}<span></span></button>
-<button class="close" id="back" aria-label="Закрыть">${icon('close')}</button></div>
+<button class="close" id="back" aria-label="${t.close}">${icon('close')}</button></div>
 <div class="world-body">
 <div class="finder">
-<form><input type="search" autocomplete="off" maxlength="160" placeholder="Адрес, координаты или ссылка OSM" aria-label="Город, адрес, координаты или ссылка OpenStreetMap">
-<button type="submit" aria-label="Найти"><svg aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></svg></button></form>
+<form><input type="search" autocomplete="off" maxlength="160" dir="auto" placeholder="${t.searchHint}" aria-label="${t.searchHint}">
+<button type="submit" aria-label="${t.search}"><svg aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></svg></button></form>
 <div id="results" hidden></div></div>
 <div class="locator">
-<canvas tabindex="0" aria-label="Передвигайте карту мышью, стрелками или пальцем. Нажмите на место, чтобы выбрать центр района."></canvas>
-<div class="world-scale"><button id="larger" aria-label="Приблизить">${icon('plus')}</button><button id="smaller" aria-label="Отдалить">${icon('minus')}</button>
-<button id="frame" aria-label="Район целиком" title="Район целиком">${icon('fit')}</button></div>
+<canvas tabindex="0" aria-label="${t.panMap}"></canvas>
+<div class="world-scale"><button id="larger" aria-label="${t.zoomIn}">${icon('plus')}</button><button id="smaller" aria-label="${t.zoomOut}">${icon('minus')}</button>
+<button id="frame" aria-label="${t.fit}" title="${t.fit}">${icon('fit')}</button></div>
 <button id="tile-state" type="button" hidden></button>
 <div class="cartography"><a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
 </div>
 <div class="world-foot">
-<div><strong id="center"></strong><small id="instruction">Двигайте карту, чтобы выбрать участок 1,44 × 0,78 км</small></div>
-<button id="play-here"><span>Играть здесь</span>${icon('arrow')}</button>
+<div><strong id="center"></strong><small id="instruction">${fmt(t.frameHint,t.frameSize)}</small></div>
+<button id="play-here"><span>${t.playHere}</span>${icon('arrow')}</button>
 </div>
 </div>
 <div id="saved-places" hidden></div>
 <div role="status" id="world-status" hidden></div>`
 
 export function explore(profile,play,builtIn){
+  const seeds=areas.map(a=>({...coordinate(a.lat,a.lon),name:areaName(a),city:cityName(a)}))
   const dlg=document.createElement('dialog')
   dlg.className='explorer';dlg.setAttribute('aria-labelledby','world-title')
-  dlg.innerHTML=html
+  dlg.innerHTML=content()
   document.body.append(dlg)
   const $=s=>dlg.querySelector(s)
   const canvas=$('canvas'),results=$('#results'),input=$('input'),status=$('#world-status')
-  if(innerWidth<540||innerHeight<480)input.placeholder=innerWidth<362||innerHeight<480?'Место или ссылка OSM':'Место, координаты, OSM'
+  if(innerWidth<540||innerHeight<480)input.placeholder=innerWidth<362||innerHeight<480?t.shortHint:t.placeHint
   const book=$('#saved-places'),start=$('#play-here'),places=profile.places
   start.disabled=true
   const initial=places.find(p=>p.id===profile.area)||seeds[profile.area]||seeds[0]
@@ -51,7 +53,7 @@ export function explore(profile,play,builtIn){
   function action(){
     start.disabled=busy||!center&&!editing
     const area=center?fallback(center):-1
-    $('#play-here span').textContent=editing?'Найти на карте':center&&profile.runs[slot(0,area>=0?area:center.id)]?'Продолжить':'Играть здесь'
+    $('#play-here span').textContent=editing?t.locate:center&&profile.runs[slot(0,area>=0?area:center.id)]?t.resume:t.playHere
   }
   function report(msg=''){
     status.textContent=msg;status.hidden=!msg
@@ -68,11 +70,11 @@ export function explore(profile,play,builtIn){
     const title=saved?.name||close&&selected.name
     $('#center').textContent=title||coords(p)
     $('#center').title=coords(p)
-    $('#instruction').textContent=title?coords(p)+' · 1,44 × 0,78 км':'Двигайте карту, чтобы выбрать участок 1,44 × 0,78 км'
+    $('#instruction').textContent=title?coords(p)+' · '+t.frameSize:fmt(t.frameHint,t.frameSize)
     if(changed){
       const note=$('#tile-state')
       const cached=fallback(p)>=0||saved
-      note.textContent=state==='error'?(cached?'Локальная карта · обновить':'Карта не загрузилась · повторить'):'Загружаем карту…'
+      note.textContent=state==='error'?(cached?t.refresh:t.retryMap):t.loadingMap
       note.hidden=state==='ready';note.className=state;note.disabled=state!=='error'
     }
   }
@@ -104,14 +106,14 @@ export function explore(profile,play,builtIn){
     hide();report()
     $('.world-body').hidden=library
     book.hidden=!library
-    $('#world-title').textContent=library?'Мои районы':'Свой район'
-    $('#shelf span').textContent=library?'К карте':'Мои районы · '+places.length
+    $('#world-title').textContent=library?t.library:t.world
+    $('#shelf span').textContent=library?t.toMap:t.library+' · '+places.length
     if(library){
       book.replaceChildren()
       for(const p of places){
         const g=profile.runs[slot(0,p.id)]?.game
         const caption=(p.city?p.city+' · ':'')+coords(p)
-        const tag=g?'День '+g.day:'Рекорд '+profile.records[p.id]
+        const tag=g?day(g.day):t.best+' '+profile.records[p.id]
         row(book,p,caption,()=>run(p),tag)
       }
     }else map.set(center||initial)
@@ -132,7 +134,7 @@ export function explore(profile,play,builtIn){
     hide();report();lock(true)
     const controller=job=new AbortController(),{signal}=controller
     const text=$('#play-here span')
-    text.textContent='Готовим район'
+    text.textContent=t.preparing
     const found=places.find(q=>q.id===p.id)
     try{
       let source=found&&(district(p.id)?.source??await saved(p.id).catch(()=>null))
@@ -142,8 +144,8 @@ export function explore(profile,play,builtIn){
         const label=$('#center').textContent
         const name=found?.name||(selected.name===label?label:'')
         const city=found?.city||(name?selected.city:'')
-        const next=await assemble({...p,name,city},signal,(n,m)=>{
-          if(!signal.aborted)text.textContent=n===m?'Строим пути':'Карта '+n+' / '+m
+        const next=await assemble({...p,name,city,lang},signal,(n,m)=>{
+          if(!signal.aborted)text.textContent=n===m?t.paths:t.map+' '+n+' / '+m
         }).catch(e=>{if(!previous)throw e})
         if(next){
           // Keep the node and edge IDs used by the saved game.
@@ -167,11 +169,11 @@ export function explore(profile,play,builtIn){
       lock(false)
       action()
       const reason={
-        sparse:'Здесь мало связанных улиц и домов. Сдвиньте рамку ближе к жилым кварталам.',
-        dense:'Для игры здесь слишком много объектов. Выберите соседний квартал.',
-        geometry:'Не удалось собрать район. Попробуйте соседний участок.'
+        sparse:t.sparse,
+        dense:t.dense,
+        geometry:t.geometry
       }[e.message]
-      report(reason||'Не удалось загрузить карту. Проверьте соединение или откройте сохранённый район.')
+      report(reason||t.offlineMap)
       map.retry()
     }
   }
@@ -183,21 +185,21 @@ export function explore(profile,play,builtIn){
     const direct=parsePlace(q)
     if(direct){jump(direct);return}
     if(/^(https?:|[-+.,;\d\s]+$)/i.test(q)){
-      report('Вставьте широту и долготу или ссылку OSM с координатами карты.')
+      report(t.coordinates)
       return
     }
     const controller=search=new AbortController()
     $('form').setAttribute('aria-busy','true')
     try{
-      const data=await findPlaces(q,controller.signal)
+      const data=await findPlaces(q,controller.signal,lang)
       if(controller.signal.aborted)return
       lookup=data
-      if(!data.length){report('Ничего не найдено. Уточните город и улицу.');return}
+      if(!data.length){report(t.noResults);return}
       results.replaceChildren()
       for(const p of data)row(results,p,p.detail||coords(p),()=>jump(p))
       results.hidden=false
     }catch(e){
-      if(!controller.signal.aborted)report(e.message==='slow'?'Подождите секунду и повторите поиск.':'Поиск временно недоступен. Можно выбрать точку на карте или ввести координаты.')
+      if(!controller.signal.aborted)report(e.message==='slow'?t.slowSearch:t.noSearch)
     }finally{
       if(controller===search)$('form').removeAttribute('aria-busy')
     }
@@ -226,7 +228,7 @@ export function explore(profile,play,builtIn){
   $('#tile-state').onclick=()=>map.retry()
   start.onclick=()=>editing?$('form').requestSubmit():run(center)
   $('#back').onclick=close
-  $('#shelf').hidden=!places.length;$('#shelf span').textContent='Мои районы · '+places.length
+  $('#shelf').hidden=!places.length;$('#shelf span').textContent=t.library+' · '+places.length
   $('#shelf').onclick=toggle
   dlg.oncancel=e=>{e.preventDefault();if(!results.hidden)hide();else if(!book.hidden&&!busy)toggle();else close()}
   dlg.onclick=e=>{

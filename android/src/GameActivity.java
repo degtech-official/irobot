@@ -49,7 +49,7 @@ public final class GameActivity extends Activity {
         immersive();
         PackageInfo provider = WebView.getCurrentWebViewPackage();
         if (provider == null || !supported(provider.versionName)) {
-            problem("Для игры обновите Android System WebView или Chrome, затем снова откройте приложение.");
+            problem(R.string.update_webview);
             return;
         }
         game = new WebView(this);
@@ -81,11 +81,11 @@ public final class GameActivity extends Activity {
         }
     }
 
-    private void problem(String message) {
+    private void problem(int message) {
         if (isFinishing() || isDestroyed()) return;
         new AlertDialog.Builder(this).setTitle(R.string.app_name).setMessage(message)
-            .setPositiveButton("Повторить", (d, i) -> recreate())
-            .setNegativeButton("Закрыть", (d, i) -> finish())
+            .setPositiveButton(R.string.retry, (d, i) -> recreate())
+            .setNegativeButton(R.string.close, (d, i) -> finish())
             .setOnCancelListener(d -> finish()).show();
     }
 
@@ -117,7 +117,7 @@ public final class GameActivity extends Activity {
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl()).addCategory(Intent.CATEGORY_BROWSABLE));
                 } catch (ActivityNotFoundException unavailable) {
-                    Toast.makeText(GameActivity.this, "На устройстве нет браузера для этой ссылки", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(GameActivity.this, R.string.no_browser, Toast.LENGTH_SHORT).show();
                 }
             }
             return true;
@@ -126,14 +126,14 @@ public final class GameActivity extends Activity {
         @Override public void onPageFinished(WebView view, String url) {
             if (!GameFiles.HOME.equals(url)) return;
             view.evaluateJavascript("typeof window.irobot === 'object'", ok -> {
-                if (view == game && !"true".equals(ok)) problem("Не удалось запустить игру. Проверьте обновления Android System WebView.");
+                if (view == game && !"true".equals(ok)) problem(R.string.failed_start);
             });
         }
 
         @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
             if (game == view) {
                 dispose();
-                problem("Android остановил игру. Загрузить последнее сохранение?");
+                problem(R.string.stopped);
             }
             return true;
         }

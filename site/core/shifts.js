@@ -7,17 +7,12 @@ export const TIME_SCALE=4,ORDER_TIME=1.25
 export const ticksPerSecond=speed=>HZ*speed/TIME_SCALE
 export const secondsAt1x=ticks=>ticks*TIME_SCALE/HZ
 export const missions=[null,
-  {title:'Первая помощь',area:1,target:9,orders:[10],robots:4,
-    tip:'Помогайте застрявшим курьерам. Сохраните турбо для домов со звездой, туда вовремя доедет только ускоренный робот.'},
-  {title:'Дальняя линия',area:0,target:8,orders:[9],robots:4,range:1100,
-    tip:'Соединяйте базу с кухней, откуда идут заказы. Переносите линию при смене спроса. На срочных адресах используйте турбо.'},
-  {title:'Час пик',area:2,target:35,orders:[39],cash:13500,
-    tip:'Откройте базы у дальних кухонь и купите на каждой по несколько роботов. Пустая база заказы не забирает.'},
-  {title:'Две бухты',area:3,target:115,orders:[16,22,32,52],cash:3540,
-    deadlines:[[19,12],[19,12],[17,11],[13,9]],
-    tip:'Каждый день заказов больше. Открывайте базы ближе к новым кухням и выбирайте улучшения с учётом завтрашней погоды.'},
-  {title:'Снежная смена',area:4,target:152,orders:[26,46,87],cash:7540,
-    tip:'На доставку вдвое больше времени. Ищите пути в обход льда. Сугробы перекроют тротуары, а прохожие выручат застрявших курьеров.'}
+  {area:1,target:9,orders:[10],robots:4},
+  {area:0,target:8,orders:[9],robots:4,range:1100},
+  {area:2,target:35,orders:[39],cash:13500},
+  {area:3,target:115,orders:[16,22,32,52],cash:3540,
+    deadlines:[[19,12],[19,12],[17,11],[13,9]]},
+  {area:4,target:152,orders:[26,46,87],cash:7540}
 ]
 for(const m of missions.slice(1))m.total=m.orders.reduce((a,b)=>a+b,0)
 export const days=mode=>missions[mode]?.orders.length
@@ -39,13 +34,13 @@ export function forecast(mode,day,area=region(mode)){
   return {count,kitchens,rain,closed,regular:regular*factor,express:express*factor,cal}
 }
 export const perks={
-  range:['route','Длинная линия','Ещё 220 м для быстрой линии.'],
-  motor:['speed','Новый привод','Все роботы ездят на 12% быстрее.'],
-  bank:['wallet','Субсидия','Получите 1 200 ₽ сразу.'],
-  charge:['flash','Быстрая зарядка','На базе роботы заряжаются втрое быстрее.'],
-  cell:['turbo','Аккумулятор','Турбо за 3 доставки вместо 4.'],
-  grip:['rain','Вездеход','Защита от дождя и бордюров. Лучше сцепление на льду и в лужах.'],
-  crew:['star','Добрые соседи','Снимите две жалобы.']
+  range:'route',
+  motor:'speed',
+  bank:'wallet',
+  charge:'flash',
+  cell:'turbo',
+  grip:'rain',
+  crew:'star'
 }
 function random(seed){
   let a=seed>>>0

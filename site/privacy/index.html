@@ -9,26 +9,41 @@
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CjxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE3IiBmaWxsPSIjZmFmYmZjIi8+CjxwYXRoIGQ9Ik0yIDMySDlMMTQgMjBRMTYgMTYgMjQgMTZINDdRNjIgMTYgNjIgMzJRNjIgNDggNDcgNDhIMjFRMTUgNDggMTIgNDFIMloiIGZpbGw9IiMxNTE2MWEiLz4KPHBhdGggZD0iTTMxIDI1TDI3IDM5TTQ3IDI1TDQzIDM5IiBzdHJva2U9IndoaXRlIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS13aWR0aD0iNiIvPgo8cGF0aCBkPSJNNCAxM1E2IDYgMTMgNEwyMCAxNlExNSAxNiAxMiAyM0wxMSAyNVoiIGZpbGw9IiNmNDFjMjciLz48L3N2Zz4K">
 <link rel="canonical" href="https://irobot.sknt.ru/privacy/">
 <title>Конфиденциальность · Я.Робот для Android</title>
+<link rel="stylesheet" href="/i18n/menu.css">
+<link rel="stylesheet" href="/i18n/fonts.css">
+<script type="module" src="/privacy/page.js"></script>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#151619;--sub:#585d67;--bg:#fafbfc;--line:#dfe3e6;--accent:#ce1024;color-scheme:light dark}
 body{margin:0 auto;width:min(760px,100%);padding:0 clamp(18px,4vw,36px);color:var(--ink);background:var(--bg);font:17px/1.58 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
 header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--sub)}
 header{border-bottom:1px solid var(--line);padding:28px 0}
-header svg{display:block;width:clamp(128px,31vw,166px)}
+header a>svg,header img{display:block;width:clamp(128px,31vw,166px)}
+:root{--top:30px;--safe:12px;--red:var(--accent)}
+body{font-family:var(--script),-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+html:is(:lang(ar),:lang(hi)) :is(h1,h2){letter-spacing:normal;line-height:1.45}
+header .language-control{position:relative;margin-inline-start:auto}
+header button{border:0;cursor:pointer;display:flex;align-items:center;font:inherit;color:inherit}
+header button svg{fill:none;stroke:currentColor;stroke-width:2}
+header [data-languages]{width:40px;height:40px;border-radius:50%;justify-content:center;background:var(--line);color:var(--ink)}
+#languages{--ink:#151619;--red:#e91223}
+header [data-languages]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#languages .chosen{stroke-linecap:round;stroke-linejoin:round}
+@media print{.language-control{display:none}}
 main{margin:clamp(36px,6vw,64px) 0}
 h1,h2{line-height:1.12;letter-spacing:-.04em}
 h1{font-size:clamp(24px,7vw,52px);margin:0;font-weight:850;overflow-wrap:anywhere}
 h2{font-size:clamp(22px,4.6vw,28px);margin:38px 0 16px}
 p{margin:0 0 14px;overflow-wrap:anywhere}
 .date{font-size:14px;color:var(--sub);margin-top:14px}
-.lead{font-size:clamp(17px,3vw,20px);line-height:1.45;border-left:4px solid var(--accent);padding-left:18px;margin:32px 0}
+.lead{font-size:clamp(17px,3vw,20px);line-height:1.45;border-inline-start:4px solid var(--accent);padding-inline-start:18px;margin:32px 0}
 a{color:inherit;text-underline-offset:3px;text-decoration-color:var(--accent)}
 a:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 a:hover{color:var(--accent)}
 footer{border-top:1px solid var(--line);padding:22px 0 max(36px,env(safe-area-inset-bottom))}
-@media(prefers-color-scheme:dark){:root{--bg:#151619;--ink:#fafbfc;--sub:#c0c3ca;--line:#36383f;--accent:#ff6470}}
+@media(prefers-color-scheme:dark){:root{--bg:#151619;--ink:#fafbfc;--sub:#c0c3ca;--line:#36383f;--accent:#ff6470}header img{filter:invert(1) hue-rotate(180deg)}}
 @media(max-width:500px){body{font-size:16px}header{font-size:13px}}
+@media(max-width:400px){header{gap:8px}header span{flex:1;min-width:76px}header a>svg,header img{width:116px}}
 @media print{body{width:100%;font-size:11pt}main{margin:20px 0}h1{font-size:26pt}h2{font-size:15pt;break-after:avoid;margin:18px 0 9px}p{orphans:3;widows:3}}
 </style>
 </head>
@@ -42,7 +57,8 @@ footer{border-top:1px solid var(--line);padding:22px 0 max(36px,env(safe-area-in
 <path d="M249 -3V11L225 13Q214 14 213 23Q218 18 230 18Q251 18 251 36Q251 57 225 57Q199 57 199 31Q199 3 222 1ZM216 37Q216 45 225 45Q234 45 234 37Q234 29 225 29Q216 29 216 37Z"/>
 <use href="#o" x="110"/>
 <path d="M305 12H351V26H337V56H320V26H305Z" transform="translate(3 0)"/>
-</g></svg></a><span>Для Android</span></header>
+</g></svg></a><span>Для Android</span>
+<div class="language-control"><button data-languages aria-label="Язык" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c-5.3 4-5.3 15 0 19 5.3-4 5.3-15 0-19Z"/></svg></button></div></header>
 <main>
 <h1>Политика конфиденциальности</h1>
 <p class="date">Я.Робот для Android · 29 декабря 2026 г.</p>

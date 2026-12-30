@@ -1,0 +1,10 @@
+@font-face{font-family:GameArabic;src:url("../assets/iRobotArabic.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0600-08FF,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:GameHindi;src:url("../assets/iRobotDevanagari.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0900-097F,U+1CD0-1CFF,U+A8E0-A8FF}
+@font-face{font-family:GameChinese;src:url("../assets/iRobotSC.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+3000-9FFF,U+FF01-FF60}
+@font-face{font-family:GameJapanese;src:url("../assets/iRobotJP.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+3000-9FFF,U+FF01-FF60}
+:root{--script:GameArabic,GameHindi,GameChinese,GameJapanese}
+:root:lang(ja){--script:GameArabic,GameHindi,GameJapanese,GameChinese}
+#languages [lang=ja]{font-family:Golos,GameJapanese,sans-serif}
+#languages [lang=zh]{font-family:Golos,GameChinese,sans-serif}
+#languages [lang=hi]{font-family:Golos,GameHindi,sans-serif}
+#languages [lang=ar]{font-family:Golos,GameArabic,sans-serif}

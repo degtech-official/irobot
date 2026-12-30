@@ -1,5 +1,5 @@
 @font-face{font-family:Golos;src:url(./assets/GolosText.ttf);font-weight:400 900;font-display:swap}
-:root{--ink:#151619;--red:#e91223;--grey:#60636d;--shadow:0 6px 20px #18213b12,0 1px 5px #18233c12;--edge:clamp(14px,1.65vw,32px);--safe:max(var(--edge),env(safe-area-inset-bottom));--top:max(var(--edge),env(safe-area-inset-top));font:16px Golos,Arial,sans-serif;color:var(--ink);background:#edf0f2}
+:root{--ink:#151619;--red:#e91223;--grey:#60636d;--shadow:0 6px 20px #18213b12,0 1px 5px #18233c12;--edge:clamp(14px,1.65vw,32px);--safe:max(var(--edge),env(safe-area-inset-bottom));--top:max(var(--edge),env(safe-area-inset-top));font:16px Golos,var(--script),Arial,sans-serif;color:var(--ink);background:#edf0f2}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;overscroll-behavior:none;overflow:hidden;user-select:none}
 .defs,[hidden]{display:none!important}
@@ -25,7 +25,7 @@ p{color:#464953;font-size:15px;line-height:1.45;margin:10px 0}
 .across circle{stroke-dasharray:none;fill:white}
 .tall{display:none}
 .courier{display:block;width:100%;filter:drop-shadow(0 11px 6px #10121a16)}
-.chooser{width:min(91%,402px);grid-column:1}
+.chooser{min-width:0;width:min(91%,402px);grid-column:1}
 .modes,.start-actions,.tracks,.record{display:flex;align-items:center}
 .modes{gap:clamp(22px,3vw,44px);border-bottom:1px solid #15161922}
 .modes button{font-size:clamp(18px,1.55vw,24px);font-weight:710;letter-spacing:-.9px;position:relative;color:#737780;padding:4px 0 15px}
@@ -63,7 +63,7 @@ p{color:#464953;font-size:15px;line-height:1.45;margin:10px 0}
 @container credits (max-width:415px){.credit-line{font-size:12px;gap:.7em}.credit-line>span{gap:.4em}.credit-line i{margin-right:.3em}}
 @container credits (max-width:335px){.credit-line{font-size:11px}}
 @media(max-width:780px),(max-aspect-ratio:9/10){
-.splash{grid-template-columns:1fr;width:min(86vw,410px);padding:50px 0 10px}
+.splash{grid-template-columns:minmax(0,1fr);width:min(86vw,410px);padding:50px 0 10px}
 .brand{grid-row:1;margin:0 auto 8px;width:min(88%,340px)}
 .cover{grid-row:2;grid-column:1;left:0;width:min(68%,28vh);margin:6px auto 23px}
 .across{width:160%;left:-30%;stroke-width:6px}
@@ -104,9 +104,20 @@ p{color:#464953;font-size:15px;line-height:1.45;margin:10px 0}
 .tracks,.record{margin:12px auto}.start-actions{margin-top:11px}
 .project-signature{margin:4px auto 0}
 }
+@media(orientation:portrait) and (max-height:840px){
+  .splash:has(.record) .cover{width:clamp(100px,calc(70vh - 360px),220px);margin:3px auto 16px}
+  .record{margin:12px auto 8px;height:auto;font-size:14px}
+  .record svg{width:20px;height:20px}
+  .record~h1{line-height:1.15}
+  .splash:has(.record) .start-actions{margin-top:11px}
+}
+@media(orientation:portrait) and (max-height:640px){
+  .splash:has(.record) .cover{display:none}
+  .splash:has(.record) .brand{width:66%;margin-bottom:20px}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 .loading{cursor:progress}
 .loading button{pointer-events:none}
 .loading .launch span,.loading dialog .primary{font-size:0}
-.loading .launch span::before,.loading dialog .primary::before{content:'Готовим район…';font-size:18px}
+.loading .launch span::before,.loading dialog .primary::before{content:var(--pending);font-size:18px}

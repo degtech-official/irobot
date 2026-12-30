@@ -12,6 +12,6 @@ test('Одна версия страницы, сервиса обновлени�
 test('В автономной сборке есть все игровые модули, стили и ресурсы',()=>{
   const list=[...read('sw.js').split('const files=[')[1].split(']')[0].matchAll(/'\.\/([^']*)'/g)].map(m=>m[1])
   const assets=readdirSync(root,{recursive:true}).map(s=>s.replaceAll('\\','/')).filter(name=>
-    /\.(html|js|css|svg|webp|ttf|mp3|wav|bin)$/.test(name)&&!name.startsWith('classic/')&&name!=='sw.js')
+    /\.(html|js|css|svg|webp|ttf|woff2|mp3|wav|bin)$/.test(name)&&!name.startsWith('classic/')&&name!=='sw.js')
   assert.deepEqual(list.sort(),['',...assets].sort())
 })

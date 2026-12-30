@@ -1,3 +1,4 @@
+import {face} from '../i18n/font.js'
 export const TAU=Math.PI*2
 export const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n))
 export const rng=seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
@@ -59,7 +60,7 @@ export function gradient(c,x,y,u,v,a,b){
   return g
 }
 export function label(c,s,x,y,color,size=12,weight=740){
-  c.font=weight+' '+size+'px Golos, sans-serif';c.fillStyle=color;c.textAlign='center';c.textBaseline='middle'
+  c.font=weight+' '+size+'px '+face;c.fillStyle=color;c.textAlign='center';c.textBaseline='middle'
   c.fillText(s,x,y+.5)
 }
 export const motion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')

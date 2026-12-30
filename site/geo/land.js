@@ -7,8 +7,8 @@ export const outer=[-430,-370,1870,1154]
 export function clean(s,limit=44){
   return String(s??'').replace(/[<>&"\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim().slice(0,limit)
 }
-export const label=t=>clean(t['name:ru']||t.name||t.name_int)
-export const streetName=t=>label(t).replace(/улица /i,'ул. ').replace(/ улица/i,' ул.').replace(/ проспект/i,' пр.').replace(/проспект /i,'пр. ').replace(/переулок /i,'пер. ')
+export const label=(t,lang='ru')=>clean(t['name:'+lang]||t.name||t.name_int||t['name:en'])
+export const streetName=(t,lang)=>label(t,lang).replace(/улица /i,'ул. ').replace(/ улица/i,' ул.').replace(/ проспект/i,' пр.').replace(/проспект /i,'пр. ').replace(/переулок /i,'пер. ')
 export function road(t){
   const k=t.class,one=+!!t.oneway
   const rank=['motorway','trunk','primary','secondary'].includes(k)?2:k==='tertiary'||k==='minor'?1:0
@@ -79,13 +79,13 @@ function surface(kind,t,rings,crop,land){
   if(kind==='field')shape.unshift(0)
   raw[kind].push(shape)
 }
-function streets(line,t,kind,land){
+function streets(line,t,kind,land,lang){
   const {raw,paths,roads}=land,k=t.class
   const arr=pack(line)
   if(arr.length<4)return
   const {rank,width,one,lanes,express}=road(t)
   if(kind==='transportation_name'){
-    const name=streetName(t)
+    const name=streetName(t,lang)
     if(!name||!paved.has(k))return
     const length=line.reduce((s,p,i)=>i?s+dist(p,line[i-1]):0,0)
     land.names.push({line,length,name,rank})
@@ -105,7 +105,7 @@ function streets(line,t,kind,land){
     raw.roads.push([rank,width2,lanes,one,...coords])
   }else if(k==='rail')raw.rails.push(arr)
 }
-export function landscape(lat,lon,list){
+export function landscape(lat,lon,list,lang){
   const [x,y]=project(lat,lon),length=metres(lat)
   const raw={houses:[],water:[],park:[],wood:[],grass:[],play:[],field:[],parking:[],school:[],paving:[],
     beach:[],cycles:[],paths:[],roads:[],cross:[],rails:[],bus:[],labels:[]}
@@ -123,9 +123,9 @@ export function landscape(lat,lon,list){
           const p={x:origin.x+m*v[0],y:origin.y+m*v[1]}
           if(p.x<crop[0]||p.y<crop[1]||p.x>=crop[2]||p.y>=crop[3])continue
           if(k==='housenumber'&&t.housenumber)land.numbers.push({...p,num:clean(t.housenumber,12).replace(' к','к')})
-          if(k==='place'&&label(t))land.places.push({...p,name:label(t),kind:t.class})
+          if(k==='place'&&label(t,lang))land.places.push({...p,name:label(t,lang),kind:t.class})
           if(k==='poi')raw.bus.push(pack([p]))
-          if(k==='water_name'&&label(t))land.waters.push({...p,name:label(t)})
+          if(k==='water_name'&&label(t,lang))land.waters.push({...p,name:label(t,lang)})
         }
       }else if(type===3){
         const kind=ground(k,t)
@@ -139,7 +139,7 @@ export function landscape(lat,lon,list){
         }
         if(rings.length)surface(kind,t,rings,crop,land)
       }else if(type===2&&(k==='transportation'||k==='transportation_name')){
-        for(const path of paths)lines(part(path,origin,m),crop,line=>streets(line,t,k,land))
+        for(const path of paths)lines(part(path,origin,m),crop,line=>streets(line,t,k,land,lang))
       }
     })
   }

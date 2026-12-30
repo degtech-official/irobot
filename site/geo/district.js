@@ -25,7 +25,7 @@ function names(land){
 export function compile(place,list){
   const pos=coordinate(place.lat,place.lon)
   if(!pos)throw Error('coordinates')
-  const land=landscape(pos.lat,pos.lon,list)
+  const land=landscape(pos.lat,pos.lon,list,place.lang)
   const graph=sidewalks(land)
   const {walks,bases}=plan(land,graph)
   names(land)

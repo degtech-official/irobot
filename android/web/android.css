@@ -12,3 +12,6 @@ html{overscroll-behavior:none}
 #about pre{font:12px/1.45 monospace;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
 #network #learn{font-weight:620;font-size:14px;min-height:44px}
 #network .primary{margin-top:8px}
+
+#about .legal, #about a{overflow-wrap:anywhere}
+#about pre{direction:ltr;text-align:left}

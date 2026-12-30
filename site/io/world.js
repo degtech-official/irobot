@@ -76,16 +76,18 @@ export function tileStore(relay,delay=3200){
 }
 export const tile=tileStore(import.meta.url.startsWith('http')?new URL('../maps',import.meta.url).href:'')
 
-export async function findPlaces(q,abort){
-  const key=q.toLowerCase().trim()
+export async function findPlaces(q,abort,lang){
+  const key=lang+'|'+q.toLowerCase().trim()
   if(answers.has(key))return answers.get(key)
   if(Date.now()<next)throw Error('slow')
   next=Date.now()+1400
-  const json=await request(search+'?limit=8&lang=default&q='+encodeURIComponent(q),abort)
+  // The public Photon index rejects any language outside this set.
+  const language=['en','de','fr'].includes(lang)?lang:'default'
+  const json=await request(search+'?limit=8&lang='+language+'&q='+encodeURIComponent(q),abort)
   const list=[]
   for(const entry of json.features){
     const [lon,lat]=entry.geometry.coordinates,p=entry.properties,point=coordinate(lat,lon)
-    const name=clean(p.housenumber&&p.street?p.street+', '+p.housenumber:label(p)||p.street,46)
+    const name=clean(p.housenumber&&p.street?p.street+', '+p.housenumber:label(p,lang)||p.street,46)
     if(!point||!name||list.some(a=>a.id===point.id))continue
     const city=clean(p.city||p.district||p.locality||p.state,36)
     const parts=[...new Set([p.city,p.district,p.state,p.country].filter(s=>s&&s!==name))]

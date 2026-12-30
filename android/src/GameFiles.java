@@ -34,6 +34,7 @@ final class GameFiles {
             case "mp3" -> "audio/mpeg";
             case "wav" -> "audio/wav";
             case "ttf" -> "font/ttf";
+            case "woff2" -> "font/woff2";
             case "bin" -> "application/octet-stream";
             case "txt" -> "text/plain";
             default -> null;

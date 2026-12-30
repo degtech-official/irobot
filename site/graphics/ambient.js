@@ -1,3 +1,5 @@
+import {face} from '../i18n/font.js'
+import {placeName} from '../i18n/places.js'
 import {contains} from '../geo/geometry.js'
 import {vehicle,headlights} from './vehicles.js'
 import {city,along} from '../core/city.js'
@@ -46,7 +48,7 @@ function typography(c,g,scene,k,rot,night,near,box,masks){
   if(k<.32||k>17)return
   c.save()
   c.textAlign='center';c.textBaseline='middle'
-  c.font='580 12px Golos, sans-serif'
+  c.font='580 12px '+face
   c.globalAlpha=clamp((k-.31)*3,.62,.94)
   const sz=clamp((k<.55?9.5:11.6)/k,1,25)
   const taken=masks.map(({x,y,rx,ry})=>rot?
@@ -67,8 +69,9 @@ function typography(c,g,scene,k,rot,night,near,box,masks){
     taken.push({x,y,r,t})
     return true
   }
-  for(const [x,y,a,str,kind] of scene.labels??names[scene.area]){
+  for(const [x,y,a,raw,kind] of scene.labels??names[scene.area]){
     if(!near(x,y,135/k)||kind===2&&k<1.35||kind===3&&k<1.04)continue
+    const str=placeName(raw)
     const light=kind===1?'#32687d':kind===3?'#3d6742':'#464d59'
     const s=sz*(kind===1?1.32:kind===3?.9:1)
     if(!space(x,y,a,s*c.measureText(str).width/12,s))continue

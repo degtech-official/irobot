@@ -1,3 +1,6 @@
+import {face} from '../i18n/font.js'
+import {lang} from '../i18n/text.js'
+import {placeName} from '../i18n/places.js'
 import {decode,metres,project,tiles,unproject} from '../geo/tiles.js'
 import {tile} from '../io/world.js'
 import {label,streetName} from '../geo/land.js'
@@ -26,12 +29,12 @@ function render(buf,z){
   }
   decode(buf,layers,(k,type,t,paths)=>{
     if(type===1&&['place','water_name'].includes(k)){
-      const text=label(t),[x,y]=paths[0],local=['hamlet','quarter','suburb','neighbourhood'].includes(t.class)
+      const text=label(t,lang),[x,y]=paths[0],local=['hamlet','quarter','suburb','neighbourhood'].includes(t.class)
       if(text&&x>=0&&x<1&&y>=0&&y<1)labels.push({text,x,y,rank:k==='water_name'?2:local?1:0,angle:0})
       return
     }
     if(k==='transportation_name'&&z>=13){
-      const text=streetName(t)
+      const text=placeName(streetName(t,lang))
       if(!text)return
       for(const path of paths){
         let max=0,chosen
@@ -74,7 +77,7 @@ function lettering(c,names,w,h,k){
   for(const {text,x,y,rank,angle} of names.sort((a,b)=>a.rank-b.rank)){
     const size=[15,13,12,11][rank]
     if(x<12||x>w-12||y<8||y>h-8)continue
-    c.font=(rank<=1?'740 ':'580 ')+size+'px Golos, sans-serif'
+    c.font=(rank<=1?'740 ':'580 ')+size+'px '+face
     const l=c.measureText(text).width/2
     const a=12+l*Math.abs(Math.cos(angle)),b=12+l*Math.abs(Math.sin(angle))
     const dx=Math.abs(x-w/2),dy=Math.abs(y-h/2)

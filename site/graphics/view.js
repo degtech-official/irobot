@@ -1,6 +1,8 @@
-import {district,along,W,H,sites,diners,menus} from '../core/city.js'
+import {robotNo as num,t as tr,fmt,unit,meters,seconds as secs} from '../i18n/text.js'
+import {placeName} from '../i18n/places.js'
+import {district,along,W,H,sites,diners} from '../core/city.js'
 import {routes,other} from '../core/map.js'
-import {canBuild,canAdd,lineup,eta,num} from '../core/game.js'
+import {canBuild,canAdd,lineup,eta} from '../core/game.js'
 import {HZ,PERIOD,TIME_SCALE,secondsAt1x} from '../core/shifts.js'
 import {render,raster,districtLayer,left,top,tw,th} from './town.js'
 import {ambience,nightfall,sky} from './ambient.js'
@@ -20,9 +22,9 @@ import {queue,compose,camera,advanceFlight,project as ground,footprint,fixed} fr
 
 const mobile=matchMedia('(pointer:coarse)')
 const floating={
-  buy:['Новый курьер',violet],build:['База открыта',violet],transfer:['Новая база',violet],
-  turbo:['Турбо!',green],paid:['',ink],hot:['Быстро!',green],express:['★',ink],
-  refused:['Нет места',red],late:['Опоздание',red],stranger:['Мне помогли!',green],help:['Спасибо!',green]
+  buy:['newCourier',violet],build:['baseOpen',violet],transfer:['newBase',violet],
+  turbo:['turbo',green],paid:['',ink],hot:['fast',green],express:['★',ink],
+  refused:['packed',red],late:['late',red],stranger:['savedBot',green],help:['thanks',green]
 }
 function ring(c,x,y,r,color,t){
   const u=t%1.35/1.35
@@ -181,14 +183,15 @@ export function viewport(canvas){
     for(const id of net.path(i,r.goal))d+=net.edges[id].length
     return d
   }
-  let marked=0
+  let marked=0,units
   function rulerSize(){
-    if(!ruler||k===marked||flight)return
+    if(!ruler||k===marked&&units===tr||flight)return
+    units=tr
     marked=k
     const max=(small?88:128)/k,unit=10**Math.floor(Math.log10(max))
     const m=unit*(max>=5*unit?5:max>=2*unit?2:1)
     ruler.style.setProperty('--metres',Math.round(m*k)+'px')
-    ruler.textContent=m>=1?m+' м':Math.round(m*100)+' см'
+    ruler.textContent=m>=1?meters(m):unit(Math.round(m*100),tr.cm)
   }
   function find(x,y,markers=false){
     let best=null,low=Infinity
@@ -296,7 +299,7 @@ export function viewport(canvas){
       const e=edges[g.closed],mark={...project(along(e.line,e.length*.5)),r:clamp(12*k**.2,9,16)}
       if(g.driftUntil){
         hazardSign(c,mark.x,mark.y,mark.r,'drift')
-        if(k>1.3||!small)caption(mark,'Сугроб · '+Math.ceil(secondsAt1x(g.driftUntil-g.tick))+' с','#285476',2,11)
+        if(k>1.3||!small)caption(mark,tr.drift+' · '+secs(Math.ceil(secondsAt1x(g.driftUntil-g.tick))),'#285476',2,11)
       }
       marks.push(mark)
     }
@@ -314,7 +317,7 @@ export function viewport(canvas){
         const snow=winter(g)
         hazardSign(c,mark.x,mark.y,mark.r,snow?'ice':'puddle')
         marks.push(mark)
-        if(k>1.3||!small)caption(mark,(snow?'Лёд · ':'Лужи · ')+Math.ceil(secondsAt1x(g.slickUntil-g.tick))+' с','#07668d',1,11)
+        if(k>1.3||!small)caption(mark,(snow?tr.ice:tr.puddles)+' · '+secs(Math.ceil(secondsAt1x(g.slickUntil-g.tick))),'#07668d',1,11)
       }
     }
     const wave=g.waves[Math.min(2,Math.floor(g.tick/(HZ*PERIOD)))].from
@@ -331,7 +334,7 @@ export function viewport(canvas){
       c.restore()
       if(ui.guide||chosen||k>2.9){
         const name=sitesText[sites.indexOf(node)]
-        caption(mark,ui.guide?'База':name+' · '+n+' своб.',violet,chosen?4:1)
+        caption(mark,ui.guide?tr.base:placeName(name)+' · '+fmt(tr.free,n),violet,chosen?4:1)
       }
     }
     for(const node of g.diners){
@@ -346,7 +349,7 @@ export function viewport(canvas){
       if(count)marks.push({x:x+22*size,y:y-19*size,r:11*Math.max(.7,size)})
       c.restore()
       if(chosen||k>2.15||node===wave&&(!small||ui.guide||zoom>1.1))
-        caption(mark,menus[index],ink,chosen?4:node===wave?3:1)
+        caption(mark,tr.restaurants[index],ink,chosen?4:node===wave?3:1)
     }
     if(!ui.guide)for(const o of g.orders){
       const chosen=hot('order',o.id),age=o.ttl-o.left/HZ
@@ -364,11 +367,11 @@ export function viewport(canvas){
       const delta=ui.preview?.shifts[o.id]
       if(delta!=null&&(!density||!small||Math.abs(delta)>1.2)){
         const seconds=Math.max(1,Math.round(Math.abs(delta)*TIME_SCALE))
-        caption(mark,(delta>0?'−':'+')+seconds+' с',delta>0?green:red,3)
+        caption(mark,(delta>0?'−':'+')+secs(seconds),delta>0?green:red,3)
       }else if(chosen||k>2.7||ui.tool==='turbo'&&!o.boost&&!small){
         const dist=eta(g,o)
-        const arrival=isFinite(dist)?Math.ceil(dist*TIME_SCALE)+' с':'Ждёт'
-        caption(mark,arrival+' / '+Math.ceil(secondsAt1x(o.left))+' с',risk?red:ink,chosen?4:2,12)
+        const arrival=isFinite(dist)?secs(Math.ceil(dist*TIME_SCALE)):tr.wait
+        caption(mark,arrival+' / '+secs(Math.ceil(secondsAt1x(o.left))),risk?red:ink,chosen?4:2,12)
       }
     }
   }
@@ -383,7 +386,7 @@ export function viewport(canvas){
       const mark={x,y,r:24*z,hit}
       marks.push(mark)
       const {to,length}=approaches[node]
-      caption(mark,menus[diners.indexOf(to)]+' · '+Math.round(length)+' м',violet,chosen?6:3,small?11:12)
+      caption(mark,tr.restaurants[diners.indexOf(to)]+' · '+meters(Math.round(length)),violet,chosen?6:3,small?11:12)
     }
   }
   function bots(g,ui,t,density,night,urgent=false){
@@ -422,8 +425,8 @@ export function viewport(canvas){
         register('bot',r.n,-1,left,top,16,-.65)
         const alert={x:left,y:top,r:14,hit:body.hit}
         bodies.push(alert)
-        if(!small&&!tracked)caption(alert,winter(g)?'Помощь через '+Math.ceil(secondsAt1x(r.wait))+' с':'Застрял!',red,5,12)
-      }else if(!tracked&&(chosen||k>3.1&&k<29))caption(body,num(r.n)+(chosen?' · Следить':''),ink,chosen?5:0,11)
+        if(!small&&!tracked)caption(alert,winter(g)?fmt(tr.rescueIn,secs(Math.ceil(secondsAt1x(r.wait)))):tr.stuck,red,5,12)
+      }else if(!tracked&&(chosen||k>3.1&&k<29))caption(body,num(r.n)+(chosen?' · '+tr.follow:''),ink,chosen?5:0,11)
     }
     if(urgent){
       for(const r of g.robots)if(r.wait&&r.n!==tracking)draw(r)
@@ -446,7 +449,8 @@ export function viewport(canvas){
       const pay=['paid','hot','express'].includes(kind)
       if(pay&&kind!=='express'&&g.robots.length>15&&fx.some(e=>e.pay&&now-e.time<460))continue
       const count=kind==='buy'?events.filter(a=>a.kind===kind&&a.node===node).length:0
-      const msg=pay?(shape[0]?shape[0]+'  ':'')+'+'+value+' ₽':count>1?'Курьеры +'+count:shape[0]
+      const label=tr[shape[0]]??shape[0]
+      const msg=pay?(label?label+'  ':'')+'+'+value+' ₽':count>1?tr.couriers+' +'+count:label
       fx.push({x,y,msg,col:shape[1],time:now,pay})
       if(fx.length>16)fx.shift()
     }

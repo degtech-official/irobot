@@ -1,0 +1,54 @@
+@media(scripting:enabled){html:not(.localized) .splash,html:not(.localized) .project-signature{visibility:hidden}}
+#languages button{justify-content:flex-start}
+.top-tools{inset-inline-end:max(var(--edge),env(safe-area-inset-right));right:auto}
+html[dir=ltr] .top-tools{right:max(var(--edge),env(safe-area-inset-right))}
+.menu [data-languages]{grid-column:1/-1}
+.menu [data-languages] span{margin-inline-start:auto}
+.menu button{text-align:start;overflow-wrap:anywhere;min-width:0}
+:lang(ar):is(h1,h2,h3,b,button,span,p,small,strong,div,a,summary),:lang(hi):is(h1,h2,h3,b,button,span,p,small,strong,div,a,summary){letter-spacing:normal}
+:root:is(:lang(zh),:lang(ja),:lang(hi),:lang(ar)) :is(h1,.launch span,.primary span,#play-here span){transform:none;line-height:1.32;letter-spacing:normal}
+:root:is(:lang(hi),:lang(ar)) :is(.action>span,#hint,#hint small,.rowtext,.rowtext b,.rowtext small,.period,.modes button){line-height:1.33}
+:root:is(:lang(ja),:lang(zh)) .modes button{letter-spacing:normal}
+:root:is(:lang(hi),:lang(ar)) .action>span{line-height:1.22}
+:root[dir=rtl] :is(#stats strong,#bots,#rate,.map-key,#gain,.meter,.action b,.timeline,.total b,.ticket strong,.row strong,#zoom,.mixer input,.mixer output,.world-scale,.cartography){direction:ltr;unicode-bidi:isolate}
+:root[dir=rtl] :is(.modes [data-a=world],.world-head h1){margin-left:0;margin-right:auto}
+:root[dir=rtl] .world-head h1{margin-left:auto;margin-right:0}
+:root[dir=rtl] .close{left:17px;right:auto}
+:root[dir=rtl] :is(.row,.ticket,.pick,.line,.rowtext,#notice,.pair,.finder input,.explorer button,.action>span){text-align:start}
+:root[dir=rtl] dialog h1{margin-right:0;margin-left:32px}
+:root[dir=rtl] svg:has(>use:is([href="#arrow"],[href="#next"])){scale:-1 1}
+:root[dir=rtl] .credit-line i{margin-left:.5em;margin-right:0}
+:root[dir=rtl] .brand{margin-inline:0}
+:root[dir=rtl] .cover{left:-2%}
+:root[dir=rtl] .across{transform:scaleX(-1)}
+@media(max-width:780px),(max-aspect-ratio:9/10){
+  :root[dir=rtl] .brand{margin-inline:auto}
+  :root[dir=rtl] .cover{left:0}
+}
+@media(max-width:500px){
+  :root[dir=rtl] .close{left:12px}
+  .modes{gap:clamp(7px,3.8vw,15px)}
+  .credit-line{flex-wrap:wrap;row-gap:0}
+}
+@media(max-width:356px){
+  #tools:not(.lesson) .action>span{font-size:12px}
+  .modes button{font-size:16px}
+  .modes [data-a=world]{font-size:12px}
+  .modes{gap:10px}
+  .menu button{padding-inline:7px;gap:6px}
+}
+
+:root[dir=rtl] #stats button{text-align:right}
+:root[dir=rtl] #stats strong{display:block}
+:root[dir=rtl] #stats{margin-right:0}
+:root[dir=rtl] .menu button{text-align:right}
+:root[dir=rtl] :is(#weather b,#ruler,#aid-state,.period span:last-child,.summary b,.pair b){unicode-bidi:plaintext}
+:root[dir=rtl] #weather b{direction:ltr}
+:root[dir=rtl] #strip>:first-child{margin-inline:0 auto}
+:root[dir=rtl] #wave{margin-inline:0 10px}
+:root[dir=rtl] #strip .mission #place{margin-inline-start:5px}
+@media(max-width:770px){
+  :root[dir=rtl] #stats{margin-left:10px}
+  :root[dir=rtl] #wave,:root[dir=rtl] #strip>:first-child{margin:0}
+  :root[dir=rtl] .action>span{text-align:center}
+}

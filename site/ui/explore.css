@@ -1,7 +1,7 @@
 .modes{gap:clamp(16px,2.4vw,36px)}
 .modes [data-a=world]{margin-left:auto;gap:6px;letter-spacing:-.4px;font-size:clamp(14px,1.15vw,17px);align-self:stretch;color:var(--ink);white-space:nowrap}
 .modes [data-a=world] svg{width:1.26em;height:1.26em;color:var(--red)}
-.last-place,.areas button{min-width:0}
+.last-place,.last-place span,.areas button{min-width:0}
 .last-place{border-radius:12px;gap:8px;min-height:40px;font-size:14px;font-weight:650;box-shadow:0 0 0 1px #15161914;background:white;width:100%;margin-top:10px;padding:3px 14px}
 .last-place span,#place,#follow small,#follow b,.world-foot strong,.explorer b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .last-place svg{width:18px;height:18px;color:var(--red)}
@@ -23,7 +23,7 @@
 .finder{position:relative;z-index:2;margin-bottom:12px}
 .finder form{height:50px;border-radius:15px;overflow:hidden;background:#eff1f3;border:1.5px solid transparent}
 .finder form:focus-within{border-color:var(--ink);background:white}
-.finder input{min-width:0;flex:1;background:transparent;height:100%;padding:0 8px 0 17px;color:var(--ink);font:550 16px Golos,Arial,sans-serif;letter-spacing:-.4px;outline:none;border:none;user-select:text}
+.finder input{min-width:0;flex:1;background:transparent;height:100%;padding:0 8px 0 17px;color:var(--ink);font:550 16px Golos,var(--script),Arial,sans-serif;letter-spacing:-.4px;outline:none;border:none;user-select:text}
 .finder input::placeholder{color:#717680}
 .finder form button{width:54px;height:100%}
 .finder form[aria-busy] svg{display:none}

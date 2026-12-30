@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Я.Робот</string>
+    <string name="update_webview">Для игры обновите Android System WebView или Chrome, затем снова откройте приложение.</string>
+    <string name="retry">Повторить</string>
+    <string name="close">Закрыть</string>
+    <string name="no_browser">На устройстве нет браузера для этой ссылки</string>
+    <string name="failed_start">Не удалось запустить игру. Проверьте обновления Android System WebView.</string>
+    <string name="stopped">Android остановил игру. Загрузить последнее сохранение?</string>
+</resources>

@@ -1,4 +1,8 @@
-import {city,district,mount,areas,areaName,start,sites} from '../core/city.js'
+import {t,decimal,fmt,meters,seconds} from '../i18n/text.js'
+import {areaName} from '../i18n/places.js'
+import {languageMenu} from '../i18n/menu.js'
+import {localizePage} from '../i18n/page.js'
+import {city,district,mount,areas,start,sites} from '../core/city.js'
 import {TIME_SCALE,ticksPerSecond,region,missions,linesAllowed,fleetAllowed} from '../core/shifts.js'
 import {create,live,finished,won,preview,step,help,build,buy,transfer,turbo,turboCount,line,unline,upgrade,limit,canAdd,full,fee,PRICE,COST,lineup,SLOTS} from '../core/game.js'
 import {nearestKitchen} from '../core/map.js'
@@ -31,7 +35,7 @@ function persist(){
     const {guide,plan,coach,paused,speed,seen}=ui
     profile.runs[slot(g.mode,g.area)]={game:g,guide,plan,coach,paused,speed,seen}
   }
-  if(!save(profile)&&!warning){warning=true;toast('Не удалось сохранить прогресс')}
+  if(!save(profile)&&!warning){warning=true;toast(t.saveFail)}
 }
 function mix(){fx.sync(g,ui,panel,view.k)}
 function update(force=true){
@@ -67,7 +71,7 @@ function choose(n){
   for(const b of document.querySelectorAll('[data-a=mode]'))b.setAttribute('aria-pressed',+b.dataset.v===Number(!!n))
   const {body,run}=chooser(profile)
   $('#briefing').innerHTML=body
-  set('.launch span',run?'Продолжить':n?'Начать миссию':'Начать игру')
+  set('.launch span',run?t.resume:n?t.launch:t.play)
   $('.again').hidden=!run
   clearTimeout(warming)
   const id=n?region(n):profile.area
@@ -90,7 +94,7 @@ async function custom(source,stored){
   profile.places=[summary(area),...profile.places.filter(p=>p.id!==area.id)]
   choose(0)
   await launch(0)
-  if(!stored)toast('Не удалось сохранить карту. Она доступна до закрытия игры.',4200)
+  if(!stored)toast(t.mapSaveFail,4200)
 }
 async function launch(n,fresh=false,seed=Date.now()){
   const a=n?region(n):profile.area
@@ -108,7 +112,7 @@ async function launch(n,fresh=false,seed=Date.now()){
     await view.prepare(a,false,scenery(n,day,a))
   }catch{
     if(a>=areas.length&&!g)openWorld()
-    else toast('Не удалось построить карту. Попробуйте ещё раз.')
+    else toast(t.mapFail)
     return
   }finally{
     loading=false
@@ -126,7 +130,7 @@ async function launch(n,fresh=false,seed=Date.now()){
   resetTool()
   Object.assign(ui,{speed:run?.speed||1,paused:!!run?.paused,guide:n===2&&!g.time&&(!run||!!run.guide),
     plan:run?!!run.plan:n===3||n===5,coach:run?.coach||'',seen:run?.seen||{}})
-  canvas.setAttribute('aria-label','Карта · '+areaName(city(g))+'. '+(linesAllowed(g)?'Потяните от базы к кухне для быстрой линии. ':'')+'Нажмите на дом для турбо. Нажмите на застрявшего робота, чтобы помочь.')
+  describeMap()
   lastSave=lastHUD=lastDraw=acc=0
   close()
   $('#toast').hidden=true;$('#start').hidden=true;$('#playfield').inert=false;document.body.className=''
@@ -138,6 +142,9 @@ async function launch(n,fresh=false,seed=Date.now()){
   else if(!run&&(!n||n===4))toast(areaName(city(g))+' · '+shopName(g.waves[0].from))
   previous=performance.now()
   persist()
+}
+function describeMap(){
+  canvas.setAttribute('aria-label',t.map+' · '+areaName(city(g))+'. '+(linesAllowed(g)?t.mapLine+' ':'')+t.mapHint)
 }
 function settle(){
   resetTool()
@@ -167,14 +174,14 @@ function events(now){
       }
       if(ui.coach===e.kind)ui.coach=''
     }
-    if(e.kind==='combo'){flash('#combo');toast('Серия '+e.value+'  ·  +100 ₽',1580)}
+    if(e.kind==='combo'){flash('#combo');toast(t.streak+' '+e.value+'  ·  +100 ₽',1580)}
     if(!ui.seen[e.kind]&&['ice','drift','puddle'].includes(e.kind)){
-      const message={ice:'Гололёд · голубые участки замедляют роботов',drift:'Сугроб · роботы нашли объезд',puddle:'Оттепель · в лужах роботы едут медленнее'}
+      const message={ice:t.freeze,drift:t.snowBlock,puddle:t.thaw}
       toast(message[e.kind],2800);ui.seen[e.kind]=true
     }
-    if(e.kind==='expiry')toast('Время второй линии истекло')
+    if(e.kind==='expiry')toast(t.expired)
     if(e.kind==='keep'){flash('#cash');flash('.reserve','ready')}
-    if(e.kind==='buy'&&full(g)){flash('.reserve','ready');toast('Парк укомплектован · доступна вторая линия',3200)}
+    if(e.kind==='buy'&&full(g)){flash('.reserve','ready');toast(t.fullFleet,3200)}
     if(e.kind==='charged')flash('.boost','ready')
     if(['paid','hot','express'].includes(e.kind)){
       flash('#cash');flash('#done')
@@ -195,18 +202,18 @@ function tool(name,n){
   if(full(g)&&name==='buy'){open('fleet');return}
   if(full(g)&&name==='build'){open('reserve');return}
   if(name==='turbo'){
-    if(!turboCount(g)){toast('Ещё '+(limit(g)-g.charge)+' до заряда турбо');return}
-    if(!g.orders.some(o=>!o.boost)){toast('Нет заказов для ускорения');return}
+    if(!turboCount(g)){toast(fmt(t.needCharge,limit(g)-g.charge));return}
+    if(!g.orders.some(o=>!o.boost)){toast(t.noBoost);return}
   }
   if(name==='buy'){
-    if(g.cash<PRICE){toast('На робота не хватает '+money(PRICE-g.cash));return}
+    if(g.cash<PRICE){toast(fmt(t.robotShort,money(PRICE-g.cash)));return}
     const free=g.bases.filter(b=>canAdd(g,b))
-    if(!free.length){toast('Все места заняты. Откройте ещё одну базу');return}
+    if(!free.length){toast(t.noSpace);return}
     if(free.length===1){if(buy(g,free[0]))applied();return}
   }
   if(name==='build'){
-    if(g.bases.length===sites.length){toast('Все площадки уже заняты');return}
-    if(g.cash<COST){toast('На базу не хватает '+money(COST-g.cash));return}
+    if(g.bases.length===sites.length){toast(t.noSites);return}
+    if(g.cash<COST){toast(fmt(t.buildShort,money(COST-g.cash)));return}
     ui.approaches=sites.map(i=>g.bases.includes(i)?null:nearestKitchen(g,i))
   }
   if(name==='transfer'){
@@ -233,26 +240,26 @@ function connectLine(a,b){
   if(!linesAllowed(g))return
   const to=g.waves[0].from
   if(ui.guide&&!(a===start&&b===to||a===to&&b===start)){
-    cancel();toast('Соедините базу и «'+shopName(to)+'»');return
+    cancel();toast(fmt(t.connectShop,shopName(to)));return
   }
   const path=preview(g,a,b,ui.keep)
-  if(!path){if(a!==b)toast('Выберите два участка тротуара');return}
+  if(!path){if(a!==b)toast(t.twoPaths);return}
   const moved=line(g,a,b,ui.keep)
   if(moved){
     const first=ui.guide
     ui.guide=false
-    const cut=path.truncated?' · лимит длины':''
-    const delta=(path.saving*TIME_SCALE).toFixed(1).replace('.',',')
-    const result=path.saved?'Теперь успеют ещё '+path.saved:('−'+delta+' с за проезд')
-    toast(ui.keep?'Две линии · −'+money(fee(g)):first?'Линия ×2,6 · робот уже в пути':'Линия · '+Math.round(path.length)+' м'+cut+' · '+result,1700)
-  }else if(ui.keep){toast('Выберите другой путь. Деньги остались в кассе.');return}
-  else toast('Линия уже здесь')
+    const cut=path.truncated?' · '+t.limit:''
+    const delta=decimal(path.saving*TIME_SCALE)
+    const result=path.saved?fmt(t.savedMore,path.saved):fmt(t.saving,seconds(delta))
+    toast(ui.keep?t.twoLines+' · −'+money(fee(g)):first?t.firstLine:t.line+' · '+meters(Math.round(path.length))+cut+' · '+result,1700)
+  }else if(ui.keep){toast(t.another);return}
+  else toast(t.sameLine)
   applied()
 }
 function quick(id){
   const o=g.orders.find(o=>o.id===id)
   if(!o){cancel();return}
-  if(o.boost){toast('Турбо уже работает');return}
+  if(o.boost){toast(t.boosted);return}
   if(turbo(g,id)){applied();return}
   open('orders')
 }
@@ -265,7 +272,7 @@ function select(hit,node,marker){
     if(guide&&!ui.tool)node=marker.node
     if(ui.source<0){
       if(ui.guide&&node!==start&&node!==g.waves[0].from){
-        toast('Начните с базы или точки «'+shopName(g.waves[0].from)+'»')
+        toast(fmt(t.beginAt,shopName(g.waves[0].from)))
         return
       }
       ui.tool='line';ui.source=node;ui.target=-1;ui.preview=null
@@ -275,16 +282,16 @@ function select(hit,node,marker){
     else connectLine(ui.source,node)
     return
   }
-  if(ui.tool==='turbo'){if(type==='order')quick(id);else toast('Нажмите на жёлтый дом');return}
+  if(ui.tool==='turbo'){if(type==='order')quick(id);else toast(t.yellow);return}
   if(ui.tool==='build'){
     if(type==='site'&&build(g,id)){
       applied();open('fleet',id)
-    }else toast('Базу можно поставить только на свободной площадке')
+    }else toast(t.freeOnly)
     return
   }
   if(ui.tool==='buy'||ui.tool==='transfer'){
     if(type==='base'&&(ui.tool==='buy'?buy(g,id):transfer(g,ui.bot,id)))applied()
-    else toast('Выберите подсвеченную базу со свободным местом')
+    else toast(t.selectBase)
     return
   }
   if(type==='dog'){view.pet(id);fx.play('pet');return}
@@ -326,13 +333,13 @@ async function fullscreen(){
     if(document.fullscreenElement)await document.exitFullscreen()
     else await document.documentElement.requestFullscreen()
     if(panel==='menu')open('menu')
-  }catch{toast('Полноэкранный режим недоступен')}
+  }catch{toast(t.noScreen)}
 }
 async function advance(id){
   if(g.state!=='break'||!g.cards.includes(id))return
   loading=true
   try{await view.prepare(g.area,false,scenery(g.mode,g.day+1,g.area))}
-  catch{toast('Не удалось подготовить карту. Попробуйте ещё раз.');return}
+  catch{toast(t.mapFail);return}
   finally{loading=false}
   if(!upgrade(g,id))return
   ui.plan=true;ui.paused=false
@@ -400,6 +407,7 @@ function act(a,v){
   update()
 }
 export function back(){
+  if(dismissLanguages())return true
   if(loading)return true
   const layer=document.querySelector('dialog[open]')
   if(layer){
@@ -439,7 +447,7 @@ function frame(now){
     if(!live(g))settle()
     else if(waveIndex(g)!==last&&g.waves[waveIndex(g)].from!==g.waves[last].from){
       flash('#wave')
-      toast('Новый спрос · '+shopName(g.waves[waveIndex(g)].from),2000)
+      toast(t.demand+' · '+shopName(g.waves[waveIndex(g)].from),2000)
     }
     if(now-lastSave>=2500){lastSave=now;persist()}
   }
@@ -512,10 +520,21 @@ document.addEventListener('visibilitychange',()=>{
 })
 document.addEventListener('fullscreenchange',()=>{
   const b=$('.top-tools [data-a=screen]')
-  b.title=document.fullscreenElement?'В окне':'На весь экран'
+  b.title=document.fullscreenElement?t.window:t.screen
   b.setAttribute('aria-label',b.title)
   b.querySelector('use').setAttribute('href',document.fullscreenElement?'#shrink':'#screen')
 })
+const dismissLanguages=languageMenu(()=>{
+  localizePage()
+  soundButtons(profile.sound)
+  if(g){
+    describeMap()
+    update()
+    if(panel==='menu')open('menu')
+  }else choose(profile.mode)
+  $('#toast').hidden=true
+})
+localizePage()
 if(!document.fullscreenEnabled)$('.top-tools [data-a=screen]').hidden=true
 soundButtons(profile.sound);choose(profile.mode)
 if(!android)connect()

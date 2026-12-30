@@ -1,5 +1,4 @@
 <resources>
-    <string name="app_name">Я.Робот</string>
     <color name="lacquer">#FAFBFC</color>
     <style name="Game" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/lacquer</item>

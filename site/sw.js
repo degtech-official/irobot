@@ -1,6 +1,10 @@
-const BUILD='0.7.3'
+const BUILD='0.8.0'
 const CACHE='irobot-'+BUILD
 const files=[
+  './assets/iRobotArabic.woff2','./assets/iRobotDevanagari.woff2','./assets/iRobotJP.woff2','./assets/iRobotSC.woff2','./i18n/font.js','./i18n/fonts.css',
+  './privacy/content.js','./privacy/page.js',
+  './assets/wordmark-latin.svg','./i18n/ar.js','./i18n/de.js','./i18n/en.js','./i18n/es.js','./i18n/fr.js','./i18n/hi.js',
+  './i18n/it.js','./i18n/ja.js','./i18n/layout.css','./i18n/menu.css','./i18n/menu.js','./i18n/page.js','./i18n/places.js','./i18n/ru.js','./i18n/text.js','./i18n/zh.js',
   './','./index.html','./privacy/index.html','./style.css','./ui/hud.css','./ui/panels.css','./ui/explore.css',
   './assets/icon.svg','./assets/wordmark.svg','./assets/rover.webp','./assets/GolosText.ttf','./assets/streets.svg','./assets/garland.svg',
   './atlas/climate.bin','./atlas/climate-low.bin','./atlas/primorsky.js','./atlas/kurchatov.js','./atlas/walks.js','./atlas/arbat.js','./atlas/vladivostok.js','./atlas/novosibirsk.js','./atlas/campaign.js',

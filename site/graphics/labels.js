@@ -1,3 +1,4 @@
+import {face} from '../i18n/font.js'
 import {clamp} from './paint.js'
 import {tag,white} from './symbols.js'
 
@@ -39,7 +40,7 @@ function fit(c,str,width){
 }
 const shifts=[0,-2.6,.6,.6,-1.7,-1.7,3,3]
 export function feedback(c,e,p,y,size,w,top,bottom,boxes,marks,drift,gap){
-  c.font='770 '+size+'px Golos, sans-serif'
+  c.font='770 '+size+'px '+face
   const rx=Math.ceil(c.measureText(e.msg).width/2)+size*.72+3,ry=size*.89+3
   const pad=ry+drift*.5
   for(let i=e.placement??0;i<shifts.length;i++){
@@ -57,7 +58,7 @@ export function captions(c,labels,marks,w,top,bottom,boxes=[],placed){
   labels.sort((a,b)=>b.priority-a.priority)
   for(const {mark,text,color,size,priority} of labels){
     if(mark.x<0||mark.x>w||mark.y<top||mark.y>bottom)continue
-    c.font='770 '+size+'px Golos, sans-serif'
+    c.font='770 '+size+'px '+face
     const str=fit(c,text,Math.min(w-42,256))
     const rx=Math.ceil(c.measureText(str).width/2)+size*.72+3,ry=size*.89+3
     for(let i=0;i<(priority>0?4:2);i++){

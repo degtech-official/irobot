@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">iRobot</string>
+    <string name="update_webview">Aggiorna Android System WebView o Chrome, poi riapri il gioco.</string>
+    <string name="retry">Riprova</string>
+    <string name="close">Chiudi</string>
+    <string name="no_browser">Nessun browser su questo dispositivo può aprire il link.</string>
+    <string name="failed_start">Avvio del gioco non riuscito. Controlla gli aggiornamenti di Android System WebView.</string>
+    <string name="stopped">Android ha interrotto il gioco. Caricare l’ultimo salvataggio?</string>
+</resources>
